@@ -1,5 +1,5 @@
-@import '../../variables';
-@import '../../mixins';
+@use '../../variables' as *;
+@use '../../mixins' as *;
 
 
 .up {
@@ -19,6 +19,8 @@
   transition: $transition;
   transition-duration: 0.6s;
   cursor: pointer;
+  border: none;
+  padding: 0;
 }
 
 .hide-btn {
