@@ -1,6 +1,4 @@
-# Allow all crawlers
 User-agent: *
 Allow: /
 
-# Sitemap location
-Sitemap: https://moabdalaziz1.github.io/
+Sitemap: https://moabdalaziz1.github.io/sitemap.xml

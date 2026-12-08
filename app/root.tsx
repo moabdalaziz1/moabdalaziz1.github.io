@@ -1,0 +1,78 @@
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from 'react-router';
+import type { ReactNode } from 'react';
+import type { Route } from './+types/root';
+import { Header } from './components/Header';
+import { Footer } from './components/Footer';
+import { NotFoundContent } from './components/NotFoundContent';
+import { site } from './data/site';
+import './app.css';
+
+export const links: Route.LinksFunction = () => [
+  { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+];
+
+// Runs before first paint: marks JS as available (for scroll reveals) and applies
+// the saved theme. Dark is the default; switch to light if the visitor chose it.
+const themeScript = `document.documentElement.classList.add('js');try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`;
+
+const personJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  url: `${site.url}/`,
+  jobTitle: site.title,
+  address: { '@type': 'PostalAddress', addressLocality: 'Cairo', addressCountry: 'EG' },
+  knowsAbout: ['React Native', 'Expo', 'TypeScript', 'React', 'Next.js', 'Vue.js'],
+  sameAs: [site.github, site.linkedin],
+});
+
+export function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#0B0D17" />
+        <meta name="author" content={site.name} />
+        <meta name="google-site-verification" content="Yq2awWSSlHJz0XaEge9YirVuxAA-TcV1ttwe4EZE96g" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: personJsonLd }} />
+        <Meta />
+        <Links />
+      </head>
+      <body className="min-h-dvh">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-white"
+        >
+          Skip to content
+        </a>
+        <Header />
+        <main id="main">{children}</main>
+        <Footer />
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export default function App() {
+  return <Outlet />;
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  if (isRouteErrorResponse(error) && error.status === 404) return <NotFoundContent />;
+
+  return (
+    <section className="container-page py-32 text-center">
+      <h1 className="text-4xl font-semibold">Something went wrong</h1>
+      <p className="mt-4 text-muted">Please refresh the page or go back home.</p>
+      {import.meta.env.DEV && error instanceof Error && (
+        <pre className="mx-auto mt-8 max-w-2xl overflow-auto rounded-xl bg-surface p-4 text-left text-xs">
+          {error.stack}
+        </pre>
+      )}
+    </section>
+  );
+}
