@@ -1,5 +1,7 @@
 export const site = {
   name: 'Mohamed Abdulaziz',
+  /** Nickname the previous site was indexed under; kept so searches for it still match. */
+  alias: 'Zizu',
   title: 'Front-End Engineer',
   focus: 'React Native · React.js · TypeScript',
   location: 'Cairo, Egypt',

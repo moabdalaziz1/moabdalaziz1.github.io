@@ -21,6 +21,7 @@ const personJsonLd = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: site.name,
+  alternateName: site.alias,
   url: `${site.url}/`,
   jobTitle: site.title,
   address: { '@type': 'PostalAddress', addressLocality: 'Cairo', addressCountry: 'EG' },

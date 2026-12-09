@@ -24,8 +24,13 @@ export default {
     // app client-side, which then renders the not-found route.
     await copyFile(path.join(client, '__spa-fallback.html'), path.join(client, '404.html'));
 
+    // lastmod tells crawlers the pages changed, so stale search snippets get refreshed.
+    const lastmod = new Date().toISOString().slice(0, 10);
     const urls = pages
-      .map((page) => `  <url><loc>${site.url}${page === '/' ? '/' : `${page}/`}</loc></url>`)
+      .map(
+        (page) =>
+          `  <url><loc>${site.url}${page === '/' ? '/' : `${page}/`}</loc><lastmod>${lastmod}</lastmod></url>`,
+      )
       .join('\n');
     await writeFile(
       path.join(client, 'sitemap.xml'),
