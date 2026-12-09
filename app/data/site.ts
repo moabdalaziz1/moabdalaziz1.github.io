@@ -1,6 +1,5 @@
 export const site = {
   name: 'Mohamed Abdulaziz',
-  shortName: 'MA',
   title: 'Front-End Engineer',
   focus: 'React Native · React.js · TypeScript',
   location: 'Cairo, Egypt',

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { FiDownload, FiMenu, FiX } from 'react-icons/fi';
+import { Logo } from './Logo';
 import { navLinks, site } from '../data/site';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -43,9 +44,7 @@ export function Header() {
     >
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link to="/" className="group flex items-center gap-3" aria-label={`${site.name} — home`}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-white shadow-[0_6px_20px_-6px_var(--accent)] transition group-hover:rotate-[-6deg]">
-            {site.shortName}
-          </span>
+          <Logo className="h-9 w-9 shrink-0 rounded-[0.5rem] shadow-[0_6px_20px_-6px_var(--accent)] transition group-hover:rotate-[-6deg]" />
           <span className="hidden font-display font-semibold sm:block">{site.name}</span>
         </Link>
 
