@@ -4,31 +4,32 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Single-page personal portfolio: React 19 + TypeScript (strict) + Vite, styled with SCSS + Bootstrap 5 CSS, animated with Motion (`motion/react`, formerly framer-motion). Live at https://moabdalaziz1.github.io (a GitHub *user* site, so Vite `base` is `/`).
+Multi-page personal portfolio built with React Router v7 in **framework mode** (`ssr: false` plus `prerender`), React 19, strict TypeScript and Tailwind CSS v4. It's a static site on GitHub Pages at https://moabdalaziz1.github.io (a user site, so the base path is `/`). Content comes from the owner's CV (`public/Mohamed-Abdulaziz-CV.pdf`). Don't invent metrics, dates or claims that aren't in it.
 
 ## Commands
 
 - `npm run dev` — dev server on http://localhost:5173
-- `npm run build` — `tsc -b` then `vite build` into `dist/`
-- `npm run preview` — serve `dist/` locally
-- `npm run lint` — ESLint flat config (`eslint.config.js`)
-- `npm run typecheck` — `tsc -b` only
+- `npm run build` — `react-router build`; prerenders every page into `build/client/`
+- `npm run preview` — serve `build/client/`
+- `npm run lint` — ESLint flat config
+- `npm run typecheck` — `react-router typegen && tsc` (generates `./+types/*` route types first)
 
 There is no test suite.
 
 ## Deployment
 
-`.github/workflows/deploy.yml` runs lint + build on every push to `main` and publishes `dist/` with `actions/deploy-pages`. The repo's Pages source must be set to "GitHub Actions". The old `gh-pages` branch / `npm run deploy` flow is gone; don't reintroduce it, and don't commit `dist/` or `build/`.
+`.github/workflows/deploy.yml` runs lint, typecheck and build on every push to `main`, and publishes `build/client` with `actions/deploy-pages`. The Pages source must be "GitHub Actions". A Netlify site is also linked to the repo from the Netlify dashboard; its PR checks fail and are not part of deployment.
 
 ## Architecture
 
-- `index.html` (repo root, Vite entry) holds all SEO metadata: OG/Twitter tags with absolute `https://moabdalaziz1.github.io/` URLs, JSON-LD, google-site-verification. `public/` holds files served as-is (favicon, og-image, robots.txt).
-- `src/main.tsx` → `src/App.tsx`, which renders a 2-second `Loader`, then a scroll progress bar, `Navbar`, and the sections in order (`Header`, `Certificates`, `Skills`, `Portfolio`, `Contact`). No router: navigation scrolls to section element ids.
-- `src/sections/` = page sections; `src/components/` = reusable pieces. Both have an `index.ts` barrel: import from `components/index` / `sections/index`, and add new exports there. Each component folder has its own `.scss`.
-- `src/data/*` hold all content as typed arrays (`Project`, `Certificate`, `Skill`, `SocialLink`, `NavItem` in `src/types.ts`). Content edits normally only touch these files. `Skill` is a discriminated union on `isImg` (react-icon vs image logo).
-- `src/data/listItemData.ts` drives the navbar. Its `sectionId`s must match the section element ids and stay in page order: `Navbar` uses them both to scroll and to compute the active link on scroll.
-- `src/Contexts/Context.ts` has two contexts provided in `App.tsx`. Consume them through `useLoadMore()` (visible certificate/project counts for the "explore more" buttons) and `useAnimate()` (shared motion props for cards). Both hooks throw outside their provider.
-- Desktop/mobile nav switch (`NavItems` vs `Sidebar`) uses `matchMedia('(min-width: 768px)')` via `useSyncExternalStore` in `Navbar`.
-- Styling: SCSS modules use `@use '../../variables' as *;` / `@use '../../mixins' as *;` (not `@import`). Globals are in `src/_variables.scss` and `src/_mixins.scss`. `body` has `text-transform: capitalize` globally.
-- Contact form (`components/Form/Form.tsx`): Formik + Yup, sent with `@emailjs/browser`. The EmailJS service/template/public-key IDs are constants in that file; they are public by design.
-- `src/vite-env.d.ts` adds a module declaration for uppercase `.PNG` imports (project screenshots).
+- `react-router.config.ts` lists the prerendered paths: the static pages plus one `/work/<slug>` per entry in `app/data/projects.ts`. Its `buildEnd` hook copies `__spa-fallback.html` to `404.html` (GitHub Pages serves it for unknown URLs, and the client then renders the `*` route) and writes `sitemap.xml`. Because the config imports `projects.ts`, that file must not import assets. That's why project screenshots live in `public/projects/` and are referenced as string paths.
+- `app/routes.ts` declares the routes; route modules are in `app/routes/`. Each exports `meta` built with `pageMeta()` from `app/lib/meta.ts`, which sets the title, description, canonical URL (with a trailing slash) and OG/Twitter tags.
+- `app/root.tsx` is the HTML shell (header, footer, JSON-LD, google-site-verification meta) and the ErrorBoundary. An inline script in `<head>` adds the `js` class and removes `dark` when the visitor saved the light theme. `<html>` defaults to `class="dark"`.
+- `app/data/*` holds all content; `site.ts` is the single source for name, email, links and the CV path. Company projects (`kind: 'company'`, `confidential: true`) are under NDA: no screenshots or public links. `ProjectVisual` renders a gradient placeholder for them.
+- Styling: theme tokens are CSS variables in `app/app.css` (`:root` = light, `.dark` = dark), exposed to Tailwind via `@theme inline` as `bg-bg`, `bg-surface`, `border-line`, `text-fg`, `text-muted`, `text-accent` and so on. Use these tokens, not raw colors. The helpers `.container-page`, `.card` and `.eyebrow` are defined there too.
+- Animation: above-the-fold content uses the CSS `animate-rise` utility. Below-the-fold content uses `<Reveal>`, which runs on IntersectionObserver and only hides content under `.js` when motion is allowed. Don't reintroduce JS-driven initial `opacity: 0`: it stays invisible for reduced-motion users after hydration.
+- Contact form (`app/components/ContactForm.tsx`): React Hook Form + Yup, sent with `emailjs.send`. The EmailJS template variables are `name`, `email` and `message`; the IDs are public by design.
+
+## Plans
+
+Planning documents go in `docs/plans/` (`plansDirectory` in `.claude/settings.json`).

@@ -1,8 +1,7 @@
+import { reactRouter } from '@react-router/dev/vite';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
 
-// User site (moabdalaziz1.github.io) is served from the domain root.
 export default defineConfig({
-  base: '/',
-  plugins: [react()],
+  plugins: [tailwindcss(), reactRouter()],
 });
