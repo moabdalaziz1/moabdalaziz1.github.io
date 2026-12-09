@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { FiChevronDown, FiExternalLink, FiGithub } from 'react-icons/fi';
+import { FiGithub } from 'react-icons/fi';
 import { ProjectCard } from '../components/ProjectCard';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
-import { earlyWork, projects, type Project } from '../data/projects';
+import { projects, type Project } from '../data/projects';
+import { site } from '../data/site';
 import { pageMeta } from '../lib/meta';
 
 export function meta() {
@@ -11,7 +12,7 @@ export function meta() {
     title: 'Work',
     path: '/work',
     description:
-      'Case studies of mobile and web products — the SEVEN fintech app, Bing, TEU Logistics, OPD e-learning — plus freelance and personal projects.',
+      'Case studies of mobile and web products — the SEVEN fintech app, Bing, TEU Logistics, OPD e-learning — plus freelance client work.',
   });
 }
 
@@ -21,7 +22,6 @@ const filters = [
   { id: 'web', label: 'Web', match: (p: Project) => p.platform === 'web' },
   { id: 'company', label: 'Company', match: (p: Project) => p.kind === 'company' },
   { id: 'freelance', label: 'Freelance', match: (p: Project) => p.kind === 'freelance' },
-  { id: 'personal', label: 'Personal', match: (p: Project) => p.kind === 'personal' },
 ] as const;
 
 type FilterId = (typeof filters)[number]['id'];
@@ -37,7 +37,7 @@ export default function Work() {
         as="h1"
         eyebrow="Work"
         title="Projects & case studies"
-        description="Mobile and web products I’ve built at work, for clients, and on my own. Company work is under NDA, so it’s described in words rather than screenshots."
+        description="Mobile and web products I’ve built at work and for clients. Company work is under NDA, so it’s described in words rather than screenshots."
       />
 
       <div role="group" aria-label="Filter projects" className="mt-10 flex flex-wrap gap-2">
@@ -70,35 +70,18 @@ export default function Work() {
         ))}
       </div>
 
-      <details className="group card mt-16 p-6 sm:p-8">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
-          <span>
-            <span className="font-display text-lg font-semibold">Early work (2021)</span>
-            <span className="mt-1 block text-sm text-muted">
-              Practice projects from the Hsoub front-end course.
-            </span>
-          </span>
-          <FiChevronDown className="shrink-0 text-xl text-muted transition group-open:rotate-180" aria-hidden />
-        </summary>
-        <ul className="mt-6 divide-y divide-line">
-          {earlyWork.map((item) => (
-            <li key={item.title} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div>
-                <p className="font-medium">{item.title}</p>
-                <p className="text-sm text-muted">{item.stack}</p>
-              </div>
-              <div className="flex gap-4 text-sm">
-                <a href={item.demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-muted hover:text-accent">
-                  <FiExternalLink aria-hidden /> Demo
-                </a>
-                <a href={item.repoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-muted hover:text-accent">
-                  <FiGithub aria-hidden /> Code
-                </a>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <p className="mt-12 text-sm text-muted">
+        Outside work I build small practice projects to try out new tools. They’re on{' '}
+        <a
+          href={site.github}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent"
+        >
+          <FiGithub aria-hidden /> GitHub
+        </a>
+        .
+      </p>
     </section>
   );
 }

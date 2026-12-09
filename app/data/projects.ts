@@ -1,6 +1,6 @@
 
 export type Platform = 'mobile' | 'web';
-export type ProjectKind = 'company' | 'freelance' | 'personal';
+export type ProjectKind = 'company' | 'freelance';
 
 export interface Project {
   slug: string;
@@ -34,7 +34,7 @@ export const projects: Project[] = [
     kind: 'company',
     domain: 'Fintech',
     company: 'Uniparticle',
-    role: 'Front-End Developer',
+    role: 'Front-End Engineer',
     period: 'Jul 2024 – Present',
     summary:
       'Customer-facing fintech app serving 1M+ users, built with React Native, Expo and TypeScript.',
@@ -82,7 +82,7 @@ export const projects: Project[] = [
     platform: 'mobile',
     kind: 'company',
     company: 'Uniparticle',
-    role: 'Front-End Developer',
+    role: 'Front-End Engineer',
     summary:
       'Cross-platform mobile app built with React Native and Expo and shipped to the App Store and Google Play.',
     overview:
@@ -109,7 +109,7 @@ export const projects: Project[] = [
     kind: 'company',
     domain: 'Logistics',
     company: 'Uniparticle',
-    role: 'Front-End Developer',
+    role: 'Front-End Engineer',
     summary: 'Responsive logistics web app integrated with the company’s APIs.',
     overview:
       'TEU Logistics is a web application for the logistics domain. I built its responsive front end and integrated it with the backend APIs.',
@@ -135,7 +135,7 @@ export const projects: Project[] = [
     kind: 'company',
     domain: 'E-learning',
     company: 'Uniparticle',
-    role: 'Front-End Developer',
+    role: 'Front-End Engineer',
     summary: 'Vue.js e-learning platform — feature enhancements and a redesigned Learner Dashboard.',
     overview:
       'OPD is an e-learning platform built with Vue.js. I enhanced the platform and redesigned its Learner Dashboard.',
@@ -159,7 +159,7 @@ export const projects: Project[] = [
     platform: 'web',
     kind: 'freelance',
     company: 'Upwork client',
-    role: 'Freelance Front-End Developer',
+    role: 'Freelance Front-End Engineer',
     period: 'May 2023',
     summary: 'Responsive marketing landing page built from a client design for an Upwork client.',
     overview:
@@ -175,81 +175,6 @@ export const projects: Project[] = [
     demoUrl: 'https://bootstrap-website-11.netlify.app/',
     repoUrl: 'https://github.com/moabdalaziz1/Bootstrap-website',
   },
-  {
-    slug: 'flight-booking',
-    title: 'Flight Booking',
-    platform: 'web',
-    kind: 'personal',
-    role: 'Personal project',
-    period: 'Jun 2024',
-    summary: 'Flight search and ticket booking flow built with React, Redux Toolkit and Tailwind CSS.',
-    overview:
-      'A ticket booking app built as practical training, with app-wide state managed in Redux Toolkit and a responsive UI in Tailwind CSS.',
-    highlights: [
-      {
-        title: 'State management',
-        body: 'Used Redux Toolkit to manage the booking flow’s state across screens.',
-      },
-      {
-        title: 'Responsive UI',
-        body: 'Built the interface with Tailwind CSS for desktop and mobile.',
-      },
-    ],
-    stack: ['React.js', 'Redux Toolkit', 'Tailwind CSS'],
-    image: '/projects/flight-booking.png',
-    demoUrl: 'https://booking-a-ticket.netlify.app/',
-    repoUrl: 'https://github.com/moabdalaziz1/Booking-A-Ticket',
-  },
-  {
-    slug: 'prayer-times',
-    title: 'Prayer Times',
-    platform: 'web',
-    kind: 'personal',
-    role: 'Personal project',
-    period: 'Feb 2024',
-    summary: 'Prayer-times app built with React and Material UI.',
-    overview: 'A prayer-times web app built as practical training with React.js and Material UI.',
-    highlights: [
-      {
-        title: 'Component library',
-        body: 'Built the interface with Material UI components.',
-      },
-    ],
-    stack: ['React.js', 'Material UI'],
-    image: '/projects/prayer-time.png',
-    demoUrl: 'https://p-t-11.netlify.app/',
-    repoUrl: 'https://github.com/moabdalaziz1/Prayer-Times',
-  },
-  {
-    slug: 'modern-bank',
-    title: 'Modern Bank',
-    platform: 'web',
-    kind: 'personal',
-    role: 'Personal project',
-    period: 'Mar 2023',
-    summary: 'Banking landing page built with React and Tailwind CSS.',
-    overview: 'A modern banking landing page built as practical training with React.js and Tailwind CSS.',
-    highlights: [
-      {
-        title: 'Responsive layout',
-        body: 'Built a fully responsive layout with Tailwind CSS utility classes.',
-      },
-    ],
-    stack: ['React.js', 'Tailwind CSS'],
-    image: '/projects/bank.png',
-    demoUrl: 'https://modern-bank-11.netlify.app/',
-    repoUrl: 'https://github.com/moabdalaziz1/modern_bank_app',
-  },
-];
-
-/** 2021 practice projects from the Hsoub front-end course, listed compactly. */
-export const earlyWork = [
-  { title: 'Company website', stack: 'HTML, Sass, JavaScript, Bootstrap, Webpack', demoUrl: 'https://company-website11.netlify.app/', repoUrl: 'https://github.com/moabdalaziz1/The-Company-Project' },
-  { title: 'E-commerce', stack: 'HTML, Sass, JavaScript, Bootstrap, Webpack', demoUrl: 'https://11ecommerce11.netlify.app/', repoUrl: 'https://github.com/moabdalaziz1/e-commerce' },
-  { title: 'Youtuby', stack: 'HTML, CSS, JavaScript, Bootstrap', demoUrl: 'https://youtuby11.netlify.app/', repoUrl: 'https://github.com/moabdalaziz1/Youtuby' },
-  { title: 'Agency landing page', stack: 'HTML, CSS, JavaScript, Bootstrap', demoUrl: 'https://11agency11.netlify.app/', repoUrl: 'https://github.com/moabdalaziz1/Company-Page' },
-  { title: 'Mobile app landing page', stack: 'HTML, CSS, JavaScript, Bootstrap', demoUrl: 'https://mobile-app11.netlify.app/', repoUrl: 'https://github.com/moabdalaziz1/Mobile-App-Page' },
-  { title: 'Product landing page', stack: 'HTML, CSS, JavaScript, Bootstrap', demoUrl: 'https://11product11.netlify.app/', repoUrl: 'https://github.com/moabdalaziz1/Product-Page' },
 ];
 
 export const getProject = (slug: string | undefined) => projects.find((p) => p.slug === slug);

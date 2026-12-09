@@ -4,7 +4,7 @@ import type { Project } from '../data/projects';
 import { ProjectVisual } from './ProjectVisual';
 import { Tag } from './Tag';
 
-const kindLabel = { company: 'Company', freelance: 'Freelance', personal: 'Personal' } as const;
+const kindLabel = { company: 'Company', freelance: 'Freelance' } as const;
 
 export function ProjectCard({ project }: { project: Project }) {
   return (

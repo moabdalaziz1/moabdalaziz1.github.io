@@ -4,5 +4,5 @@ export const skillGroups = [
   { label: 'Data & forms', items: ['Redux Toolkit', 'TanStack Query', 'REST APIs', 'Axios', 'React Hook Form', 'Yup'] },
   { label: 'Tools & delivery', items: ['Git', 'Azure DevOps', 'Fastlane', 'Firebase App Distribution', 'Mixpanel', 'Branch.io'] },
   { label: 'Testing', items: ['Jest', 'React Testing Library', 'Unit & component testing'] },
-  { label: 'AI-assisted development', items: ['ChatGPT', 'Codex', 'Reviewing & validating generated code'] },
+  { label: 'AI-assisted development', items: ['Claude', 'ChatGPT', 'Codex', 'Reviewing & validating generated code'] },
 ];

@@ -11,7 +11,7 @@ export interface Role {
 export const roles: Role[] = [
   {
     company: 'Uniparticle',
-    title: 'Front-End Developer',
+    title: 'Front-End Engineer',
     period: 'Jul 2024 – Present',
     summary:
       'Building mobile and web products across fintech, logistics and e-learning, with a focus on React Native, Expo and TypeScript.',
@@ -59,7 +59,7 @@ export const roles: Role[] = [
   },
   {
     company: 'Upwork',
-    title: 'Freelance Front-End Developer',
+    title: 'Freelance Front-End Engineer',
     period: 'Mar 2023 – Aug 2024',
     location: 'Remote',
     summary: 'Delivered front-end work for clients on Upwork.',

@@ -12,7 +12,7 @@ export function meta() {
     title: 'Experience',
     path: '/experience',
     description:
-      'Front-End Developer at Uniparticle since July 2024 (React Native, Expo, TypeScript) and freelance front-end developer on Upwork from 2023 to 2024.',
+      'Front-End Engineer at Uniparticle since July 2024 (React Native, Expo, TypeScript) and freelance front-end engineer on Upwork from 2023 to 2024.',
   });
 }
 
