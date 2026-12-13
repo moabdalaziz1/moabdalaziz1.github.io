@@ -246,7 +246,7 @@ function CaseStudySections({ project, caseStudy }: { project: Project; caseStudy
       </section>
 
       {deepDive && (
-        <details id={deepDive.id} className="group card mt-14 scroll-mt-24 overflow-hidden">
+        <details id={deepDive.id} className="disclosure group card mt-14 scroll-mt-24 overflow-hidden">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-6 transition hover:bg-surface-2 sm:p-8 [&::-webkit-details-marker]:hidden">
             <span>
               <span className="eyebrow block">{deepDive.eyebrow}</span>

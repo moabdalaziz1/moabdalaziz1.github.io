@@ -189,7 +189,6 @@ export const projects: Project[] = [
       },
       outcome: [
         'These features shipped to more than a million users, and on iOS 26 the app no longer restarts when customers switch back to it, with screenshots still blocked.',
-        'TODO: Add a measurable result only if you can stand behind it (for example adoption of partial repayments, or crash-free sessions on iOS 26 after the fix).',
       ],
       deepDive: {
         id: 'payments',
