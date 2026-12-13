@@ -1,4 +1,4 @@
-import { copyFile, writeFile } from 'node:fs/promises';
+import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Config } from '@react-router/dev/config';
 import { projects } from './app/data/projects';
@@ -36,5 +36,13 @@ export default {
       path.join(client, 'sitemap.xml'),
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
     );
+
+    // Copy that starts with "TODO:" renders as a visible placeholder. Warn so it
+    // doesn't go live unnoticed.
+    const dataDir = path.join(reactRouterConfig.appDirectory, 'data');
+    for (const file of await readdir(dataDir)) {
+      const count = ((await readFile(path.join(dataDir, file), 'utf8')).match(/(?<!")TODO:/g) ?? []).length;
+      if (count) console.warn(`\u26a0 ${count} TODO placeholder(s) in app/data/${file} will show on the site.`);
+    }
   },
 } satisfies Config;

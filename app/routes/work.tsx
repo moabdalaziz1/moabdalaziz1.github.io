@@ -37,7 +37,7 @@ export default function Work() {
         as="h1"
         eyebrow="Work"
         title="Projects & case studies"
-        description="Mobile and web products I’ve built at work and for clients. Company work is under NDA, so it’s described in words rather than screenshots."
+        description="Mobile and web products I’ve built at work and for clients. Most company work is under NDA, so it’s described in words rather than screenshots."
       />
 
       <div role="group" aria-label="Filter projects" className="mt-10 flex flex-wrap gap-2">

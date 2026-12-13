@@ -3,9 +3,19 @@ import type { Project } from '../data/projects';
 
 interface ProjectVisualProps {
   project: Project;
-  /** Larger variant used at the top of a case study. */
-  large?: boolean;
+  /**
+   * card: project cards. large: full-width screenshot at the top of a case study.
+   * compact: short banner on phones, small panel beside the title on wide screens,
+   * so the case study text stays above the fold.
+   */
+  variant?: 'card' | 'large' | 'compact';
 }
+
+const aspects = {
+  card: 'aspect-[16/10]',
+  large: 'aspect-[16/9]',
+  compact: 'aspect-[16/7] lg:aspect-[4/3]',
+};
 
 const initials = (title: string) =>
   title
@@ -16,11 +26,11 @@ const initials = (title: string) =>
     .toUpperCase();
 
 /**
- * Screenshot when the project has one; otherwise (confidential company work)
+ * Screenshot when the project has one; otherwise (company work without screenshots)
  * a branded placeholder: gradient, monogram, and a phone or browser outline.
  */
-export function ProjectVisual({ project, large }: ProjectVisualProps) {
-  const aspect = large ? 'aspect-[16/9]' : 'aspect-[16/10]';
+export function ProjectVisual({ project, variant = 'card' }: ProjectVisualProps) {
+  const aspect = aspects[variant];
 
   if (project.image) {
     return (
@@ -45,7 +55,7 @@ export function ProjectVisual({ project, large }: ProjectVisualProps) {
         background: `radial-gradient(120% 120% at 0% 0%, ${from}55, transparent 55%), radial-gradient(120% 120% at 100% 100%, ${to}44, transparent 55%), var(--surface-2)`,
       }}
       role="img"
-      aria-label={`${project.title} (confidential client work)`}
+      aria-label={project.confidential ? `${project.title} (confidential client work)` : project.title}
     >
       <div className="bg-grid absolute inset-0 opacity-60" aria-hidden />
       <div
@@ -64,15 +74,17 @@ export function ProjectVisual({ project, large }: ProjectVisualProps) {
           </span>
         )}
         <span
-          className={`font-display font-bold text-white ${large ? 'text-4xl' : 'text-2xl'}`}
+          className={`font-display font-bold text-white ${variant === 'card' ? 'text-2xl' : 'text-3xl'}`}
           style={{ textShadow: `0 0 30px ${from}` }}
         >
           {initials(project.title)}
         </span>
       </div>
-      <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-medium text-white/85 backdrop-blur">
-        <FiLock aria-hidden /> Client work · NDA
-      </span>
+      {project.confidential && (
+        <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-medium text-white/85 backdrop-blur">
+          <FiLock aria-hidden /> Client work · NDA
+        </span>
+      )}
     </div>
   );
 }

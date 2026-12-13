@@ -34,16 +34,16 @@ export const roles: Role[] = [
       {
         label: 'Security & stability',
         points: [
-          'Implemented native threat detection, certificate pinning and Android Keystore token encryption.',
-          'Delivered Android 16 KB page-size compatibility and fixed iOS screenshot-protection crashes by replacing the affected integration.',
+          'Built new-device OTP verification and OTP confirmation for purchases, and tuned how the app responds to insecure and rooted devices.',
+          'Fixed an iOS 26 crash caused by screenshot protection by replacing the affected integration, and rotated the SSL certificate pins for a certificate renewal.',
         ],
       },
       {
         label: 'Releases & CI/CD',
         projectSlug: 'bing',
         points: [
-          'Developed and shipped Bing for iOS and Android with React Native and Expo, through App Store and Google Play release.',
-          'Worked on Azure DevOps Android builds and Firebase App Distribution pipelines with Fastlane, troubleshooting build timeouts and hosted-agent limits.',
+          'Led Bing, a restaurant reservation app, from early setup to App Store and Google Play release, including setting up App Store Connect and Google Play Console.',
+          'Set up the Azure DevOps Android pipeline with Fastlane and Firebase App Distribution, splitting it into cached jobs to fix build timeouts and hosted-agent resource limits.',
         ],
       },
       {
@@ -52,6 +52,12 @@ export const roles: Role[] = [
         points: [
           'Built the responsive TEU Logistics web app with API integration.',
           'Enhanced the Vue.js OPD e-learning platform and redesigned its Learner Dashboard.',
+        ],
+      },
+      {
+        label: 'Senior-level work',
+        points: [
+          'TODO: Add the senior-level work that applies, with one concrete example each: code reviews, mentoring, architecture decisions, CI/CD ownership. Delete what doesn’t apply.',
         ],
       },
     ],
