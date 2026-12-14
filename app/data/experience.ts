@@ -14,7 +14,7 @@ export const roles: Role[] = [
     title: 'Front-End Engineer',
     period: 'Jul 2024 – Present',
     summary:
-      'Building mobile and web products across fintech, logistics and e-learning, with a focus on React Native, Expo and TypeScript.',
+      'Building mobile and web products across fintech, dining, logistics and e-learning, with a focus on React Native, Expo and TypeScript.',
     groups: [
       {
         label: 'Product features',

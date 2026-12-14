@@ -78,7 +78,7 @@ export default function Home() {
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">
               I’m {site.name}, a {site.title.toLowerCase()} focused on React Native, Expo and
               TypeScript — shipping payment flows, analytics and secure releases across fintech,
-              e-commerce and logistics.
+              dining, logistics and e-learning.
             </p>
           </div>
           <div className="animate-rise" style={{ animationDelay: '180ms' }}>

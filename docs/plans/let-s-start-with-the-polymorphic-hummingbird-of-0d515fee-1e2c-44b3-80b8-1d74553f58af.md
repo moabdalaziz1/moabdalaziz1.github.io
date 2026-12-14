@@ -1,33 +1,30 @@
-# Replace the "Senior-level work" TODO in Experience
+# Consistent domain list: fintech, dining, logistics, e-learning
 
 ## Context
-The last TODO on the site is the "Senior-level work" group in `app/data/experience.ts`.
+While comparing LinkedIn with the site and CV, the domain list turned out to differ from place to place:
+- **CV summary and the site's Home and About pages:** "fintech, e-commerce and logistics". "e-commerce" doesn't describe any of the projects.
+- **Experience page:** "fintech, logistics and e-learning". This leaves out Bing, your flagship app, which the site already labels "Food & dining".
 
-**Your answers:**
-- Architecture decisions and documentation apply.
-- There were no code reviews or mentoring, because you were usually the only mobile developer on SEVEN and Bing.
-- If nothing applied, the group would be removed.
+You asked for the CV change and whether to add Bing's domain. **Yes: add it.** Bing is the project that best shows you leading an app from setup to release, so its domain belongs in the list. Everywhere will use one list: **fintech, dining, logistics, and e-learning**. It's "dining" rather than "food & dining" because the longer form doesn't fit the CV line without reflowing the paragraph.
 
-Two items do apply, so the group stays with a more accurate label. Working as the only mobile developer replaces "code reviews", which isn't mentioned.
+## Changes
+**Site:** replace the domain phrase in each of these places. The CV and the Uniparticle summary on the Experience page keep the comma before "and"; the Home, About and Experience page intros follow the site's style without it.
+- `app/routes/home.tsx:80-81`: "…across fintech, e-commerce and logistics." becomes "…across fintech, dining, logistics and e-learning."
+- `app/routes/about.tsx:31`: "…across fintech, e-commerce and logistics." becomes "…across fintech, dining, logistics and e-learning."
+- `app/routes/experience.tsx:30`: "across fintech, logistics and e-learning" becomes "across fintech, dining, logistics and e-learning"
+- `app/data/experience.ts:17` (the Uniparticle summary): the same change.
 
-**Evidence from git:**
-- **Bing:** the base setup (Redux, React Query, Axios, Husky) was made by another developer in Jun 2025, so the copy does **not** claim you designed Bing's architecture.
-- **SEVEN architecture:** your "Installments flow switcher" PRs (6305, 6430) run the new repayment journey alongside the old one behind a remote flag. You also moved the payment-method API calls to centralised endpoints.
-- **SEVEN docs:**
-  - `67200308`: CLAUDE.md, an 822-line HANDOFF.md (architecture and data flow, how to run and validate, decisions and constraints) and updates to project.md.
-  - `87da4588`: `docs/android-release-security.md`.
+**CV** (`public/Mohamed-Abdulaziz-CV.pdf`): redraw only summary line 2. "e-commerce, and logistics. Focused on React Native, Expo, and TypeScript, with hands-on experience" becomes "dining, logistics, and e-learning. Focused on React Native, Expo, and TypeScript, with hands-on experience".
+- The new text is about 23 pt longer. Line 2 currently ends about 34 pt before the right margin, so it still fits on one line and nothing else moves.
+- Method: the same steps as before. Redact the line, redraw it with `insert_htmlbox` in Carlito at its original baseline (read from the span origin), then run `fixcmap.py`. Scripts run from `scratchpad/run` so the scratchpad's `inspect.py` doesn't get in the way.
+- Check: still 2 pages, all other text unchanged, and a before/after crop.
 
-## Change: `app/data/experience.ts`, the last Uniparticle group
-Label: **"Ownership & engineering practice"** (replaces "Senior-level work"). Points:
-1. Often the only mobile developer on SEVEN and Bing, owning features from implementation to release.
-2. Designed SEVEN's new repayment journey to run alongside the existing one behind a remote flag, so it could be switched on or rolled back without an app release, and centralised the payment API endpoints.
-3. Wrote SEVEN's architecture and handoff documentation (data flow, setup, validation and key decisions) and an Android release-security guide.
+**Word copy** (`Documents/Mohamed_Abdulaziz_Resume.docx`): the same text change in the summary paragraph, after taking a backup.
 
-The group has no `projectSlug`, because it covers several projects. This removes the last TODO on the site.
-
-**Not changed:** the CV and the case studies. Adding these points to the CV would be a separate request.
+**LinkedIn (for you to paste):** the About text suggested earlier gets the same list, "fintech, dining, logistics, and e-learning".
 
 ## Verification
-1. `npm run lint`, `npm run typecheck` and `npm run build`. The build should print no TODO warnings at all.
-2. Run the preview server with `check.cjs` (no overflow and no console errors in either theme), and screenshot `/experience`.
-3. Show you the diff, then commit when you ask.
+1. `npm run lint`, `npm run typecheck` and `npm run build`.
+2. Search the app and the CV text for "e-commerce" and expect no matches.
+3. Run the preview server with `check.cjs`.
+4. Commit when you ask. Merging to `main` deploys the site.
