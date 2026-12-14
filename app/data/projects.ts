@@ -231,30 +231,74 @@ export const projects: Project[] = [
     domain: 'Logistics',
     company: 'Uniparticle',
     role: 'Front-End Engineer',
-    summary: 'Responsive logistics web app integrated with the company’s APIs.',
+    period: 'Sep 2024 – Jul 2025',
+    summary: 'Container-shipping web portal: request-a-quote flow, dashboard and shipment tracking.',
     overview:
-      'TEU Logistics is a web application for the logistics domain. I built its responsive front end and integrated it with the backend APIs.',
-    stack: ['REST APIs', 'Responsive UI'],
-    stackNote: 'TODO: Add the framework and tools used (for example React or Vue, the state management, styling and HTTP libraries).',
+      'TEU Logistics is a web portal for container shipping, where customers search ship schedules, request freight quotes and track their shipments.',
+    stack: ['React', 'JavaScript', 'Redux Toolkit', 'React Router', 'React Hook Form', 'MUI', 'Axios', 'Google Maps', 'SCSS'],
     caseStudy: {
       problem: [
-        'The logistics app needed a front end that works across desktop, tablet and mobile and is connected to the company’s backend APIs.',
-        'TODO: Describe who uses the app and what they do with it.',
+        'A freight quote needs a whole shipment described: ports, services, trucking, containers and cargo. As one long form, that is hard to fill in, especially on a phone.',
+        'Customers usually start from a ship schedule they found, and once a quote is sent they need to follow it and the shipment that comes out of it.',
       ],
-      role: 'Front-End Engineer at Uniparticle. I built the responsive front end and integrated it with the backend APIs.',
+      role: 'Front-End Engineer at Uniparticle. I took over the request-a-quote form and rebuilt it, and built the customer pages around it.',
       owned: [
-        'The responsive interface across desktop, tablet and mobile.',
-        'Integration with the backend APIs that power the app’s data.',
-        'TODO: Add one concrete feature you built (for example a shipment tracking view, a booking form or a dashboard) and what it does.',
+        'A multi-step quote form whose steps change with the services chosen, with port search that loads more results as you scroll.',
+        'Starting a quote from a ship schedule: the form is pre-filled, and going back restores the earlier search.',
+        'The dashboard, showing active shipments and requests, with loading skeletons and empty states.',
+        'Search history, which reopens the schedule results behind an earlier search, sortable by price, departure and arrival.',
+        'A shipment-tracking map built on Google Maps, showing ports, the route and the vessel’s current position.',
       ],
       challenge: {
-        title: 'TODO: Name one technical challenge',
-        context: ['TODO: Describe one technical challenge from this project (for example a complex layout on small screens or awkward API data).'],
-        solution: ['TODO: Explain how you solved it.'],
+        title: 'A form that changes shape',
+        context: [
+          'Choosing a trucking service adds a whole step, choosing insurance makes the invoice value required, and containers are rows the user adds and removes.',
+        ],
+        solution: [
+          'Each step has its own URL, and its state lives in the parent page, so moving back and forth keeps every input.',
+          'The list of steps and the progress bar are worked out from the selected services.',
+          'Fields are enabled and required only when their service is selected, and on submit the container rows are turned into the list the API expects.',
+        ],
       },
       outcome: [
-        'TODO: Describe the outcome (for example the app went live, which users it serves, or what improved).',
+        'Customers can go from a ship schedule to a submitted quote request in a few steps on desktop or mobile, then follow it from the dashboard.',
       ],
+      deepDive: {
+        id: 'portal',
+        eyebrow: 'Deep dive',
+        title: 'Inside the portal',
+        intro: 'How the quote flow is laid out, and how the dashboard, search history and tracking map work.',
+        groups: [
+          {
+            title: 'Quote: shipping & trucking',
+            points: [
+              'Ports, shipping line and services, with an invoice value only when insurance is chosen.',
+              'A trucking step for origin and destination, shown only when a trucking service is selected.',
+            ],
+          },
+          {
+            title: 'Quote: cargo & submit',
+            points: [
+              'A readiness date that can’t be in the past, the commodity, a dangerous-cargo flag and container rows (type, count and weight).',
+              'Submitting sends a cleaned-up request and ends on a screen with the request number.',
+            ],
+          },
+          {
+            title: 'Dashboard & search history',
+            points: [
+              'The dashboard shows active shipments and requests, with skeletons while data loads and clear empty states.',
+              'Search history brings back the results of an earlier schedule search, so they can be compared again without a new search.',
+            ],
+          },
+          {
+            title: 'Shipment-tracking map',
+            points: [
+              'Tracking points are matched to port locations, and events are sorted to find where the vessel is now.',
+              'Sea and land legs are drawn as separate lines, and each port shows its confirmed and estimated dates.',
+            ],
+          },
+        ],
+      },
     },
     featured: true,
     confidential: true,
