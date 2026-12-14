@@ -27,7 +27,7 @@ export default function Experience() {
         title="Where I’ve worked"
         description={
           <>
-            Mobile and web engineering across fintech, logistics and e-learning. The full history
+            Mobile and web engineering across fintech, dining, logistics and e-learning. The full history
             is also in my{' '}
             <a href={site.resumeUrl} download className="text-accent hover:underline">
               CV

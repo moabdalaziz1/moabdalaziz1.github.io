@@ -28,7 +28,7 @@ export default function About() {
           <div className="mt-6 grid gap-5 text-lg leading-relaxed text-muted">
             <p>
               I’m a front-end engineer with {yearsOfExperience()}+ years of experience building
-              mobile and web applications across fintech, e-commerce and logistics.
+              mobile and web applications across fintech, dining, logistics and e-learning.
             </p>
             <p>
               My focus is <span className="text-fg">React Native, Expo and TypeScript</span>. I’ve
