@@ -1,73 +1,36 @@
-# TEU Logistics case study
+# OPD case study (short)
 
 ## Context
-The TEU entry in `app/data/projects.ts` is mostly TODOs: the stack note, the problem, one owned bullet, the challenge and the outcome. The repo (`C:\Users\Ahmed Fahim\teu2-web`) gives enough to fill all of them, centred on the request-quote flow.
+The OPD entry in `app/data/projects.ts` still has 6 TODOs. You want it kept very short. Its main job is to show that you've worked with Vue.js and Nuxt.
 
-The case study keeps the short format used for Bing and SEVEN: about 250 visible words and a collapsed deep dive. It stays confidential and NDA-safe:
-- No client, carrier or tracking-provider names.
-- No pricing tiers or search limits.
-- No API field names.
+**What the repo shows** (`C:\Users\Ahmed Fahim\de-opd-manager`):
+- **Stack:** Nuxt 2, Vue 2, Vuex (`store/`), Vuetify, @nuxtjs/axios and @nuxtjs/i18n (English and Arabic).
+- **Your commits:** 54 commits, from Dec 2024 to Feb 2025, on a codebase other developers started in 2021.
+- **Learner Dashboard and All Courses pages** (`b82616b5`, `8ebcef76`, `4009ee42`): a new dashboard UI, an All Courses page with sorting, course cards and a testimonials carousel.
+- **Lesson authoring and learner fixes:** media questions with selection limits, required questions, editable PDF text, video behaviour, certificate download, and discussion media.
+- **Secure file uploads** (`93b48068`, `31184951`): the browser uploaded files with the AWS SDK and credentials shipped in the front end. You moved this to presigned URLs issued by the backend, with type and size checks and upload progress, and removed the AWS SDK from the client.
 
-**Authorship from git.** You made 96 of the repo's 202 commits, between Sep 2024 and Jul 2025. Another developer scaffolded the quote form in Jul 2024 (the first API hook-up). Commit `6de6fc8` ("request-quotation-form done") is your rewrite of every step. Blame shows you wrote most of the Shipping step, the Cargo step and the port autocomplete. The Trucking and Other steps are mostly the other developer's. The copy therefore says **rebuilt/owned**, not "built from scratch".
+## Changes: `app/data/projects.ts`, OPD entry only
+This is shorter than TEU: 3 owned bullets, a 2-bullet challenge, a one-sentence outcome and no deep dive.
 
-## Changes: `app/data/projects.ts`, TEU entry only
+- **`period`:** `'Dec 2024 – Feb 2025'`
+- **`summary`:** Nuxt and Vue.js e-learning platform: a redesigned Learner Dashboard and secure file uploads.
+- **`overview`:** OPD is an e-learning platform built with Nuxt and Vue.js, in English and Arabic. I joined an existing codebase to add features and redesign the Learner Dashboard.
+- **`stack`:** Nuxt, Vue.js, Vuex, Vuetify, Axios, i18n
+- **`problem`:** `[]`. The overview already says it.
+- **`role`:** Front-End Engineer at Uniparticle, working in an existing Nuxt/Vue codebase.
+- **`owned`:**
+  - The redesigned Learner Dashboard and a new All Courses page with sorting, connected to the backend APIs.
+  - Lesson features: media questions with selection limits, required questions and editable PDF text.
+  - A testimonials carousel and fixes across lessons, discussions and certificates.
+- **`challenge`:** "Keeping cloud credentials out of the browser"
+  - **Context:** File uploads used the AWS SDK directly in the front end, so the credentials shipped with the app.
+  - **Solution:** The backend now issues a presigned URL for each file, and the browser uploads to it directly with type and size checks and a progress bar. The AWS SDK was removed from the client.
+- **`outcome`:** Learners get a redesigned dashboard and course catalogue, and file uploads no longer expose cloud credentials in the browser.- **Remove all 6 TODOs.**
 
-**`summary`:** Container-shipping web portal. I owned its request-a-quote flow.
-
-**`overview`:** TEU Logistics is a web portal for container shipping. Customers use it to search ship schedules, request freight quotes and track shipments. I owned the request-a-quote flow and built the schedules-to-quote hand-off, the dashboard and the shipment-tracking map.
-
-**`period`:** add `'Sep 2024 – Jul 2025'`, if the `Project` type has the field, as Bing does.
-
-**`stack`:** React, JavaScript, Redux Toolkit, React Router, React Hook Form, MUI, Axios, Google Maps, SCSS. Remove `stackNote`.
-
-**`problem` (2 lines):**
-1. Getting a freight quote means describing a whole shipment: ports, services, trucking, containers and cargo. One long form is hard to fill in, especially on a phone.
-2. Customers usually start from a ship schedule they found, and they shouldn't have to type that information again.
-
-**`role`:** Front-End Engineer at Uniparticle. I took over the quote form and rebuilt it, and built most of the customer-facing pages around it.
-
-**`owned`, 5 one-liners.** The request-quote flow and the other pages get equal weight, as you asked.
-- **Request a quote:** a multi-step form whose steps (3 or 4) depend on the services chosen, with port search that autocompletes from the server and loads more results as you scroll.
-- **Schedules to quote:** picking a ship schedule pre-fills the quote, and going back restores the user's search.
-- **Dashboard:** the customer's overview, with loading skeletons.
-- **Search history:** past schedule searches the user can revisit.
-- **Shipment-tracking map** (Google Maps): ports with confirmed and estimated dates, the sea and land route, and the vessel's current position.
-
-**`challenge`:** "A form that changes shape"
-- **Context:** Picking a trucking service adds a whole step, and picking insurance makes the invoice value required. Container details are a list of rows the user can add and remove.
-- **Solution:**
-  - Each step's state lives in the parent page and is shared through the router's outlet context, so each step has its own URL and the user can move back and forth without losing input.
-  - The step list and the "x/4 steps" progress are worked out from the selected services.
-  - Fields are enabled or required only when their service is selected. Container rows are flattened into the API's container list on submit, and empty optional fields are removed.
-
-**`outcome` (1 sentence):** Customers can go from a ship schedule to a submitted quote request in a few steps on desktop or mobile, and get a request number at the end.
-
-**`deepDive`** (eyebrow "Deep dive", title "Inside the portal"), 3 short groups, 2–3 bullets each, using the same pattern as SEVEN:
-1. **Request-quote steps:**
-   - Shipping: ports, services, and invoice value only when insurance is chosen.
-   - Trucking: only when a trucking service is chosen.
-   - Cargo: readiness date with no past dates, and container rows (type, count, weight).
-   - Submit: a cleaned-up payload, a redirect to login when the session expires, and a success screen with the request number.
-2. **Dashboard & search history:**
-   - The dashboard summarises requests and shipments, with skeletons while loading.
-   - Search history lists earlier schedule searches so the user can run them again.
-3. **Shipment-tracking map:**
-   - Route points are matched to port locations.
-   - Tracking events are sorted to find the vessel's current position.
-   - Sea and land legs are drawn as separate lines, and info windows show confirmed versus estimated dates.
-
-I'll check the dashboard and history details against the repo files before writing them, so nothing is guessed.
-
-**`overview`:** It also names the dashboard, search history and tracking map. The total stays at about 250 visible words, like Bing and SEVEN.
-
-**Experience:** in the Uniparticle Web bullet in `app/data/experience.ts`, change "Built the responsive TEU Logistics web app with API integration." to "Rebuilt the multi-step request-a-quote flow for the TEU Logistics shipping portal and built its dashboard, search history and shipment-tracking map."
-
-The CV is not changed in this step. Changing the CV line would be a separate, explicit request.
-
-## Out of scope
-OPD, the senior-level-work TODO in Experience, and pushing the branch.
+No CV change: the CV's OPD bullet already says "Enhanced the Vue.js OPD e-learning platform and redesigned its Learner Dashboard." The Experience bullet stays the same.
 
 ## Verification
-1. `npm run lint`, `npm run typecheck` and `npm run build`. The build's TODO warning count should drop by the 5 TEU TODOs.
-2. Start the preview server and run `scratchpad/shots-tool/check.cjs`: no overflow and no console errors at 375, 500 and 1280 px, in both themes.
-3. Screenshot `/work/teu-logistics` with the deep dive open and closed, then show you the diff before committing.
+1. `npm run lint`, `npm run typecheck` and `npm run build`. The build should report 0 TODOs in `projects.ts`.
+2. Run the preview server with `check.cjs` (no overflow and no console errors in either theme, at all widths), and screenshot `/work/opd-e-learning`.
+3. Show you the diff, then commit when you ask.

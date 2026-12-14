@@ -51,7 +51,7 @@ export const roles: Role[] = [
         projectSlug: 'teu-logistics',
         points: [
           'Rebuilt the multi-step request-a-quote flow for the TEU Logistics shipping portal and built its dashboard, search history and shipment-tracking map.',
-          'Enhanced the Vue.js OPD e-learning platform and redesigned its Learner Dashboard.',
+          'Enhanced the Nuxt and Vue.js OPD e-learning platform and redesigned its Learner Dashboard.',
         ],
       },
       {
