@@ -55,9 +55,11 @@ export const roles: Role[] = [
         ],
       },
       {
-        label: 'Senior-level work',
+        label: 'Ownership & engineering practice',
         points: [
-          'TODO: Add the senior-level work that applies, with one concrete example each: code reviews, mentoring, architecture decisions, CI/CD ownership. Delete what doesn’t apply.',
+          'Often the only mobile developer on SEVEN and Bing, owning features from implementation to release.',
+          'Designed SEVEN’s new repayment journey to run alongside the existing one behind a remote flag, so it could be switched on or rolled back without an app release, and centralized the payment API endpoints.',
+          'Wrote SEVEN’s architecture and handoff documentation (data flow, setup, validation and key decisions) and an Android release-security guide.',
         ],
       },
     ],

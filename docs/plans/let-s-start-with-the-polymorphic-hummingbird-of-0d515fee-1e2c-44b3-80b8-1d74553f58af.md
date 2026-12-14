@@ -1,36 +1,33 @@
-# OPD case study (short)
+# Replace the "Senior-level work" TODO in Experience
 
 ## Context
-The OPD entry in `app/data/projects.ts` still has 6 TODOs. You want it kept very short. Its main job is to show that you've worked with Vue.js and Nuxt.
+The last TODO on the site is the "Senior-level work" group in `app/data/experience.ts`.
 
-**What the repo shows** (`C:\Users\Ahmed Fahim\de-opd-manager`):
-- **Stack:** Nuxt 2, Vue 2, Vuex (`store/`), Vuetify, @nuxtjs/axios and @nuxtjs/i18n (English and Arabic).
-- **Your commits:** 54 commits, from Dec 2024 to Feb 2025, on a codebase other developers started in 2021.
-- **Learner Dashboard and All Courses pages** (`b82616b5`, `8ebcef76`, `4009ee42`): a new dashboard UI, an All Courses page with sorting, course cards and a testimonials carousel.
-- **Lesson authoring and learner fixes:** media questions with selection limits, required questions, editable PDF text, video behaviour, certificate download, and discussion media.
-- **Secure file uploads** (`93b48068`, `31184951`): the browser uploaded files with the AWS SDK and credentials shipped in the front end. You moved this to presigned URLs issued by the backend, with type and size checks and upload progress, and removed the AWS SDK from the client.
+**Your answers:**
+- Architecture decisions and documentation apply.
+- There were no code reviews or mentoring, because you were usually the only mobile developer on SEVEN and Bing.
+- If nothing applied, the group would be removed.
 
-## Changes: `app/data/projects.ts`, OPD entry only
-This is shorter than TEU: 3 owned bullets, a 2-bullet challenge, a one-sentence outcome and no deep dive.
+Two items do apply, so the group stays with a more accurate label. Working as the only mobile developer replaces "code reviews", which isn't mentioned.
 
-- **`period`:** `'Dec 2024 – Feb 2025'`
-- **`summary`:** Nuxt and Vue.js e-learning platform: a redesigned Learner Dashboard and secure file uploads.
-- **`overview`:** OPD is an e-learning platform built with Nuxt and Vue.js, in English and Arabic. I joined an existing codebase to add features and redesign the Learner Dashboard.
-- **`stack`:** Nuxt, Vue.js, Vuex, Vuetify, Axios, i18n
-- **`problem`:** `[]`. The overview already says it.
-- **`role`:** Front-End Engineer at Uniparticle, working in an existing Nuxt/Vue codebase.
-- **`owned`:**
-  - The redesigned Learner Dashboard and a new All Courses page with sorting, connected to the backend APIs.
-  - Lesson features: media questions with selection limits, required questions and editable PDF text.
-  - A testimonials carousel and fixes across lessons, discussions and certificates.
-- **`challenge`:** "Keeping cloud credentials out of the browser"
-  - **Context:** File uploads used the AWS SDK directly in the front end, so the credentials shipped with the app.
-  - **Solution:** The backend now issues a presigned URL for each file, and the browser uploads to it directly with type and size checks and a progress bar. The AWS SDK was removed from the client.
-- **`outcome`:** Learners get a redesigned dashboard and course catalogue, and file uploads no longer expose cloud credentials in the browser.- **Remove all 6 TODOs.**
+**Evidence from git:**
+- **Bing:** the base setup (Redux, React Query, Axios, Husky) was made by another developer in Jun 2025, so the copy does **not** claim you designed Bing's architecture.
+- **SEVEN architecture:** your "Installments flow switcher" PRs (6305, 6430) run the new repayment journey alongside the old one behind a remote flag. You also moved the payment-method API calls to centralised endpoints.
+- **SEVEN docs:**
+  - `67200308`: CLAUDE.md, an 822-line HANDOFF.md (architecture and data flow, how to run and validate, decisions and constraints) and updates to project.md.
+  - `87da4588`: `docs/android-release-security.md`.
 
-No CV change: the CV's OPD bullet already says "Enhanced the Vue.js OPD e-learning platform and redesigned its Learner Dashboard." The Experience bullet stays the same.
+## Change: `app/data/experience.ts`, the last Uniparticle group
+Label: **"Ownership & engineering practice"** (replaces "Senior-level work"). Points:
+1. Often the only mobile developer on SEVEN and Bing, owning features from implementation to release.
+2. Designed SEVEN's new repayment journey to run alongside the existing one behind a remote flag, so it could be switched on or rolled back without an app release, and centralised the payment API endpoints.
+3. Wrote SEVEN's architecture and handoff documentation (data flow, setup, validation and key decisions) and an Android release-security guide.
+
+The group has no `projectSlug`, because it covers several projects. This removes the last TODO on the site.
+
+**Not changed:** the CV and the case studies. Adding these points to the CV would be a separate request.
 
 ## Verification
-1. `npm run lint`, `npm run typecheck` and `npm run build`. The build should report 0 TODOs in `projects.ts`.
-2. Run the preview server with `check.cjs` (no overflow and no console errors in either theme, at all widths), and screenshot `/work/opd-e-learning`.
+1. `npm run lint`, `npm run typecheck` and `npm run build`. The build should print no TODO warnings at all.
+2. Run the preview server with `check.cjs` (no overflow and no console errors in either theme), and screenshot `/experience`.
 3. Show you the diff, then commit when you ask.
