@@ -1,11 +1,13 @@
 import { Link } from 'react-router';
 import { FiArrowRight, FiBookOpen } from 'react-icons/fi';
+import { TodoNote } from '../components/Copy';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
 import { Tag } from '../components/Tag';
 import { education, roles } from '../data/experience';
 import { site } from '../data/site';
 import { pageMeta } from '../lib/meta';
+import { isTodo } from '../lib/todo';
 
 export function meta() {
   return pageMeta({
@@ -55,12 +57,18 @@ export default function Experience() {
                   <div key={group.label} className="card p-6">
                     <h3 className="text-sm font-semibold">{group.label}</h3>
                     <ul className="mt-3 grid gap-2.5">
-                      {group.points.map((point) => (
-                        <li key={point} className="flex gap-3 text-sm leading-relaxed text-muted">
-                          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden />
-                          {point}
-                        </li>
-                      ))}
+                      {group.points.map((point) =>
+                        isTodo(point) ? (
+                          <li key={point}>
+                            <TodoNote text={point} />
+                          </li>
+                        ) : (
+                          <li key={point} className="flex gap-3 text-sm leading-relaxed text-muted">
+                            <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden />
+                            {point}
+                          </li>
+                        ),
+                      )}
                     </ul>
                     {group.projectSlug && (
                       <Link

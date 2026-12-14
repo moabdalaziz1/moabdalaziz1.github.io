@@ -34,24 +34,32 @@ export const roles: Role[] = [
       {
         label: 'Security & stability',
         points: [
-          'Implemented native threat detection, certificate pinning and Android Keystore token encryption.',
-          'Delivered Android 16 KB page-size compatibility and fixed iOS screenshot-protection crashes by replacing the affected integration.',
+          'Built new-device OTP verification and OTP confirmation for purchases, and tuned how the app responds to insecure and rooted devices.',
+          'Fixed an iOS 26 crash caused by screenshot protection by replacing the affected integration, and rotated the SSL certificate pins for a certificate renewal.',
         ],
       },
       {
         label: 'Releases & CI/CD',
         projectSlug: 'bing',
         points: [
-          'Developed and shipped Bing for iOS and Android with React Native and Expo, through App Store and Google Play release.',
-          'Worked on Azure DevOps Android builds and Firebase App Distribution pipelines with Fastlane, troubleshooting build timeouts and hosted-agent limits.',
+          'Led Bing, a restaurant reservation app, from early setup to App Store and Google Play release, including setting up App Store Connect and Google Play Console.',
+          'Set up the Azure DevOps Android pipeline with Fastlane and Firebase App Distribution, splitting it into cached jobs to fix build timeouts and hosted-agent resource limits.',
         ],
       },
       {
         label: 'Web',
         projectSlug: 'teu-logistics',
         points: [
-          'Built the responsive TEU Logistics web app with API integration.',
-          'Enhanced the Vue.js OPD e-learning platform and redesigned its Learner Dashboard.',
+          'Rebuilt the multi-step request-a-quote flow for the TEU Logistics shipping portal and built its dashboard, search history and shipment-tracking map.',
+          'Enhanced the Nuxt and Vue.js OPD e-learning platform and redesigned its Learner Dashboard.',
+        ],
+      },
+      {
+        label: 'Ownership & engineering practice',
+        points: [
+          'Often the only mobile developer on SEVEN and Bing, owning features from implementation to release.',
+          'Designed SEVEN’s new repayment journey to run alongside the existing one behind a remote flag, so it could be switched on or rolled back without an app release, and centralized the payment API endpoints.',
+          'Wrote SEVEN’s architecture and handoff documentation (data flow, setup, validation and key decisions) and an Android release-security guide.',
         ],
       },
     ],

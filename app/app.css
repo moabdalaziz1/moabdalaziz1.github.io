@@ -122,6 +122,38 @@
   }
 }
 
+/* Collapsible deep dive on case studies (<details class="disclosure">).
+   Height animates where ::details-content and interpolate-size are supported
+   (Chromium, recent Safari); the content fades in everywhere else. */
+@keyframes disclosure-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure {
+    interpolate-size: allow-keywords;
+  }
+
+  .disclosure::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      content-visibility 0.35s allow-discrete;
+  }
+
+  .disclosure[open]::details-content {
+    block-size: auto;
+  }
+
+  .disclosure[open] > summary + * {
+    animation: disclosure-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
 /* Scroll reveal (components/Reveal.tsx). `.js` is set by the inline script in root.tsx. */
 @media (prefers-reduced-motion: no-preference) {
   .js .reveal {

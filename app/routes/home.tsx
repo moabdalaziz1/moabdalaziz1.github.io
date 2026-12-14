@@ -35,11 +35,16 @@ export default function Home() {
   const companyProducts = projects.filter((p) => p.kind === 'company').length;
   const currentRole = roles[0];
 
-  const stats = [
+  // Only some company products are featured below, so the count links to the full list.
+  const stats: { value: string; label: string; link?: { to: string; label: string } }[] = [
     { value: `${yearsOfExperience()}+`, label: 'Years building products' },
     { value: '1M+', label: 'Users on the SEVEN app' },
     { value: 'iOS + Android', label: 'Store releases shipped' },
-    { value: String(companyProducts), label: 'Company products delivered' },
+    {
+      value: String(companyProducts),
+      label: 'Company products delivered',
+      link: { to: '/work', label: 'See all work' },
+    },
   ];
 
   return (
@@ -100,6 +105,17 @@ export default function Home() {
               <div key={stat.label} className="bg-surface p-6 sm:p-8">
                 <dt className="text-sm text-muted">{stat.label}</dt>
                 <dd className="mt-2 font-display text-2xl font-semibold sm:text-3xl">{stat.value}</dd>
+                {stat.link && (
+                  <dd className="mt-2">
+                    <Link
+                      to={stat.link.to}
+                      prefetch="intent"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+                    >
+                      {stat.link.label} <FiArrowRight aria-hidden />
+                    </Link>
+                  </dd>
+                )}
               </div>
             ))}
           </dl>
@@ -112,7 +128,7 @@ export default function Home() {
           <SectionHeading
             eyebrow="Selected work"
             title="Products I’ve helped build"
-            description="Company work is under NDA, so these case studies focus on what I built and how."
+            description="Most company work is under NDA, so these case studies focus on what I built and how."
           />
           <ButtonLink to="/work" variant="ghost">
             All projects <FiArrowRight aria-hidden />

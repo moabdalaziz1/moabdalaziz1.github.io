@@ -1,3 +1,5 @@
+import claudeAcademy from '../assets/images/certificates/claude-academy-logo.png';
+import claudeCode101 from '../assets/images/certificates/claude-code-101.png';
 import coursera from '../assets/images/certificates/coursera-logo.png';
 import hsoub from '../assets/images/certificates/hsoub-logo.png';
 import hsoubCertificate from '../assets/images/certificates/hsoub.png';
@@ -16,6 +18,15 @@ export interface Certificate {
 }
 
 export const certificates: Certificate[] = [
+  {
+    title: 'Claude Code 101',
+    provider: 'Anthropic · Claude Academy',
+    issued: 'Dec 2026',
+    credentialId: '7b407537f374ea35364dd26118c483ae',
+    url: 'https://academy.claude.com/verify/7b407537f374ea35364dd26118c483ae',
+    logo: claudeAcademy,
+    image: claudeCode101,
+  },
   {
     title: 'Advanced React',
     provider: 'Meta · Coursera',

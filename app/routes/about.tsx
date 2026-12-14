@@ -51,7 +51,8 @@ export default function About() {
           </div>
         </div>
         <div className="animate-rise relative mx-auto w-full max-w-sm" style={{ animationDelay: '120ms' }}>
-          <div className="glow absolute -inset-10" aria-hidden />
+          {/* Narrower glow on phones so it stays inside the page padding (no sideways scroll). */}
+          <div className="glow absolute -inset-x-5 -inset-y-10 sm:-inset-10" aria-hidden />
           <img
             src={profile}
             alt={`Portrait of ${site.name}`}

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import emailjs from "@emailjs/browser";
 import { FiAlertCircle, FiCheckCircle, FiSend } from "react-icons/fi";
+import { site } from "../data/site";
 
 // EmailJS IDs are public by design (they're sent from the browser anyway).
 // The template expects the fields `name`, `email` and `message`.
@@ -40,14 +41,9 @@ export function ContactForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: yupResolver(schema) });
 
-  // Hide the result message after a few seconds.
-  useEffect(() => {
-    if (status === "idle") return;
-    const timer = setTimeout(() => setStatus("idle"), 6000);
-    return () => clearTimeout(timer);
-  }, [status]);
-
+  // The result message stays until the next attempt, so it can't be missed.
   const onSubmit = async (values: FormValues) => {
+    setStatus("idle");
     try {
       await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, values, {
         publicKey: EMAILJS_PUBLIC_KEY,
@@ -65,13 +61,19 @@ export function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-5">
+      <p className="text-sm text-muted">
+        Fields marked <RequiredMark /> are required.
+      </p>
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="grid gap-2 text-sm font-medium">
-          Name
+          <span>
+            Name <RequiredMark />
+          </span>
           <input
             {...register("name")}
             autoComplete="name"
             placeholder="Your full name"
+            aria-required="true"
             aria-invalid={!!errors.name}
             className={`${fieldClass} ${border(!!errors.name)}`}
           />
@@ -80,12 +82,15 @@ export function ContactForm() {
           )}
         </label>
         <label className="grid gap-2 text-sm font-medium">
-          Email
+          <span>
+            Email <RequiredMark />
+          </span>
           <input
             {...register("email")}
             type="email"
             autoComplete="email"
             placeholder="you@company.com"
+            aria-required="true"
             aria-invalid={!!errors.email}
             className={`${fieldClass} ${border(!!errors.email)}`}
           />
@@ -95,11 +100,14 @@ export function ContactForm() {
         </label>
       </div>
       <label className="grid gap-2 text-sm font-medium">
-        Message
+        <span>
+          Message <RequiredMark />
+        </span>
         <textarea
           {...register("message")}
           rows={6}
           placeholder="Tell me about the role or project…"
+          aria-required="true"
           aria-invalid={!!errors.message}
           className={`${fieldClass} resize-y ${border(!!errors.message)}`}
         />
@@ -125,20 +133,36 @@ export function ContactForm() {
             </>
           )}
         </button>
-        <div aria-live="polite">
-          {status === "sent" && (
-            <p className="inline-flex items-center gap-2 text-sm font-medium text-emerald-500">
-              <FiCheckCircle aria-hidden /> Thanks — your message was sent.
-            </p>
-          )}
-          {status === "failed" && (
-            <p className="inline-flex items-center gap-2 text-sm font-medium text-red-500">
-              <FiAlertCircle aria-hidden /> Couldn’t send. Please try again or
-              email me directly.
-            </p>
-          )}
-        </div>
+      </div>
+
+      <div aria-live="polite" role="status">
+        {status === "sent" && (
+          <p className="flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-fg">
+            <FiCheckCircle className="mt-0.5 shrink-0 text-lg text-emerald-500" aria-hidden />
+            <span>Thanks, your message was sent. I’ll get back to you soon.</span>
+          </p>
+        )}
+        {status === "failed" && (
+          <p className="flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-fg">
+            <FiAlertCircle className="mt-0.5 shrink-0 text-lg text-red-500" aria-hidden />
+            <span>
+              Your message couldn’t be sent. Please try again, or email me at{" "}
+              <a href={`mailto:${site.email}`} className="break-all text-accent underline">
+                {site.email}
+              </a>
+              .
+            </span>
+          </p>
+        )}
       </div>
     </form>
+  );
+}
+
+function RequiredMark() {
+  return (
+    <span className="text-red-500" aria-hidden="true">
+      *
+    </span>
   );
 }
