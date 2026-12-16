@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Multi-page personal portfolio built with React Router v7 in **framework mode** (`ssr: false` plus `prerender`), React 19, strict TypeScript and Tailwind CSS v4. It's a static site on GitHub Pages at https://moabdalaziz1.github.io (a user site, so the base path is `/`). Content comes from the owner's CV (`public/Mohamed-Abdulaziz-CV.pdf`). Don't invent metrics, dates or claims that aren't in it.
 
+## Planning
+
+Save plan files in this repo's `docs/plans/` (`plansDirectory` in `.claude/settings.json`), never in the user-level `~/.claude` folder.
+
 ## Commands
 
 - `npm run dev` — dev server on http://localhost:5173
@@ -30,6 +34,12 @@ There is no test suite.
 - Animation: above-the-fold content uses the CSS `animate-rise` utility. Below-the-fold content uses `<Reveal>`, which runs on IntersectionObserver and only hides content under `.js` when motion is allowed. Don't reintroduce JS-driven initial `opacity: 0`: it stays invisible for reduced-motion users after hydration.
 - Contact form (`app/components/ContactForm.tsx`): React Hook Form + Yup, sent with `emailjs.send`. The EmailJS template variables are `name`, `email` and `message`; the IDs are public by design.
 
-## Plans
+## Content Workflow
 
-Planning documents go in `docs/plans/` (`plansDirectory` in `.claude/settings.json`).
+When you update a case study, job title, skills list, experience entry or domain list, make the same change everywhere it appears:
+
+- the site: `app/data/*` and any route copy in `app/routes/*` that repeats it (the home, about and experience pages restate the summary and domain list)
+- the CV: `public/Mohamed-Abdulaziz-CV.pdf`
+- LinkedIn: write a ready-to-paste draft of the affected sections
+
+Finish by listing every file and surface you changed. Don't try to read LinkedIn automatically, because it blocks scraping. Ask the owner to paste in their current LinkedIn text instead.
