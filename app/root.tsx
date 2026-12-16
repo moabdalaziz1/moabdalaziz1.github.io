@@ -37,7 +37,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0B0D17" />
         <meta name="author" content={site.name} />
-        <meta name="google-site-verification" content="Yq2awWSSlHJz0XaEge9YirVuxAA-TcV1ttwe4EZE96g" />
+        <meta name="google-site-verification" content="4oSE9mxxkXHGYjy9SAALNQSvxLxqot8zvRt9lIhTUOY" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: personJsonLd }} />
         <Meta />
