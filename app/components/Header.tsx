@@ -6,8 +6,8 @@ import { navLinks, site } from '../data/site';
 import { ThemeToggle } from './ThemeToggle';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `relative rounded-full px-4 py-2 text-sm font-medium transition ${
-    isActive ? 'bg-surface-2 text-fg' : 'text-muted hover:text-fg'
+  `px-3 py-2 font-medium underline-offset-8 transition-colors hover:text-accent ${
+    isActive ? 'underline decoration-accent decoration-[3px]' : ''
   }`;
 
 export function Header() {
@@ -37,24 +37,17 @@ export function Header() {
     };
   }, [menuOpen]);
 
-  // The menu panel is rendered outside <header> on purpose: the header's
-  // backdrop-filter would become the containing block of a `fixed` child, which
-  // squashed the panel to the header's height and let the links spill over the page.
   return (
     <>
       <header
-        className={`sticky top-0 z-50 transition duration-300 ${
-          menuOpen
-            ? 'border-b border-line bg-bg'
-            : scrolled
-              ? 'border-b border-line bg-bg/80 backdrop-blur-xl'
-              : 'border-b border-transparent'
+        className={`sticky top-0 z-50 border-b bg-bg transition-colors ${
+          menuOpen || scrolled ? 'border-line' : 'border-transparent'
         }`}
       >
         <div className="container-page flex h-16 items-center justify-between gap-4">
-          <Link to="/" className="group flex items-center gap-3" aria-label={`${site.name} — home`}>
-            <Logo className="h-9 w-9 shrink-0 rounded-[0.5rem] shadow-[0_6px_20px_-6px_var(--accent)] transition group-hover:rotate-[-6deg]" />
-            <span className="hidden font-display font-semibold sm:block">{site.name}</span>
+          <Link to="/" className="flex items-center gap-3 min-h-11" aria-label={`${site.name} — home`}>
+            <Logo className="h-9 w-9 shrink-0" />
+            <span className="hidden font-display text-xl whitespace-nowrap sm:block">{site.name}</span>
           </Link>
 
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -70,13 +63,13 @@ export function Header() {
             <a
               href={site.resumeUrl}
               download
-              className="hidden items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 sm:inline-flex"
+              className="hidden min-h-10 items-center gap-2 rounded-lg bg-accent px-4 font-medium text-on-accent transition-colors hover:bg-fg hover:text-bg sm:inline-flex"
             >
               <FiDownload aria-hidden /> CV
             </a>
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line md:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl md:hidden"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
@@ -100,8 +93,8 @@ export function Header() {
               to={link.to}
               onClick={closeMenu}
               className={({ isActive }) =>
-                `rounded-2xl px-4 py-4 font-display text-2xl font-semibold ${
-                  isActive ? 'bg-surface text-accent' : 'text-fg'
+                `border-b border-line py-4 font-display text-4xl ${
+                  isActive ? 'text-accent' : ''
                 }`
               }
             >
@@ -112,7 +105,7 @@ export function Header() {
             href={site.resumeUrl}
             download
             onClick={closeMenu}
-            className="mt-auto inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3.5 font-semibold text-white"
+            className="mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3.5 font-medium text-on-accent"
           >
             <FiDownload aria-hidden /> Download CV
           </a>

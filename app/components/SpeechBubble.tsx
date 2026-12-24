@@ -6,12 +6,12 @@ export function SpeechBubble({ line, ref }: { line: Line | null; ref: Ref<HTMLDi
   return (
     <div
       ref={ref}
-      className={`pointer-events-none absolute top-0 left-0 rounded-xl bg-white px-4 py-2 text-center text-[#0f2527] shadow-lg ${line ? '' : 'invisible'}`}
+      className={`pointer-events-none absolute top-0 left-0 rounded-xl bg-paper px-4 py-2 text-center text-ink shadow-lg ${line ? '' : 'invisible'}`}
     >
-      <p lang={line?.translation ? 'ar' : undefined} dir="auto" className="text-lg font-semibold whitespace-nowrap">
+      <p lang={line?.translation ? 'ar' : undefined} dir="auto" className="font-display text-xl whitespace-nowrap">
         {line?.text}
       </p>
-      {line?.translation && <p className="text-xs whitespace-nowrap">“{line.translation}”</p>}
+      {line?.translation && <p className="text-sm whitespace-nowrap">“{line.translation}”</p>}
     </div>
   );
 }

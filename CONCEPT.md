@@ -58,7 +58,7 @@ The grid, glow, indigo-to-cyan gradient, pill buttons, identical cards and scrol
 | Main accent | Desk lamp `#FFB04A` | Coffee `#7A4300` |
 | LIVE | `#FF6B57` | `#A82A18` |
 
-**Type:** a display face with real character in both Arabic and Latin, plus a quiet body face that supports both. I'll compare two or three free pairs on the real headline, and you choose.
+**Type:** a display face with real character in both Arabic and Latin, plus a quiet body face that supports both. Chosen: Lalezar for headings, Rubik for text.
 
 **Layout:** big titles, and lists that feel like labelled drawers instead of card grids.
 

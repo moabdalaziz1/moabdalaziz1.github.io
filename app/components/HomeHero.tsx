@@ -7,6 +7,7 @@ import { results, type Line } from '../data/lines';
 import { getProject } from '../data/projects';
 import { site } from '../data/site';
 import type { Stage } from '../scene/stage';
+import { ButtonLink } from './ButtonLink';
 import { SpeechBubble } from './SpeechBubble';
 
 /** Visitors who save data, or whose browser can't draw 3D, keep the still image. */
@@ -33,8 +34,6 @@ function whenIdle(run: () => void) {
     else clearTimeout(idle);
   };
 }
-
-const link = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-base sm:px-5 font-semibold transition-colors';
 
 export function HomeHero() {
   const container = useRef<HTMLDivElement>(null);
@@ -88,29 +87,29 @@ export function HomeHero() {
   }, []);
 
   return (
-    <section className="room relative isolate overflow-hidden bg-bg text-fg lg:h-[calc(100svh-4rem)] lg:max-h-[1000px] lg:min-h-[640px]">
+    <section className="relative isolate overflow-hidden bg-bg text-fg lg:h-[calc(100svh-4rem)] lg:max-h-[1000px] lg:min-h-[640px]">
       <div className="container-page pointer-events-none relative z-10 pt-8 pb-6 sm:pt-12 lg:pt-[7vh]">
         <div className="pointer-events-auto max-w-xl lg:w-[46%] lg:max-w-[34rem]">
-          <p className="font-display text-xl font-semibold sm:text-2xl">{site.name}</p>
+          <p className="font-display text-2xl leading-tight sm:text-3xl">{site.name}</p>
           <p className="mt-1 text-base">
             {currentRole.title} at {currentRole.company}, {site.location}
           </p>
-          <h1 className="mt-5 text-[2.5rem] leading-[1.04] font-semibold sm:text-6xl lg:text-[clamp(2.75rem,4.3vw,4.25rem)]">
+          <h1 className="mt-4 text-[3rem] leading-[0.95] sm:text-7xl lg:text-[clamp(3.25rem,5vw,5rem)]">
             Building mobile &amp; web apps used by 1M+ people.
           </h1>
           <p className="mt-4 max-w-md text-base leading-relaxed sm:text-lg">
             Payment flows, analytics and secure releases with React Native, Expo and TypeScript.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
-            <Link to="/work" prefetch="intent" className={`${link} bg-accent text-bg hover:bg-fg`}>
+            <ButtonLink to="/work">
               My work <FiArrowRight aria-hidden />
-            </Link>
-            <a href={site.resumeUrl} download className={`${link} bg-fg text-bg hover:bg-accent`}>
+            </ButtonLink>
+            <ButtonLink to={site.resumeUrl} variant="secondary" download>
               <FiDownload aria-hidden /> CV
-            </a>
-            <Link to="/contact" prefetch="intent" className={`${link} bg-bg/80 underline decoration-2 underline-offset-4 hover:text-accent`}>
+            </ButtonLink>
+            <ButtonLink to="/contact" variant="ghost">
               Contact
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       </div>
@@ -121,11 +120,11 @@ export function HomeHero() {
         <SpeechBubble ref={bubble} line={line} />
         <div
           ref={label}
-          className={`absolute top-0 left-0 w-60 rounded-md bg-[#fffaf0] px-4 py-3 text-[#0f2527] shadow-lg transition-opacity duration-300 motion-reduce:transition-none sm:w-72 ${drawer ? 'opacity-100' : 'invisible opacity-0'}`}
+          className={`absolute top-0 left-0 w-60 rounded-sm bg-paper px-4 py-3 text-ink shadow-lg transition-opacity duration-300 motion-reduce:transition-none sm:w-72 ${drawer ? 'opacity-100' : 'invisible opacity-0'}`}
         >
           {drawer && project && (
             <>
-              <h2 className="text-lg font-semibold">{project.title}</h2>
+              <h2 className="text-2xl leading-tight">{project.title}</h2>
               <p className="mt-0.5 text-sm leading-snug">{drawer.line}</p>
               <Link to={`/work/${project.slug}`} prefetch="intent" className="mt-1 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-[#7a4300] underline underline-offset-4">
                 See what I built <FiArrowRight aria-hidden />
@@ -137,7 +136,7 @@ export function HomeHero() {
           <button
             type="button"
             onClick={() => stage.current?.throwNext()}
-            className="absolute top-2 left-5 inline-flex min-h-11 items-center rounded-lg bg-[#0f2527] px-5 font-semibold text-[#edebe2] ring-1 ring-[#edebe2]/40 transition-colors hover:bg-[#7a4300] sm:left-8 lg:top-auto lg:bottom-6 lg:left-[max(2rem,calc(50%-568px))]"
+            className="absolute top-2 left-5 inline-flex min-h-11 items-center rounded-lg bg-[#0f2527] px-5 font-medium text-[#edebe2] ring-1 ring-[#edebe2]/40 transition-colors hover:bg-[#7a4300] sm:left-8 lg:top-auto lg:bottom-6 lg:left-[max(2rem,calc(50%-568px))]"
           >
             Throw him
           </button>

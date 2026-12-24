@@ -2,42 +2,38 @@ import { Link } from 'react-router';
 import { navLinks, site } from '../data/site';
 import { socialLinks } from '../lib/social';
 
-
 export function Footer() {
   return (
     <footer className="mt-24 border-t border-line">
-      <div className="container-page flex flex-col gap-8 py-10 sm:flex-row sm:items-center sm:justify-between">
+      <div className="container-page grid gap-8 py-10 md:grid-cols-[1fr_auto_auto] md:gap-14">
         <div>
-          <p className="font-display font-semibold">{site.name}</p>
-          <p className="mt-1 text-sm text-muted">
-            {site.title} · {site.location}
+          <p className="font-display text-3xl leading-tight">{site.name}</p>
+          <p className="mt-1 text-muted">
+            {site.title}, {site.location}
           </p>
+          <p className="mt-4 text-sm text-muted">© {new Date().getFullYear()}</p>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+        <nav aria-label="Footer" className="grid grid-cols-2 content-start gap-x-8 md:grid-cols-1">
           {navLinks.map((link) => (
-            <Link key={link.to} to={link.to} className="hover:text-fg">
+            <Link key={link.to} to={link.to} className="py-1.5 hover:text-accent hover:underline">
               {link.label}
             </Link>
           ))}
         </nav>
-        <div className="flex gap-2">
+        <ul className="grid content-start">
           {socialLinks.map(({ href, label, icon: Icon }) => (
-            <a
-              key={label}
-              href={href}
-              aria-label={label}
-              title={label}
-              {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-accent/60 hover:text-fg"
-            >
-              <Icon aria-hidden />
-            </a>
+            <li key={label}>
+              <a
+                href={href}
+                {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+                className="inline-flex items-center gap-2.5 py-1.5 hover:text-accent hover:underline"
+              >
+                <Icon aria-hidden /> {label}
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
-      <p className="container-page pb-8 text-xs text-muted">
-        © {new Date().getFullYear()} {site.name}.
-      </p>
     </footer>
   );
 }
