@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { HeadViewer } from '../scene/head-viewer';
 
-/** Local test page for the head. `routes.ts` leaves it out of production builds. */
+/** Local test page for the character. `routes.ts` leaves it out of production builds. */
 export function meta() {
-  return [{ title: 'Lab: the head' }, { name: 'robots', content: 'noindex' }];
+  return [{ title: 'Lab: the character' }, { name: 'robots', content: 'noindex' }];
 }
 
 const views = [
@@ -17,13 +17,15 @@ const views = [
 export default function LabHead() {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<HeadViewer | null>(null);
-  const [status, setStatus] = useState('Loading the head…');
+  const [status, setStatus] = useState('Loading him…');
   const [smiling, setSmiling] = useState(false);
   const [asleep, setAsleep] = useState(false);
+  const [closeUp, setCloseUp] = useState(false);
+  const [phone, setPhone] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    const failed = () => setStatus('The head could not be shown in this browser.');
+    const failed = () => setStatus('He could not be shown in this browser.');
     void import('../scene/head-viewer')
       .then(({ HeadViewer }) => {
         if (cancelled || !container.current) return;
@@ -56,6 +58,28 @@ export default function LabHead() {
           ))}
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={button}
+            aria-pressed={closeUp}
+            onClick={() => {
+              if (viewer.current) viewer.current.full = closeUp;
+              setCloseUp(!closeUp);
+            }}
+          >
+            Close-up
+          </button>
+          <button
+            type="button"
+            className={button}
+            aria-pressed={phone}
+            onClick={() => {
+              viewer.current?.carry(!phone);
+              setPhone(!phone);
+            }}
+          >
+            Carry the phone
+          </button>
           <button
             type="button"
             className={button}

@@ -27,6 +27,20 @@ COLORS = {
     "iris": ("#3A2114", 0.2),
     "pupil": ("#0B0706", 0.1),
     "shine": ("#FFFFFF", 0.1),
+    "black": ("#17191B", 0.35),
+    "sweater": ("#646A73", 0.9),
+    "rib": ("#565C65", 0.95),
+    "tee": ("#F1EEE7", 0.9),
+    "metal": ("#C9CCCE", 0.3),
+    "denim": ("#A3BACB", 0.9),
+    "stitch": ("#7F99AC", 0.9),
+    "shoe": ("#ECEDEB", 0.6),
+    "panel": ("#A9B0B6", 0.55),
+    "sole": ("#FAF8F2", 0.7),
+    "lens": ("#1A2126", 0.12),
+    "phone": ("#A9BFD3", 0.35),
+    "glass": ("#0C1013", 0.12),
+    "flash": ("#FFF3D2", 0.2),
 }
 
 MOUTH_Z = -0.5
@@ -70,8 +84,8 @@ def skin(p):
     d = join(d, ear, 0.05)
 
     # Neck
-    d = join(d, capsule(p, (0, 0.12, -0.6), (0, 0.2, -1.45), 0.29, 0.3), 0.12)
-    return np.maximum(d, -(p[..., 2] + 1.35))
+    d = join(d, capsule(p, (0, 0.12, -0.6), (0, 0.06, -1.4), 0.27, 0.25), 0.12)
+    return np.maximum(d, -(p[..., 2] + 1.2))
 
 
 def surface(x, z, offset=0.0, sdf=skull):
@@ -413,6 +427,11 @@ def build_head():
     build_mouth(root)
     build_beard(root)
     build_hair(root)
+    # Black earbuds, always in
+    for side, tag in ((1, "L"), (-1, "R")):
+        points, faces = tube([(side * 0.83, -0.13, -0.03), (side * 0.9, -0.17, -0.05), (side * 0.915, -0.19, -0.1), (side * 0.9, -0.2, -0.17)],
+                             [0.05, 0.062, 0.05, 0.035], 10)
+        add(f"earbud{tag}", points, faces, "black", parent=root)
     return root
 
 
@@ -497,4 +516,5 @@ def main():
         render(root, os.path.abspath(args.render), views, args.size)
 
 
-main()
+if __name__ == "__main__":
+    main()

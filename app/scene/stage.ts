@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { lines, type Line } from '../data/lines';
 import { Actor, type Target } from './actor';
+import { Body } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
 import { Room } from './room';
@@ -91,12 +92,12 @@ export class Stage {
       return feed;
     });
 
-    // Until the head arrives, or if it never does, the grey one does the job
-    Head.load().then(
-      (head) => {
+    // Until he arrives, or if he never does, the grey doll does the job
+    Promise.all([Head.load(), Body.load()]).then(
+      ([head, body]) => {
         if (this.disposed) return;
         this.head = head;
-        this.doll.wear(head);
+        this.doll.wear(head, body);
       },
       () => undefined,
     );

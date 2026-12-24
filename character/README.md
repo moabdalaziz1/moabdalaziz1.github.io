@@ -1,10 +1,14 @@
 # The character
 
-`head.py` sculpts the head from code (`sculpt.py` is the toolkit). It needs [Blender 5.2 LTS](https://download.blender.org/release/Blender5.2/).
+`head.py` sculpts the head and `body.py` the body, the main outfit and the phone, all from code (`sculpt.py` is the toolkit). They need [Blender 5.2 LTS](https://download.blender.org/release/Blender5.2/).
 
 ```sh
 blender --background --python character/head.py -- --render preview.png --glb head.glb
+blender --background --python character/body.py -- --render preview.png --glb body.glb
 npx gltfpack -i head.glb -o app/assets/character/head.glb -cc -kn -km -kv -vtf -vpf -vn 8
+npx gltfpack -i body.glb -o app/assets/character/body.glb -cc -kn -km -kv -vtf -vpf -vn 8
 ```
 
-Keep those gltfpack flags: the site needs the node names (`eyeL`, `lidL`…), the `smile` shape, and unscaled positions with float UVs for the curl movement.
+Keep those gltfpack flags: the site needs the node and bone names (`eyeL`, `upperArmL`, `phone`…), the `smile` shape, and unscaled positions with float UVs for the curl movement.
+
+The bones match the joints in `app/scene/ragdoll.ts`, and `app/scene/body.ts` moves them.

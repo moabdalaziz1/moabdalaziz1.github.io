@@ -119,8 +119,8 @@ export class Actor {
   throwAt(target: Target) {
     if (this.state === 'held') return;
     if (this.state !== 'flying') this.ragdoll.setPose(this.pose);
-    const vy = target === 'cup' ? 11 : 12.5;
     const aim = this.targetPoint(target);
+    const vy = Math.max(target === 'cup' ? 11 : 12.5, this.liftToClear(aim.y));
     this.fly(this.speedToReach(aim, vy) ?? 0, vy, target === 'cup' ? 1.5 : -3);
   }
 
@@ -164,6 +164,12 @@ export class Actor {
     return root < 0 ? null : (vy + Math.sqrt(root)) / this.gravity;
   }
 
+  /** Upward speed that gets him well above a height, such as the desk when he starts from the chair. */
+  private liftToClear(y: number) {
+    const rise = Math.max(0, y - this.ragdoll.center().y);
+    return rise ? Math.sqrt(2 * this.gravity * (rise + 1.6)) : 0;
+  }
+
   private speedToReach(aim: Point, vy: number): number | null {
     const time = this.flightTime(vy, aim.y);
     return time ? (aim.x - this.ragdoll.center().x) / time : null;
@@ -177,7 +183,8 @@ export class Actor {
       const aim = this.targetPoint('keyboard');
       const against = Math.sign(vx) !== Math.sign(aim.x - x) && Math.abs(vx) > 4;
       if (!against) {
-        const lift = clamp(vy, 9, 15);
+        const least = Math.max(9, this.liftToClear(aim.y));
+        const lift = clamp(vy, least, Math.max(15, least));
         return { x: this.speedToReach(aim, lift) ?? vx, y: lift };
       }
     }

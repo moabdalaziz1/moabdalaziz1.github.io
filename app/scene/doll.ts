@@ -1,16 +1,22 @@
 import * as THREE from 'three';
+import type { Body } from './body';
 import type { Head } from './head';
-import type { Joint, Point, Pose } from './ragdoll';
+import { STANDING, type Joint, type Point, type Pose } from './ragdoll';
+
+/** The same numbers as in character/body.py. */
+export const HEAD_SCALE = 0.35;
+export const HEAD_HEIGHT = 1.27;
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** The plain grey stand-in. The real character will replace this class and keep the same pose input. */
+/** Draws a pose. A plain grey stand-in until the real head and body have loaded. */
 export class Doll {
   readonly group = new THREE.Group();
   readonly head = new THREE.Group();
   private readonly limbs: { mesh: THREE.Mesh; a: Joint; b: Joint; z: number; length: number }[] = [];
   private readonly torso: THREE.Mesh;
   private readonly lock: THREE.Mesh;
+  private body: Body | null = null;
   private readonly direction = new THREE.Vector3();
 
   constructor() {
@@ -76,15 +82,21 @@ export class Doll {
     });
   }
 
-  /** Swaps the grey ball for the real head. */
-  wear(head: Head) {
+  /** Swaps the grey shapes for the real head and body. */
+  wear(head: Head, body: Body) {
     this.head.clear();
-    head.group.scale.setScalar(0.37);
-    head.group.position.y = 0.03;
+    head.group.scale.setScalar(HEAD_SCALE);
+    head.group.position.y = HEAD_HEIGHT - STANDING.head.y;
     this.head.add(head.group);
+
+    for (const { mesh } of this.limbs) mesh.removeFromParent();
+    this.torso.removeFromParent();
+    this.body = body;
+    this.group.add(body.group);
   }
 
   update(pose: Pose, grip: Point | null, look: { yaw: number; pitch: number }) {
+    this.body?.update(pose);
     for (const { mesh, a, b, z, length } of this.limbs) this.stretch(mesh, pose[a], pose[b], z, length);
 
     const chest = { x: (pose.shoulderL.x + pose.shoulderR.x) / 2, y: (pose.shoulderL.y + pose.shoulderR.y) / 2 };
@@ -92,7 +104,7 @@ export class Doll {
     this.torso.position.set((chest.x + hips.x) / 2, (chest.y + hips.y) / 2, 0);
     this.torso.rotation.z = Math.atan2(hips.x - chest.x, chest.y - hips.y);
 
-    this.head.position.set(pose.head.x, pose.head.y, 0.02);
+    this.head.position.set(pose.head.x, pose.head.y, 0);
     const roll = Math.atan2(chest.x - pose.head.x, pose.head.y - chest.y);
     this.head.rotation.set(look.pitch, look.yaw, roll, 'ZYX');
 

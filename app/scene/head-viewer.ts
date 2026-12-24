@@ -1,12 +1,23 @@
 import * as THREE from 'three';
+import { Body } from './body';
+import { HEAD_HEIGHT, HEAD_SCALE } from './doll';
 import { Head } from './head';
+import { STANDING, type Pose } from './ragdoll';
 
-/** Local tool: the head alone, to spin and judge the likeness. Not part of the site. */
+/** The phone under his arm like a surfboard: the arm goes over it. */
+const CARRYING: Pose = { ...STANDING, elbowL: { x: -0.4, y: 0.72 }, handL: { x: -0.43, y: 0.5 } };
+
+/** Local tool: him alone, to spin and judge the likeness. Not part of the site. */
 export class HeadViewer {
   head: Head | null = null;
   /** Follow the pointer with his eyes and head. */
   follow = true;
   asleep = false;
+  /** Show the whole body, or only the face. */
+  full = true;
+  private body: Body | null = null;
+  private readonly pose: Pose = structuredClone(STANDING);
+  private zoom = 1;
   private readonly renderer = new THREE.WebGLRenderer({ antialias: true });
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
@@ -34,17 +45,23 @@ export class HeadViewer {
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 6;
     sun.shadow.intensity = 0.6;
-    Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
+    Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 2.5, bottom: -5 });
     const rim = new THREE.DirectionalLight('#ffd9a8', 1.4);
     rim.position.set(3, 2, -4);
     scene.add(sun, rim, new THREE.HemisphereLight('#f4fbff', '#c9a98a', 2.3), pivot);
     camera.position.set(0, 0.15, 7.6);
     camera.lookAt(0, 0, 0);
 
-    Head.load().then((head) => {
+    Promise.all([Head.load(), Body.load()]).then(([head, body]) => {
       if (this.abort.signal.aborted) return;
       this.head = head;
-      pivot.add(head.group);
+      this.body = body;
+      // The head sits at the center, at its own size
+      body.group.scale.setScalar(1 / HEAD_SCALE);
+      body.group.position.y = -HEAD_HEIGHT / HEAD_SCALE;
+      body.phone.position.set(-0.31, 0.365, 0.02);
+      body.phone.rotation.set(0, -Math.PI / 2, Math.PI / 2, 'YXZ');
+      pivot.add(head.group, body.group);
       onReady();
     }, onError);
 
@@ -60,7 +77,6 @@ export class HeadViewer {
       const { clientWidth, clientHeight } = container;
       renderer.setSize(clientWidth, clientHeight);
       camera.aspect = clientWidth / clientHeight;
-      camera.position.z = 7.6 * Math.max(1, 1 / camera.aspect);
       camera.updateProjectionMatrix();
     });
     resize.observe(container);
@@ -106,10 +122,29 @@ export class HeadViewer {
         head.group.rotation.x += ((this.asleep ? 0.3 : pitch * 0.35) - head.group.rotation.x) * slow;
         head.update(dt, this.asleep ? 1 : 0);
       }
+      if (this.body) this.move(this.body, dt);
+      this.zoom += (Number(this.full) - this.zoom) * (1 - Math.exp(-dt * 6));
+      camera.position.y = THREE.MathUtils.lerp(0.1, -1.05, this.zoom);
+      camera.position.z = THREE.MathUtils.lerp(7.6, 14.5, this.zoom) * Math.max(1, 0.8 / camera.aspect);
+      camera.lookAt(0, THREE.MathUtils.lerp(0, -1.3, this.zoom), 0);
       pivot.rotation.set(turn.pitch, turn.yaw, 0);
       renderer.render(scene, camera);
     };
     this.frame = requestAnimationFrame(tick);
+  }
+
+  private move(body: Body, dt: number) {
+    const target = body.phone.visible ? CARRYING : STANDING;
+    const blend = 1 - Math.exp(-dt * 9);
+    for (const joint of ['elbowL', 'handL'] as const) {
+      this.pose[joint].x += (target[joint].x - this.pose[joint].x) * blend;
+      this.pose[joint].y += (target[joint].y - this.pose[joint].y) * blend;
+    }
+    body.update(this.pose);
+  }
+
+  carry(phone: boolean) {
+    if (this.body) this.body.phone.visible = phone;
   }
 
   face(yaw: number) {

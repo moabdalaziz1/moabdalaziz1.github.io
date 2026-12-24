@@ -75,7 +75,7 @@ export default function Lab() {
       <div className="container-page mt-6 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
         <div>
           <h1 className="text-xl font-semibold">Throw test</h1>
-          <p className="mt-1 max-w-sm text-sm text-muted">Grab the grey doll, swing, and let go. Or use the button.</p>
+          <p className="mt-1 max-w-sm text-sm text-muted">Grab him, swing, and let go. Or use the button.</p>
           <button
             type="button"
             onClick={() => stage.current?.throwNext()}
