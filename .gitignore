@@ -7,3 +7,5 @@ node_modules/
 
 # Private reference photos for the 3D character. Never commit these.
 character-refs/
+
+__pycache__/

@@ -8,6 +8,6 @@ export default [
   route('about', 'routes/about.tsx'),
   route('contact', 'routes/contact.tsx'),
   // Local test page for the character; never part of a production build.
-  ...(process.env.NODE_ENV === 'production' ? [] : [route('lab', 'routes/lab.tsx')]),
+  ...(process.env.NODE_ENV === 'production' ? [] : [route('lab', 'routes/lab.tsx'), route('lab/head', 'routes/lab-head.tsx')]),
   route('*', 'routes/not-found.tsx'),
 ] satisfies RouteConfig;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { lines, type Line } from '../data/lines';
 import { Actor, type Target } from './actor';
 import { Doll } from './doll';
+import { Head } from './head';
 import { Room } from './room';
 
 export interface StageOptions {
@@ -39,6 +40,9 @@ export class Stage {
   private readonly look = { yaw: 0, pitch: 0 };
   private readonly vector = new THREE.Vector3();
   private readonly target = new THREE.Vector3(2, 0.8, 0);
+  private head: Head | null = null;
+  private wince = 0;
+  private disposed = false;
   private shake = 0;
   private frame = 0;
   private last = 0;
@@ -61,6 +65,7 @@ export class Stage {
     this.actor = new Actor({
       onHit: (target) => this.onHit(target),
       onImpact: (speed) => {
+        this.wince = 0.35;
         if (!options.reducedMotion) this.shake = Math.min(0.16, this.shake + speed * 0.005);
       },
       onRecovered: (where) => {
@@ -86,6 +91,16 @@ export class Stage {
       return feed;
     });
 
+    // Until the head arrives, or if it never does, the grey one does the job
+    Head.load().then(
+      (head) => {
+        if (this.disposed) return;
+        this.head = head;
+        this.doll.wear(head);
+      },
+      () => undefined,
+    );
+
     this.listen(canvas);
     this.applyTheme();
     this.resize();
@@ -93,6 +108,7 @@ export class Stage {
   }
 
   dispose() {
+    this.disposed = true;
     this.stop();
     this.abort.abort();
     for (const observer of this.observers) observer.disconnect();
@@ -257,6 +273,7 @@ export class Stage {
     this.room.update(dt);
     this.updateLook(dt);
     this.doll.update(this.actor.pose, this.actor.grip, this.look);
+    this.updateFace(dt);
     this.updateCamera(dt);
     this.updateFeed();
     this.renderer.render(this.scene, this.camera);
@@ -273,6 +290,17 @@ export class Stage {
     const blend = 1 - Math.exp(-dt * 8);
     this.look.yaw += (yaw - this.look.yaw) * blend;
     this.look.pitch += (pitch - this.look.pitch) * blend;
+  }
+
+  private updateFace(dt: number) {
+    if (!this.head) return;
+    const { state } = this.actor;
+    this.wince -= dt;
+    // The smile is rare: only while pretending that nothing happened
+    this.head.smile = this.sayTimer > 0 && state === 'standing' ? 1 : 0;
+    this.head.gaze.yaw = this.look.yaw * 0.45;
+    this.head.gaze.pitch = this.look.pitch * 0.4;
+    this.head.update(this.options.reducedMotion ? 0 : dt, this.wince > 0 ? 1 : 0);
   }
 
   private updateCamera(dt: number) {

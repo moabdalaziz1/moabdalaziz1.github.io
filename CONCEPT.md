@@ -177,6 +177,7 @@ Every page is another corner of the same room, and he never arrives the normal w
 - **The page comes first.** Prerendered HTML stays the real content. The 3D loads afterwards, on top of a still image of the same scene.
 - **Rendering:** plain Three.js, measured at 169 KB gzipped with the model loader. React Three Fiber came to 274 KB for the same job, and one scene doesn't need it.
 - **Physics:** a small custom solver: one flying body, springy limbs and about 15 objects. If step 2 shows that isn't enough, the fallback is cannon-es (24 KB, but last updated in 2022). Rapier is out at 1.65 MB.
+- **The character** is sculpted by scripts in `character/`, run with Blender 5.2, then compressed with gltfpack. No photo is uploaded or stored with them. Meshy, Tripo and TRELLIS.2 were ruled out on ownership, privacy or hardware.
 - **Text in the scene** (speech, captions, drawer labels) is HTML, so it's sharp, translatable and readable by screen readers. Arabic gets the right language and direction.
 - **All jokes live in one file** in `app/data/`, so you can edit them without touching code.
 

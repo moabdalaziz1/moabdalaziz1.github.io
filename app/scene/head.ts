@@ -1,0 +1,136 @@
+import * as THREE from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import url from '../assets/character/head.glb?url';
+
+const BLINK_ANGLE = 0.78;
+
+/** His head: expressions, eyes that follow you, and curls with a life of their own. */
+export class Head {
+  readonly group = new THREE.Group();
+  /** 0 = deadpan, 1 = the big smile. */
+  smile = 0;
+  /** Where he looks, in radians. */
+  readonly gaze = { yaw: 0, pitch: 0 };
+
+  private readonly morphs: THREE.Mesh[] = [];
+  private readonly eyes: THREE.Object3D[] = [];
+  private readonly lids: THREE.Object3D[] = [];
+  private readonly uniforms = { swing: { value: new THREE.Vector3() }, twist: { value: 0 } };
+
+  private currentSmile = 0;
+  private blinkIn = 2;
+  private blinking = 0;
+  private time = 0;
+
+  // The curls follow a point on a spring that trails behind the head
+  private readonly anchor = new THREE.Vector3();
+  private readonly trail = new THREE.Vector3();
+  private readonly speed = new THREE.Vector3();
+  private readonly rotation = new THREE.Quaternion();
+  private readonly scale = new THREE.Vector3();
+  private readonly offset = new THREE.Vector3();
+  private lastYaw = 0;
+  private twistSpeed = 0;
+  private started = false;
+
+  static async load(): Promise<Head> {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    const { scene } = await loader.loadAsync(url);
+    return new Head(scene);
+  }
+
+  private constructor(scene: THREE.Object3D) {
+    this.group.add(scene);
+    scene.traverse((object) => {
+      if (/^eye[LR]$/.test(object.name)) this.eyes.push(object);
+      if (/^lid[LR]$/.test(object.name)) this.lids.push(object);
+      if (!(object instanceof THREE.Mesh)) return;
+      object.castShadow = object.receiveShadow = true;
+      if (object.morphTargetInfluences?.length) this.morphs.push(object);
+      if (object.geometry.hasAttribute('uv')) this.loosen(object);
+    });
+  }
+
+  /** Lets the curls swing: `uv.y` says how loose a point is, `uv.x` gives each curl its own rhythm. */
+  private loosen(curls: THREE.Mesh) {
+    const material = (curls.material as THREE.MeshStandardMaterial).clone();
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.swing = this.uniforms.swing;
+      shader.uniforms.twist = this.uniforms.twist;
+      shader.vertexShader = `uniform vec3 swing;\nuniform float twist;\n${shader.vertexShader}`.replace(
+        '#include <begin_vertex>',
+        /* glsl */ `#include <begin_vertex>
+        float loose = uv.y * uv.y * (0.75 + 0.5 * uv.x);
+        transformed += swing * loose + vec3(position.z, 0.0, -position.x) * twist * loose;`,
+      );
+      // three.js only declares uv when a texture needs it
+      if (!/#define USE_UV/.test(shader.vertexShader)) {
+        shader.vertexShader = `#define USE_UV\n${shader.vertexShader}`;
+        shader.fragmentShader = `#define USE_UV\n${shader.fragmentShader}`;
+      }
+    };
+    curls.material = material;
+  }
+
+  /** `closed` keeps the eyes shut, for sleeping or hitting something hard. */
+  update(dt: number, closed = 0) {
+    this.time += dt;
+    const blend = 1 - Math.exp(-dt * 11);
+    this.currentSmile += (this.smile - this.currentSmile) * blend;
+    for (const mesh of this.morphs) mesh.morphTargetInfluences![0] = this.currentSmile;
+
+    this.blinkIn -= dt;
+    if (this.blinkIn < 0) {
+      this.blinking = 1;
+      this.blinkIn = 1.8 + Math.random() * 3.5;
+    }
+    this.blinking = Math.max(0, this.blinking - dt * 6);
+    const lid = Math.max(closed, Math.sin(this.blinking * Math.PI));
+    for (const pivot of this.lids) pivot.rotation.x = lid * BLINK_ANGLE;
+    for (const eye of this.eyes) eye.rotation.set(this.gaze.pitch, this.gaze.yaw, 0);
+
+    this.swingCurls(dt);
+  }
+
+  private swingCurls(dt: number) {
+    if (dt <= 0) return;
+    this.group.updateWorldMatrix(true, false);
+    // A point near the crown, so tilting the head moves the curls too
+    this.anchor.set(0, 0.9, 0).applyMatrix4(this.group.matrixWorld);
+    this.group.matrixWorld.decompose(this.offset, this.rotation, this.scale);
+    const yaw = Math.atan2(
+      2 * (this.rotation.w * this.rotation.y + this.rotation.x * this.rotation.z),
+      1 - 2 * (this.rotation.y ** 2 + this.rotation.x ** 2),
+    );
+    if (!this.started) {
+      this.trail.copy(this.anchor);
+      this.lastYaw = yaw;
+      this.started = true;
+    }
+
+    const steps = Math.ceil(dt / 0.008);
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      this.offset.subVectors(this.anchor, this.trail);
+      this.speed.addScaledVector(this.offset, 420 * h).multiplyScalar(Math.exp(-13 * h));
+      this.trail.addScaledVector(this.speed, h);
+    }
+    this.offset.subVectors(this.trail, this.anchor).divideScalar(this.scale.x).clampLength(0, 0.34);
+    if (this.offset.lengthSq() >= 0.115) {
+      // Never let the spring fall far behind on a fast throw
+      this.trail.copy(this.offset).multiplyScalar(this.scale.x).add(this.anchor);
+    }
+    this.uniforms.swing.value.copy(this.offset.applyQuaternion(this.rotation.invert()));
+
+    let turn = yaw - this.lastYaw;
+    if (turn > Math.PI) turn -= 2 * Math.PI;
+    if (turn < -Math.PI) turn += 2 * Math.PI;
+    this.lastYaw = yaw;
+    const { twist } = this.uniforms;
+    twist.value = THREE.MathUtils.clamp(twist.value - turn, -0.5, 0.5);
+    this.twistSpeed = (this.twistSpeed - twist.value * 380 * dt) * Math.exp(-9 * dt);
+    twist.value += this.twistSpeed * dt;
+  }
+}

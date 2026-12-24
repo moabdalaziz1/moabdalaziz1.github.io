@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Head } from './head';
 import type { Joint, Point, Pose } from './ragdoll';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -73,6 +74,14 @@ export class Doll {
     this.group.traverse((object) => {
       if (object instanceof THREE.Mesh) object.castShadow = object.receiveShadow = true;
     });
+  }
+
+  /** Swaps the grey ball for the real head. */
+  wear(head: Head) {
+    this.head.clear();
+    head.group.scale.setScalar(0.37);
+    head.group.position.y = 0.03;
+    this.head.add(head.group);
   }
 
   update(pose: Pose, grip: Point | null, look: { yaw: number; pitch: number }) {
