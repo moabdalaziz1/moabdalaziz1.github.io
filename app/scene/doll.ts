@@ -4,8 +4,8 @@ import type { Head } from './head';
 import { STANDING, type Joint, type Point, type Pose } from './ragdoll';
 
 /** The same numbers as in character/body.py. */
-export const HEAD_SCALE = 0.35;
-export const HEAD_HEIGHT = 1.27;
+export const HEAD_SCALE = 0.33;
+export const HEAD_HEIGHT = 1.25;
 
 const UP = new THREE.Vector3(0, 1, 0);
 

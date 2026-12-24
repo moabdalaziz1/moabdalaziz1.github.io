@@ -18,15 +18,15 @@ import head as head_module  # noqa: E402
 from head import add, ball, build_head, merge, render  # noqa: E402
 from sculpt import both, capsule, cut, ellipsoid, gradient, join, mesh_from, mirrored, rotate, tube  # noqa: E402
 
-HEAD_SCALE = 0.35
-HEAD_HEIGHT = 1.27
+HEAD_SCALE = 0.33
+HEAD_HEIGHT = 1.25
 
 # Joints at rest: arms out to the sides, so sleeves and body don't melt together
-SHOULDER = np.array([0.19, 0, 0.82])
+SHOULDER = np.array([0.215, 0, 0.82])
 ARM = np.array([np.sin(np.radians(48)), 0, -np.cos(np.radians(48))])
 ELBOW = SHOULDER + ARM * 0.2332
 HAND = ELBOW + ARM * 0.222
-HIP, KNEE, FOOT = np.array([0.13, 0, 0.46]), np.array([0.15, 0, 0.26]), np.array([0.17, 0, 0.07])
+HIP, KNEE, FOOT = np.array([0.09, 0, 0.53]), np.array([0.105, 0, 0.3]), np.array([0.12, 0, 0.07])
 
 
 def smooth(low, high, value):
@@ -51,7 +51,7 @@ def build_skeleton():
         b_ = armature.data.edit_bones.new(name)
         b_.head, b_.tail = a, b
 
-    bone("torso", (0, 0, 0.46), (0, 0, 0.82))
+    bone("torso", (0, 0, HIP[2]), (0, 0, 0.82))
     for tag, side in (("L", -1), ("R", 1)):
         flip = np.array([side, 1, 1])
         bone(f"upperArm{tag}", SHOULDER * flip, ELBOW * flip)
@@ -82,7 +82,7 @@ def arm_weights(points):
         along = from_shoulder @ ARM
         # The sides of the belly are level with the arm but far below it: they stay with the torso
         below = from_shoulder @ [ARM[2], 0, -ARM[0]]
-        arm = smooth(-0.045, 0.085, along) * smooth(0.15, 0.095, below) * (points[:, 0] * side > 0)
+        arm = smooth(-0.045, 0.085, along) * smooth(0.15, 0.05, below) * (points[:, 0] * side > 0)
         fore = smooth(0.165, 0.3, along)
         result[f"upperArm{tag}"] = arm * (1 - fore)
         result[f"foreArm{tag}"] = arm * fore
@@ -93,8 +93,8 @@ def arm_weights(points):
 def leg_weights(points):
     result, rest = {}, np.ones(len(points))
     for tag, side in (("L", -1), ("R", 1)):
-        leg = smooth(0.48, 0.36, points[:, 2]) * smooth(-0.02, 0.02, points[:, 0] * side)
-        shin = smooth(0.32, 0.2, points[:, 2])
+        leg = smooth(0.55, 0.43, points[:, 2]) * smooth(-0.02, 0.02, points[:, 0] * side)
+        shin = smooth(0.36, 0.24, points[:, 2])
         result[f"thigh{tag}"] = leg * (1 - shin)
         result[f"shin{tag}"] = leg * shin
         rest = rest - leg
@@ -105,30 +105,34 @@ def leg_weights(points):
 
 def sweater(p):
     m = mirrored(p)
-    d = ellipsoid(p, (0, 0, 0.67), (0.232, 0.17, 0.215))
-    d = join(d, ellipsoid(p, (0, 0, 0.535), (0.235, 0.178, 0.16)), 0.06)
-    d = join(d, capsule(m, (0, 0.01, 0.8), (0.15, 0, 0.79), 0.095, 0.085), 0.05)
-    # Loose sleeves, gathering above the cuffs
-    sleeve = capsule(m, SHOULDER - ARM * 0.02, ELBOW, 0.088, 0.083)
-    sleeve = join(sleeve, capsule(m, ELBOW, ELBOW + ARM * 0.08, 0.083, 0.084), 0.02)
-    d = join(d, sleeve, 0.035)
+    # Athletic: wide shoulders and chest, narrow flat waist
+    d = ellipsoid(p, (0, 0.005, 0.74), (0.215, 0.138, 0.15))
+    d = join(d, ellipsoid(p, (0, 0, 0.575), (0.164, 0.115, 0.17)), 0.07)
+    d = join(d, capsule(m, (0, 0.01, 0.805), (0.18, 0, 0.8), 0.09, 0.082), 0.045)
+    d = join(d, ellipsoid(m, (0.085, -0.095, 0.745), (0.088, 0.05, 0.062)), 0.045)
+    # Sleeves: full at the shoulder and upper arm, slim below the elbow
+    sleeve = join(ellipsoid(m, SHOULDER + [0.005, 0, 0], (0.092, 0.09, 0.088)), capsule(m, SHOULDER, ELBOW, 0.076, 0.066), 0.03)
+    sleeve = join(sleeve, capsule(m, ELBOW, ELBOW + ARM * 0.1, 0.066, 0.064), 0.02)
+    d = join(d, sleeve, 0.03)
     # A few soft folds at the elbows and the waist
     along = (m - SHOULDER) @ ARM
-    d = d + 0.0045 * np.sin(along * 95) * np.exp(-((along - 0.25) / 0.07) ** 2)
-    d = d + 0.004 * np.sin(p[..., 2] * 70 + np.abs(p[..., 0]) * 14) * np.exp(-((p[..., 2] - 0.55) / 0.07) ** 2)
+    d = d + 0.003 * np.sin(along * 95) * np.exp(-((along - 0.25) / 0.07) ** 2)
+    d = d + 0.0025 * np.sin(p[..., 2] * 70 + np.abs(p[..., 0]) * 14) * np.exp(-((p[..., 2] - 0.55) / 0.07) ** 2)
+    # The hem
+    d = np.maximum(d, 0.485 - p[..., 2])
     # Neck opening
     return cut(d, ellipsoid(p, (0, -0.045, 0.92), (0.112, 0.125, 0.12)), 0.012)
 
 
 def jeans(p):
     m = mirrored(p)
-    d = ellipsoid(p, (0, 0, 0.455), (0.2, 0.15, 0.1))
-    leg = join(capsule(m, HIP, KNEE, 0.112, 0.103), capsule(m, KNEE, FOOT + [0, 0, 0.04], 0.103, 0.108), 0.03)
-    d = join(d, leg, 0.05)
+    d = ellipsoid(p, (0, 0, 0.505), (0.15, 0.115, 0.085))
+    leg = join(capsule(m, HIP - [0.008, 0, 0.03], KNEE, 0.085, 0.074), capsule(m, KNEE, FOOT + [0, 0, 0.04], 0.074, 0.083), 0.03)
+    d = join(d, leg, 0.035)
     # Stacked folds where the loose legs meet the shoes
-    d = d + 0.006 * np.sin(p[..., 2] * 120 + p[..., 0] * 9) * np.exp(-((p[..., 2] - 0.125) / 0.05) ** 2)
+    d = d + 0.005 * np.sin(p[..., 2] * 120 + p[..., 0] * 9) * np.exp(-((p[..., 2] - 0.125) / 0.05) ** 2)
     # Nothing above the waistband, where it would show through the sweater
-    return np.maximum(np.maximum(d, 0.075 - p[..., 2]), p[..., 2] - 0.465)
+    return np.maximum(np.maximum(d, 0.075 - p[..., 2]), p[..., 2] - 0.5)
 
 
 def front(sdf, x, z, offset=0.0):
@@ -165,7 +169,7 @@ def build_clothes(armature):
     points, faces = mesh_from(jeans, (-0.36, -0.25, 0.05), (0.36, 0.25, 0.6), 0.017)
     bind(add("jeans", points, faces, "denim"), armature, leg_weights(points))
 
-    parts = [ring((0, 0, 0.452), 0.222, 0.165, 0.024, 0.036)]
+    parts = [ring((0, 0, 0.498), 0.166, 0.119, 0.021, 0.032)]
     # Fold-over collar, open at the front
     parts.append(ring((0, 0.0, 0.892), 0.128, 0.118, 0.022, 0.05, 0.02, (-np.pi / 2 + 0.42, 1.5 * np.pi - 0.42)))
     for side in (-1, 1):
@@ -175,7 +179,7 @@ def build_clothes(armature):
     bind(add("rib", points, faces, "rib"), armature, {"torso": 1})
 
     for tag, side in (("L", -1), ("R", 1)):
-        points, faces = ring((0, 0, 0), 0.062, 0.062, 0.018, 0.027, n=20)
+        points, faces = ring((0, 0, 0), 0.052, 0.052, 0.015, 0.024, n=20)
         points = around_arm(points, 0.39) * [side, 1, 1]
         bind(add(f"cuff{tag}", points, faces, "rib"), armature, {f"foreArm{tag}": 1})
 
@@ -244,7 +248,7 @@ def build_sunglasses(armature):
         turned = np.stack([x * np.cos(a) - z * np.sin(a), y, x * np.sin(a) + z * np.cos(a)], -1)
         surface = front(sweater, turned[:, 0], turned[:, 2] + 0.715, 0)
         # Hang from the collar, not glued to the belly
-        return np.stack([surface[:, 0], -0.186 + turned[:, 1], surface[:, 2]], -1)
+        return np.stack([surface[:, 0], -0.17 + turned[:, 1], surface[:, 2]], -1)
 
     lenses, frame = [], []
     for z in (0.052, -0.052):
@@ -329,7 +333,7 @@ def main():
                 o.modifiers.clear()
                 o.parent = root
         phone.parent = root
-        phone.location = (-0.36, 0.3, 0.75)
+        phone.location = (-0.36, 0.34, 0.75)
         head = build_head()
         head.scale = (HEAD_SCALE,) * 3
         head.location.z = HEAD_HEIGHT

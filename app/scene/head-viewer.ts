@@ -5,7 +5,7 @@ import { Head } from './head';
 import { STANDING, type Pose } from './ragdoll';
 
 /** The phone under his arm like a surfboard: the arm goes over it. */
-const CARRYING: Pose = { ...STANDING, elbowL: { x: -0.4, y: 0.72 }, handL: { x: -0.43, y: 0.5 } };
+const CARRYING: Pose = { ...STANDING, elbowL: { x: -0.385, y: 0.66 }, handL: { x: -0.4, y: 0.44 } };
 
 /** Local tool: him alone, to spin and judge the likeness. Not part of the site. */
 export class HeadViewer {
@@ -59,7 +59,7 @@ export class HeadViewer {
       // The head sits at the center, at its own size
       body.group.scale.setScalar(1 / HEAD_SCALE);
       body.group.position.y = -HEAD_HEIGHT / HEAD_SCALE;
-      body.phone.position.set(-0.31, 0.365, 0.02);
+      body.phone.position.set(-0.27, 0.36, 0.02);
       body.phone.rotation.set(0, -Math.PI / 2, Math.PI / 2, 'YXZ');
       pivot.add(head.group, body.group);
       onReady();
