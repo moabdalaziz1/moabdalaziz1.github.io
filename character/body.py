@@ -104,35 +104,40 @@ def leg_weights(points):
 # --- Clothes ----------------------------------------------------------------------------------
 
 def sweater(p):
+    """Oversized: it hangs straight down from wide shoulders, so he looks fit and not round."""
     m = mirrored(p)
-    # Athletic: wide shoulders and chest, narrow flat waist
-    d = ellipsoid(p, (0, 0.005, 0.74), (0.215, 0.138, 0.15))
-    d = join(d, ellipsoid(p, (0, 0, 0.575), (0.164, 0.115, 0.17)), 0.07)
-    d = join(d, capsule(m, (0, 0.01, 0.805), (0.18, 0, 0.8), 0.09, 0.082), 0.045)
-    d = join(d, ellipsoid(m, (0.085, -0.095, 0.745), (0.088, 0.05, 0.062)), 0.045)
-    # Sleeves: full at the shoulder and upper arm, slim below the elbow
-    sleeve = join(ellipsoid(m, SHOULDER + [0.005, 0, 0], (0.092, 0.09, 0.088)), capsule(m, SHOULDER, ELBOW, 0.076, 0.066), 0.03)
-    sleeve = join(sleeve, capsule(m, ELBOW, ELBOW + ARM * 0.1, 0.066, 0.064), 0.02)
+    z = p[..., 2]
+    # Boxy body, a little wider at the chest and gathered at the hem
+    wide = 0.2 + 0.018 * smooth(0.55, 0.75, z) - 0.014 * smooth(0.5, 0.46, z)
+    deep = 0.128 + 0.012 * smooth(0.55, 0.75, z) - 0.01 * smooth(0.5, 0.46, z)
+    d = (np.sqrt((p[..., 0] / wide) ** 2 + (p[..., 1] / deep) ** 2) - 1) * deep
+    d = both(d, z - 0.8, 0.06)
+    d = join(d, capsule(m, (0, 0.01, 0.805), (0.19, 0, 0.795), 0.09, 0.082), 0.045)
+    d = join(d, ellipsoid(m, (0.085, -0.1, 0.745), (0.088, 0.05, 0.06)), 0.045)
+    # Dropped shoulders and wide sleeves that bunch up above the cuffs
+    sleeve = capsule(m, SHOULDER, ELBOW, 0.09, 0.086)
+    sleeve = join(sleeve, capsule(m, ELBOW, ELBOW + ARM * 0.085, 0.086, 0.09), 0.02)
     d = join(d, sleeve, 0.03)
-    # A few soft folds at the elbows and the waist
     along = (m - SHOULDER) @ ARM
-    d = d + 0.003 * np.sin(along * 95) * np.exp(-((along - 0.25) / 0.07) ** 2)
-    d = d + 0.0025 * np.sin(p[..., 2] * 70 + np.abs(p[..., 0]) * 14) * np.exp(-((p[..., 2] - 0.55) / 0.07) ** 2)
+    d = d + 0.006 * np.sin(along * 88 + m[..., 1] * 12) * np.exp(-((along - 0.29) / 0.075) ** 2)
+    d = d + 0.0035 * np.sin(z * 62 + np.abs(p[..., 0]) * 22) * np.exp(-((z - 0.54) / 0.06) ** 2)
     # The hem
-    d = np.maximum(d, 0.485 - p[..., 2])
+    d = np.maximum(d, 0.44 - z)
     # Neck opening
-    return cut(d, ellipsoid(p, (0, -0.045, 0.92), (0.112, 0.125, 0.12)), 0.012)
+    return cut(d, ellipsoid(p, (0, -0.06, 0.92), (0.112, 0.108, 0.12)), 0.012)
 
 
 def jeans(p):
+    """Baggy and straight, stacking on the shoes."""
     m = mirrored(p)
-    d = ellipsoid(p, (0, 0, 0.505), (0.15, 0.115, 0.085))
-    leg = join(capsule(m, HIP - [0.008, 0, 0.03], KNEE, 0.085, 0.074), capsule(m, KNEE, FOOT + [0, 0, 0.04], 0.074, 0.083), 0.03)
-    d = join(d, leg, 0.035)
-    # Stacked folds where the loose legs meet the shoes
-    d = d + 0.005 * np.sin(p[..., 2] * 120 + p[..., 0] * 9) * np.exp(-((p[..., 2] - 0.125) / 0.05) ** 2)
+    d = ellipsoid(p, (0, 0, 0.49), (0.165, 0.118, 0.085))
+    leg = join(capsule(m, HIP + [0.002, 0, -0.04], KNEE + [0.004, 0, 0], 0.092, 0.095), capsule(m, KNEE + [0.004, 0, 0], FOOT + [0.003, 0, 0.045], 0.095, 0.1), 0.03)
+    d = join(d, leg, 0.03)
+    fold = np.sin(p[..., 2] * 105 + p[..., 0] * 14 + p[..., 1] * 10)
+    d = d + 0.0085 * fold * np.exp(-((p[..., 2] - 0.13) / 0.055) ** 2)
+    d = d + 0.003 * fold * np.exp(-((p[..., 2] - 0.3) / 0.04) ** 2)
     # Nothing above the waistband, where it would show through the sweater
-    return np.maximum(np.maximum(d, 0.075 - p[..., 2]), p[..., 2] - 0.5)
+    return np.maximum(np.maximum(d, 0.068 - p[..., 2]), p[..., 2] - 0.47)
 
 
 def front(sdf, x, z, offset=0.0):
@@ -169,7 +174,7 @@ def build_clothes(armature):
     points, faces = mesh_from(jeans, (-0.36, -0.25, 0.05), (0.36, 0.25, 0.6), 0.017)
     bind(add("jeans", points, faces, "denim"), armature, leg_weights(points))
 
-    parts = [ring((0, 0, 0.498), 0.166, 0.119, 0.021, 0.032)]
+    parts = [ring((0, 0, 0.452), 0.182, 0.118, 0.021, 0.034)]
     # Fold-over collar, open at the front
     parts.append(ring((0, 0.0, 0.892), 0.128, 0.118, 0.022, 0.05, 0.02, (-np.pi / 2 + 0.42, 1.5 * np.pi - 0.42)))
     for side in (-1, 1):
@@ -179,12 +184,12 @@ def build_clothes(armature):
     bind(add("rib", points, faces, "rib"), armature, {"torso": 1})
 
     for tag, side in (("L", -1), ("R", 1)):
-        points, faces = ring((0, 0, 0), 0.052, 0.052, 0.015, 0.024, n=20)
+        points, faces = ring((0, 0, 0), 0.058, 0.058, 0.017, 0.026, n=20)
         points = around_arm(points, 0.39) * [side, 1, 1]
         bind(add(f"cuff{tag}", points, faces, "rib"), armature, {f"foreArm{tag}": 1})
 
     # White tee in the opening
-    tee = lambda p: both(ellipsoid(p, (0, -0.015, 0.83), (0.112, 0.128, 0.07)), p[..., 2] - 0.875, 0.01)
+    tee = lambda p: both(ellipsoid(p, (0, -0.04, 0.83), (0.108, 0.103, 0.07)), p[..., 2] - 0.875, 0.01)
     points, faces = mesh_from(tee, (-0.15, -0.15, 0.76), (0.15, 0.15, 0.92), 0.015)
     bind(add("tee", points, faces, "tee"), armature, {"torso": 1})
 
@@ -201,7 +206,7 @@ def build_limbs(armature):
     for tag, side in (("L", -1), ("R", 1)):
         def hand(p):
             q = p * [side, 1, 1]
-            palm = capsule(q, HAND - ARM * 0.1, HAND - ARM * 0.02, 0.043, 0.046)
+            palm = capsule(q, HAND - ARM * 0.045, HAND - ARM * 0.02, 0.043, 0.046)
             palm = join(palm, ellipsoid(q, HAND + ARM * 0.028, (0.052, 0.045, 0.056)), 0.02)
             fingers = capsule(q, HAND + ARM * 0.04 + [0, -0.012, 0], HAND + ARM * 0.085 + [-0.014, -0.022, 0], 0.036, 0.03)
             thumb = capsule(q, HAND + [-0.012, -0.03, 0.0], HAND + ARM * 0.052 + [-0.01, -0.066, 0.008], 0.022, 0.018)
@@ -235,7 +240,7 @@ def build_limbs(armature):
     # Watch on his left wrist
     band = ring((0, 0, 0), 0.049, 0.049, 0.01, 0.018, n=20)
     dial = ball((0, 0, 0), (0.034, 0.012, 0.034), 6, 16)
-    points = np.concatenate([around_arm(band[0], 0.418), around_arm(dial[0] + [0, -0.056, 0], 0.418)])
+    points = np.concatenate([around_arm(band[0], 0.432), around_arm(dial[0] + [0, -0.056, 0], 0.432)])
     faces = band[1] + [tuple(i + len(band[0]) for i in f) for f in dial[1]]
     bind(add("watch", points, faces, "black"), armature, {"foreArmR": 1})
 
@@ -248,7 +253,7 @@ def build_sunglasses(armature):
         turned = np.stack([x * np.cos(a) - z * np.sin(a), y, x * np.sin(a) + z * np.cos(a)], -1)
         surface = front(sweater, turned[:, 0], turned[:, 2] + 0.715, 0)
         # Hang from the collar, not glued to the belly
-        return np.stack([surface[:, 0], -0.17 + turned[:, 1], surface[:, 2]], -1)
+        return np.stack([surface[:, 0], -0.165 + turned[:, 1], surface[:, 2]], -1)
 
     lenses, frame = [], []
     for z in (0.052, -0.052):
