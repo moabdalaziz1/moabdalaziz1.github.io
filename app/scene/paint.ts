@@ -108,3 +108,16 @@ export function liveBanner() {
     c.fillText('1 watching. It’s you.', 200, 43);
   });
 }
+
+/** The board in the classroom drawer. */
+export function chalkboard() {
+  return painted(256, 120, (c) => {
+    c.fillStyle = '#26473d';
+    c.fillRect(0, 0, 256, 120);
+    c.fillStyle = '#edebe2';
+    c.font = '96px Lalezar, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('?', 128, 66);
+  });
+}

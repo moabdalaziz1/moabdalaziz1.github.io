@@ -158,6 +158,20 @@ const moves = {
     return f;
   },
 
+  /** On the edge of the desk, legs hanging, and in no hurry at all. */
+  sit(t) {
+    const f = stand();
+    const breath = sin(t * 2);
+    f.hips = [0, 0.13 - STANDING.hipR.y, 0];
+    f.torso = [sin(t * 0.8) * 0.03, -0.03 + breath * 0.012, 0];
+    f.head = [sin(t * 0.8) * 0.05, 0.02, 0];
+    f.handL = [-0.33, -0.4, 0.06];
+    f.handR = [0.33, -0.4, 0.06];
+    f.footL = [-0.13, -0.16, 0.27 + sin(t * 4.2) * 0.06];
+    f.footR = [0.13, -0.16, 0.27 - sin(t * 4.2) * 0.06];
+    return f;
+  },
+
   /** Jumps, then checks that his hair is still there. */
   surprised(t) {
     const f = stand();
@@ -191,11 +205,17 @@ const BLEND_TIME = 0.4;
 
 /** Plays one movement at a time and melts each one into the next. */
 export class Performer {
-  move: Move = 'idle';
-  frame: Frame = stand();
+  move: Move;
+  frame: Frame;
   readonly pose: Pose = structuredClone(STANDING);
-  private from: Frame = this.frame;
+  private from: Frame;
   private time = 0;
+
+  constructor(move: Move = 'idle') {
+    this.move = move;
+    this.frame = moves[move](0);
+    this.from = this.frame;
+  }
 
   play(move: Move) {
     this.move = move;

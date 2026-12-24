@@ -150,6 +150,14 @@
     2px 4px 5px rgb(0 0 0 / 0.35);
 }
 
+/* Under NDA: the knob is a lock. */
+.drawer-keyhole {
+  display: block;
+  height: 100%;
+  background: #1b1410;
+  clip-path: polygon(50% 26%, 60% 32%, 60% 44%, 55% 50%, 60% 74%, 40% 74%, 45% 50%, 40% 44%, 40% 32%);
+}
+
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   .drawer-front {
     transition: translate 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);

@@ -125,7 +125,7 @@ Each project is a desk drawer with a tiny world inside.
 | **OPD** (locked) | A tiny classroom, seen through the keyhole | "Any questions? I can't answer them." |
 | **AR Landing Page** (open) | The real public screenshot, a little dusty | "From 2023. It still opens." |
 
-**Locked drawers:** pull one and he sits on it. Pull again and he brings something heavier: a coffee cup, then the biscuit tin, then the whole chair. The worlds inside are generic props, never hints about the real products.
+**Locked drawers:** pull one and he sits on it. Pull again and he brings something heavier: a coffee cup, then the biscuit tin, then the whole chair. His lines, approved word for word, are in `app/data/drawers.ts`. The worlds inside are generic props, never hints about the real products.
 
 The readable case study is always one click away and never locked.
 

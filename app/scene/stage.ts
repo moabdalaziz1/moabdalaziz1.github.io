@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { drawers, type Drawer } from '../data/drawers';
+import { drawers, pulls, type Drawer } from '../data/drawers';
 import { lines, type Line } from '../data/lines';
 import { Actor, type Target } from './actor';
 import { Body, type Outfit } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
-import { Room } from './room';
+import { CHAIR_LIFT, DRAWER_X, Room } from './room';
 import { HOME_X } from './world';
 
 export interface StageOptions {
@@ -20,6 +20,8 @@ export interface StageOptions {
   /** This device can't draw him fast enough, even at the lowest quality. */
   onTooSlow?: () => void;
   onDrawer?: (drawer: Drawer | null) => void;
+  /** Somebody pulled a locked drawer, and this is how many times he has answered. */
+  onPull?: (count: number) => void;
   onSay: (line: Line | null) => void;
   onHit: (target: Target, throws: number) => void;
 }
@@ -31,6 +33,8 @@ const BESIDE = '(min-width: 64rem)';
 /** Where he stands across the picture. The still image is anchored at the same place (app.css). */
 const ANCHOR = { beside: 0.6, stacked: 0.42 };
 const DRAWER_DELAY = 1.1;
+/** The space the "Throw him" button takes on narrow screens, in pixels. */
+const BUTTON = { right: 144, bottom: 60 };
 /** A frame slower than this (in seconds) makes the picture simpler. */
 const SLOW = 1 / 32;
 
@@ -65,6 +69,9 @@ export class Stage {
   private outfit: Outfit = 'hoodie';
   private wince = 0;
   private drawer: Drawer | null = null;
+  /** How often the locked drawer was pulled. */
+  private pulled = 0;
+  private sittingDown = false;
   private nextDrawer = 0;
   private drawerIn = 0;
   private helloFor = 0;
@@ -98,6 +105,7 @@ export class Stage {
         this.wince = 0.35;
         if (!options.reducedMotion) this.shake = Math.min(0.16, this.shake + speed * 0.005);
       },
+      onSeated: () => this.onSeated(),
       onRecovered: (where) => {
         if (where === 'chair') this.say(null);
         else this.say(lines.recovered, 2.4);
@@ -208,6 +216,9 @@ export class Stage {
     this.drawerIn = 0;
     if (!this.drawer) return;
     this.drawer = null;
+    this.pulled = 0;
+    this.sittingDown = false;
+    this.room.bring(0);
     this.room.openDrawer(null, this.options.reducedMotion);
     this.options.onDrawer?.(null);
   }
@@ -215,8 +226,39 @@ export class Stage {
   private showDrawer() {
     if (!this.drawer) return;
     this.drawerIn = 0;
-    this.room.openDrawer(this.drawer.slug, this.options.reducedMotion);
+    this.room.openDrawer(this.drawer, this.options.reducedMotion);
     this.options.onDrawer?.(this.drawer);
+  }
+
+  /** Somebody pulls a locked drawer. He sits on it, and then he brings heavier and heavier things. */
+  pull() {
+    if (!this.drawer?.locked || this.drawerIn > 0 || this.pulled === pulls.length) return;
+    const { reducedMotion } = this.options;
+    if (!reducedMotion) this.room.rattleDrawer();
+    if (this.sittingDown) return;
+    if (this.pulled === 0) {
+      this.sittingDown = true;
+      this.actor.sitOn(DRAWER_X[this.drawer.side]);
+      return;
+    }
+    this.answer();
+    this.room.bring(this.pulled - 1, reducedMotion);
+    if (this.pulled === pulls.length) this.actor.sitOn(DRAWER_X[this.drawer.side], CHAIR_LIFT);
+    else if (!reducedMotion) this.actor.bump();
+  }
+
+  private onSeated() {
+    const { reducedMotion } = this.options;
+    if (!reducedMotion) this.shake = 0.08;
+    if (!this.sittingDown) return;
+    this.sittingDown = false;
+    this.room.slamDrawer(reducedMotion);
+    this.answer();
+  }
+
+  private answer() {
+    this.say(pulls[this.pulled++], 5);
+    this.options.onPull?.(this.pulled);
   }
 
   private say(line: Line | null, seconds = 0) {
@@ -241,7 +283,25 @@ export class Stage {
       return hit ? { x: hit.x, y: hit.y } : null;
     };
     const isOnHim = (point: { x: number; y: number }, reach: number) =>
-      Object.values(this.actor.pose).some((p) => Math.hypot(p.x - point.x, p.y - point.y) < reach);
+      Object.values(this.actor.pose).some((p) => {
+        // `point` is on the plane of the desk. He may be closer to the camera.
+        const { x, y, z } = this.camera.position;
+        const scale = z / (z - (p.z ?? 0));
+        return Math.hypot(x + (p.x - x) * scale - point.x, y + (p.y - y) * scale - point.y) < reach;
+      });
+    /** The locked drawer can be pulled by its front as well as with the button. */
+    const isOnLock = (event: MouseEvent) => {
+      if (!this.drawer?.locked || this.drawerIn > 0) return false;
+      const rect = canvas.getBoundingClientRect();
+      const corner = (side: number) => {
+        this.room.drawerFront(this.drawer!, side, this.vector).project(this.camera);
+        return { x: rect.left + ((this.vector.x + 1) / 2) * rect.width, y: rect.top + ((1 - this.vector.y) / 2) * rect.height };
+      };
+      const left = corner(-1);
+      const right = corner(1);
+      return event.clientX > left.x && event.clientX < right.x && Math.abs(event.clientY - left.y) < (right.x - left.x) * 0.24;
+    };
+    canvas.addEventListener('click', (event) => isOnLock(event) && this.pull(), { signal });
 
     this.actor.still = reducedMotion;
     if (!reducedMotion) {
@@ -284,7 +344,7 @@ export class Stage {
         this.pointer.x = point.x;
         this.pointer.y = point.y;
         if (this.actor.state === 'held') this.actor.drag(point, event.timeStamp);
-        else if (event.target === canvas && !reducedMotion) canvas.style.cursor = isOnHim(point, 0.4) ? 'grab' : '';
+        else if (event.target === canvas && !reducedMotion) canvas.style.cursor = isOnHim(point, 0.4) ? 'grab' : isOnLock(event) ? 'pointer' : '';
       },
       { signal },
     );
@@ -423,16 +483,16 @@ export class Stage {
     if (beside) {
       // The text keeps the left side. If he goes far right, the camera steps back instead of
       // following him, so the furniture doesn't slide under the words.
-      const right = Math.max(head.x, actor.live ? 3.4 : HOME_X) + 1.6;
+      const right = Math.max(head.x, actor.live ? (open ? 4.1 : 3.4) : HOME_X) + 1.6;
       const needed = (right - HOME_X) / (2 * base * aspect);
       anchor = THREE.MathUtils.clamp(1 - needed, 0.53, anchor);
       zoom = Math.max(1, needed / (1 - anchor));
     }
     const halfHeight = base * zoom;
     if (beside || (!actor.live && Math.abs(head.x - HOME_X) < 0.6)) x = HOME_X + halfHeight * aspect * (1 - 2 * anchor);
-    else if (actor.live) x = Math.max(this.drawer?.slug === 'bing' ? 1.3 : 0.7, head.x + 0.8 - halfHeight * aspect);
+    else if (actor.live) x = Math.max(this.drawer?.side === 'right' ? 1.3 : 0.7, head.x + 0.8 - halfHeight * aspect);
     else x = THREE.MathUtils.clamp(head.x + 0.4, -2.4, 6.6);
-    const rest = (beside ? 1.55 : 1) * zoom - (open ? (beside ? 0.6 : 1.35) : 0);
+    const rest = (beside ? 1.55 : 1) * zoom - (open ? (beside ? 0.6 : 2) : 0);
     const y = rest + Math.max(0, head.y - 3.2) * 0.45 + Math.min(0, head.y) * 0.5;
 
     const blend = this.options.reducedMotion ? 1 : 1 - Math.exp(-dt * 4);
@@ -483,8 +543,10 @@ export class Stage {
     const top = this.actor.live ? Math.max(head.y + 0.55, 2.35) : head.y + 0.55;
     this.vector.set(head.x, top, 0).project(this.camera);
     const half = bubble.offsetWidth / 2 + 8;
-    const x = THREE.MathUtils.clamp(((this.vector.x + 1) / 2) * this.size.width, half, this.size.width - half);
     const y = Math.max(((1 - this.vector.y) / 2) * this.size.height, bubble.offsetHeight + 8);
+    // On narrow screens the button is in the top left corner
+    const left = !this.beside && y - bubble.offsetHeight < BUTTON.bottom ? BUTTON.right : 0;
+    const x = THREE.MathUtils.clamp(((this.vector.x + 1) / 2) * this.size.width, left + half, this.size.width - half);
     bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
 
@@ -495,7 +557,7 @@ export class Stage {
     const { width, height } = this.size;
     const halfWidth = label.offsetWidth / 2 + 8;
     const at = (side: number) => {
-      this.room.drawerFront(this.drawer!.slug, side, this.vector).project(this.camera);
+      this.room.drawerFront(this.drawer!, side, this.vector).project(this.camera);
       return ((this.vector.x + 1) / 2) * width + side * halfWidth;
     };
     let left = at(this.beside ? 1 : 0);

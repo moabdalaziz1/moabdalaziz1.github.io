@@ -16,3 +16,9 @@ npx gltfpack -i hoodie.glb -o app/assets/character/hoodie.glb -cc -kn -km -kv -v
 Keep those gltfpack flags: the site needs the node and bone names (`eyeL`, `upperArmL`, `phone`…), the `smile` and `wow` shapes (in that order), and unscaled positions with float UVs for the curl movement.
 
 The bones match the joints in `app/scene/ragdoll.ts`, and `app/scene/body.ts` moves them.
+
+## Drawer pictures
+
+`app/assets/drawers/<slug>-{night,morning}.webp` show the 3D drawers on the case study pages. They are pictures of the real
+scene on Home. After changing a drawer in `app/scene/room.ts`, take them again: on the dev server, use `window.lab` to open the
+drawer (`lab.room.openDrawer(drawer, true)`), render it close up in both themes, and save it at 720 × 480.

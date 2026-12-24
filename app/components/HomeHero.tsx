@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { FiArrowRight, FiDownload } from 'react-icons/fi';
-import type { Drawer } from '../data/drawers';
+import { pulls, type Drawer } from '../data/drawers';
 import { roles } from '../data/experience';
 import { results, type Line } from '../data/lines';
 import { getProject } from '../data/projects';
@@ -43,6 +43,7 @@ export function HomeHero() {
   const [ready, setReady] = useState(false);
   const [line, setLine] = useState<Line | null>(null);
   const [drawer, setDrawer] = useState<Drawer | null>(null);
+  const [pulled, setPulled] = useState(0);
   const [result, setResult] = useState('');
   const currentRole = roles[0];
   const project = getProject(drawer?.slug);
@@ -71,7 +72,11 @@ export function HomeHero() {
               setDrawer(null);
             },
             onSay: setLine,
-            onDrawer: setDrawer,
+            onDrawer: (next) => {
+              setDrawer(next);
+              setPulled(0);
+            },
+            onPull: setPulled,
             onHit: (target) => setResult(results[target]),
           });
           if (import.meta.env.DEV) Object.assign(window, { lab: stage.current });
@@ -120,15 +125,26 @@ export function HomeHero() {
         <SpeechBubble ref={bubble} line={line} />
         <div
           ref={label}
-          className={`absolute top-0 left-0 w-60 rounded-sm bg-paper px-4 py-3 text-ink shadow-lg transition-opacity duration-300 motion-reduce:transition-none sm:w-72 ${drawer ? 'opacity-100' : 'invisible opacity-0'}`}
+          className={`absolute top-0 left-0 w-[calc(100%-1rem)] max-w-md rounded-sm bg-paper px-4 py-3 text-ink shadow-lg transition-opacity duration-300 motion-reduce:transition-none lg:w-72 ${drawer ? 'opacity-100' : 'invisible opacity-0'}`}
         >
           {drawer && project && (
             <>
               <h2 className="text-2xl leading-tight">{project.title}</h2>
               <p className="mt-0.5 text-sm leading-snug">{drawer.line}</p>
-              <Link to={`/work/${project.slug}`} prefetch="intent" className="mt-1 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-[#7a4300] underline underline-offset-4">
-                See what I built <FiArrowRight aria-hidden />
-              </Link>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <Link to={`/work/${project.slug}`} prefetch="intent" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-[#7a4300] underline underline-offset-4">
+                  {drawer.locked ? 'Read the case study' : 'See what I built'} <FiArrowRight aria-hidden />
+                </Link>
+                {drawer.locked && pulled < pulls.length && (
+                  <button
+                    type="button"
+                    onClick={() => stage.current?.pull()}
+                    className="min-h-10 rounded-md bg-ink px-4 text-sm font-medium text-paper transition-colors hover:bg-[#7a4300] lg:w-full"
+                  >
+                    {pulled ? 'Pull harder' : 'Pull it open'}
+                  </button>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -144,6 +160,7 @@ export function HomeHero() {
         <p aria-live="polite" className="sr-only">
           {result}
           {project && ` A drawer slid open: ${project.title}. ${drawer?.line}`}
+          {pulled > 0 && ` He won’t let you open it. ${pulls[pulled - 1].text}`}
         </p>
       </div>
     </section>

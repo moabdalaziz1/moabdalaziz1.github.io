@@ -3,13 +3,15 @@ import { JOINTS, Ragdoll, STANDING, STEP, type Point, type Pose } from './ragdol
 import { CHAIR_SINK, CHAIR_TOP, HOME_X, createWorld, surfaceAt } from './world';
 
 export type Target = 'keyboard' | 'cup' | 'chair';
-export type ActorState = 'standing' | 'held' | 'flying' | 'cupped' | 'gettingUp' | 'hopping';
+export type ActorState = 'standing' | 'held' | 'flying' | 'cupped' | 'gettingUp' | 'hopping' | 'climbing';
 
 export interface ActorEvents {
   /** He reached one of the things worth hitting. Fires once per throw and target. */
   onHit?: (target: Target) => void;
   /** Any hard contact, for camera shake. */
   onImpact?: (speed: number) => void;
+  /** He sat down where `sitOn` sent him. */
+  onSeated?: () => void;
   /** Back on his feet after a throw. */
   onRecovered?: (where: Target | 'desk') => void;
 }
@@ -19,11 +21,15 @@ const HAIR_LENGTH = 0.45;
 const CUP_TIME = 2.2;
 const KEYBOARD_BOUNCE = 0.78;
 const GET_UP_TIME = 0.75;
+const CLIMB_TIME = 0.6;
+/** How far forward the edge of the desk is. */
+const EDGE = 1.95;
 
 const copyPose = (pose: Pose): Pose =>
   Object.fromEntries(JOINTS.map((j) => [j, { x: pose[j].x, y: pose[j].y, z: pose[j].z ?? 0 }])) as Pose;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const ease = (t: number) => t * t * (3 - 2 * t);
+const SITTING = copyPose(new Performer('sit').update(0));
 
 /** Who he is right now: carried, flying, stuck in a cup or pretending nothing happened. */
 export class Actor {
@@ -42,6 +48,10 @@ export class Actor {
 
   private readonly events: ActorEvents;
   private root: Point = { x: HOME_X, y: 0 };
+  /** Where he sits on the edge of the desk, or where he is about to. */
+  private seat: Point | null = null;
+  private nextSeat: Point | null = null;
+  private bumpTime = 1;
   private stateTime = 0;
   private restTime = 0;
   private hitStop = 0;
@@ -62,7 +72,7 @@ export class Actor {
   }
 
   private enter(state: ActorState) {
-    if (state === 'standing') this.performer = new Performer();
+    if (state === 'standing') this.performer = new Performer(this.seat ? 'sit' : 'idle');
     this.state = state;
     this.stateTime = 0;
     this.restTime = 0;
@@ -81,9 +91,69 @@ export class Actor {
     }
   }
 
+  // --- Sitting on a drawer -------------------------------------------------
+
+  /** Sends him to the edge of the desk, `lift` above it. He finishes what he's doing first. */
+  sitOn(x: number, lift = 0) {
+    this.nextSeat = { x, y: lift, z: EDGE };
+    if (this.still) this.sitDown();
+  }
+
+  /** Somebody pulled the drawer under him. */
+  bump() {
+    this.bumpTime = 0;
+  }
+
+  private sitDown() {
+    this.seat = this.nextSeat;
+    this.nextSeat = null;
+    if (!this.seat) return;
+    this.root = this.seat;
+    this.enter('standing');
+    this.placeSitting();
+    this.events.onSeated?.();
+  }
+
+  private placeSitting() {
+    const hop = this.bumpTime < 0.3 ? Math.sin((this.bumpTime / 0.3) * Math.PI) * 0.16 : 0;
+    const sitting = this.performer.update(0);
+    for (const j of JOINTS) {
+      this.pose[j].x = sitting[j].x + this.root.x;
+      this.pose[j].y = sitting[j].y + this.root.y + hop;
+      this.pose[j].z = (sitting[j].z ?? 0) + (this.root.z ?? 0);
+    }
+  }
+
+  private updateClimbing() {
+    if (!this.nextSeat) return this.enter('standing');
+    const t = clamp(this.stateTime / CLIMB_TIME, 0, 1);
+    const blend = ease(t);
+    const { x, y, z = 0 } = this.nextSeat;
+    for (const j of JOINTS) {
+      const from = this.from[j];
+      const to = SITTING[j];
+      this.pose[j].x = from.x + (to.x + x - from.x) * blend;
+      this.pose[j].y = from.y + (to.y + y - from.y) * blend + 4 * t * (1 - t);
+      this.pose[j].z = (from.z ?? 0) + ((to.z ?? 0) + z - (from.z ?? 0)) * blend;
+    }
+    if (t === 1) this.sitDown();
+  }
+
+  /** Leaves the edge. His legs hang below the desk, so he has to come up before the physics takes over. */
+  private getOff() {
+    if (this.seat || this.state === 'climbing') {
+      const lowest = Math.min(...JOINTS.map((j) => this.pose[j].y));
+      const lift = Math.max(0, surfaceAt(this.world, this.pose.head.x).top + 0.08 - lowest);
+      for (const j of JOINTS) this.pose[j].y += lift;
+    }
+    this.seat = null;
+    this.nextSeat = null;
+  }
+
   // --- Being picked up ---------------------------------------------------
 
   grab(at: Point, time: number) {
+    this.getOff();
     if (this.state !== 'flying') this.ragdoll.setPose(this.pose);
     this.still = false;
     this.grip = { ...at };
@@ -122,6 +192,7 @@ export class Actor {
   /** The "Throw him" button. */
   throwAt(target: Target) {
     if (this.state === 'held') return;
+    this.getOff();
     if (this.state !== 'flying') this.ragdoll.setPose(this.pose);
     const aim = this.targetPoint(target);
     const vy = Math.max(target === 'cup' ? 11 : 12.5, this.liftToClear(aim.y));
@@ -130,6 +201,7 @@ export class Actor {
 
   /** The same button for visitors who prefer reduced motion: a cut, no flight. */
   placeAt(target: Target) {
+    this.getOff();
     this.throws++;
     this.still = true;
     this.hits.clear();
@@ -214,6 +286,7 @@ export class Actor {
   update(seconds: number) {
     const dt = Math.min(seconds, 0.05);
     this.stateTime += dt;
+    this.bumpTime += dt;
     this.updateChair(dt);
     // Whatever happens to him, he comes back to the plane of the desk
     if (this.state !== 'standing') for (const j of JOINTS) this.pose[j].z = (this.pose[j].z ?? 0) * Math.exp(-dt * 12);
@@ -222,6 +295,7 @@ export class Actor {
     else if (this.state === 'cupped') this.updateCupped();
     else if (this.state === 'gettingUp') this.updateGettingUp();
     else if (this.state === 'hopping') this.updateHopping();
+    else if (this.state === 'climbing') this.updateClimbing();
     else this.updateStanding(dt);
   }
 
@@ -348,6 +422,16 @@ export class Actor {
   }
 
   private updateStanding(dt: number) {
+    if (this.nextSeat && !this.still) {
+      this.from = copyPose(this.pose);
+      this.enter('climbing');
+      return;
+    }
+    if (this.seat) {
+      if (!this.still) this.performer.update(dt);
+      this.placeSitting();
+      return;
+    }
     this.root.y = surfaceAt(this.world, this.root.x).top;
     if (this.still) {
       this.placeStanding();
