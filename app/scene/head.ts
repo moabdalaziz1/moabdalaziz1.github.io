@@ -4,6 +4,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import url from '../assets/character/head.glb?url';
 
 const BLINK_ANGLE = 0.78;
+/** The smile lifts his heavy lids, so he looks happy and not sleepy. */
+const SMILE_LID = 0.24;
 
 /** His head: expressions, eyes that follow you, and curls with a life of their own. */
 export class Head {
@@ -88,7 +90,9 @@ export class Head {
     }
     this.blinking = Math.max(0, this.blinking - dt * 6);
     const lid = Math.max(closed, Math.sin(this.blinking * Math.PI));
-    for (const pivot of this.lids) pivot.rotation.x = lid * BLINK_ANGLE;
+    for (const pivot of this.lids) {
+      pivot.rotation.x = lid * BLINK_ANGLE - (1 - lid) * this.currentSmile * SMILE_LID;
+    }
     for (const eye of this.eyes) eye.rotation.set(this.gaze.pitch, this.gaze.yaw, 0);
 
     this.swingCurls(dt);

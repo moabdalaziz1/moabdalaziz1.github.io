@@ -32,6 +32,7 @@ COLORS = {
 MOUTH_Z = -0.5
 EYE = np.array([0.285, -0.6, 0.1])
 EYE_RADIUS = 0.165
+SMILE_LID = 0.24
 
 
 # --- The face -----------------------------------------------------------------------------
@@ -221,7 +222,7 @@ def build_eyes(root):
         # Heavy upper lids: his resting look is already unimpressed. Turning the pivot blinks.
         add(f"lidMesh{tag}", *eyelid(r * 1.09, 14, 175), "skin", parent=lid)
         low = eyelid(r * 1.07, -27, -175)
-        add(f"lowLid{tag}", low[0] + center, low[1], "skin", eyelid(r * 1.07, -9, -175)[0] + center, root)
+        add(f"lowLid{tag}", low[0] + center, low[1], "skin", eyelid(r * 1.07, -21, -175)[0] + center, root)
 
 
 def build_brows(root):
@@ -315,7 +316,7 @@ def build_beard(root):
     add("soulPatch", points, faces, "beard", tube(low, radius * 0.85, 8, 0.45, gradient(face, low))[0], root)
 
 
-HAIRLINE = (np.radians([0, 28, 48, 62, 78, 96, 112, 135, 180]), [0.74, 0.72, 0.56, 0.22, 0.3, 0.42, 0.02, -0.48, -0.6])
+HAIRLINE = (np.radians([0, 28, 48, 62, 78, 96, 112, 135, 180]), [0.74, 0.72, 0.56, 0.22, 0.26, 0.3, -0.04, -0.48, -0.6])
 
 
 def hairline(p):
@@ -372,12 +373,19 @@ def build_hair(root):
         front = np.clip(-start[1] - 0.25, 0, 1)
         back = np.clip(start[1], 0, 1)
         jitter = rng.normal(0, 0.18, 3)
+        # Curls above the ears hang over the top of them
         by_ear = np.exp(-((abs(start[0]) - 0.75) / 0.2) ** 2 - ((start[1] - 0.05) / 0.3) ** 2 - ((start[2] - 0.35) / 0.25) ** 2)
         # Hair falls forward at the front and down at the back
         lean = out + jitter + np.array([0, -0.35 * front, 0.25 * np.clip(out[2], 0, 1)])
         lean /= np.linalg.norm(lean)
-        curl(start + out * 0.08, lean, rng.uniform(0.22, 0.32) + 0.08 * abs(out[0]) - 0.14 * by_ear, rng.uniform(0.085, 0.125), rng.uniform(0.04, 0.052),
-             rng.uniform(1.7, 2.5), 0.05 + 0.08 * back - 0.06 * by_ear, rng.uniform(0, 2 * np.pi), 0.7)
+        curl(start + out * 0.08, lean, rng.uniform(0.22, 0.32) + 0.08 * abs(out[0]) + 0.05 * by_ear, rng.uniform(0.085, 0.125), rng.uniform(0.04, 0.052),
+             rng.uniform(1.7, 2.5), 0.05 + 0.08 * back + 0.17 * by_ear, rng.uniform(0, 2 * np.pi), 0.7)
+
+    # A few hang over the top of each ear, and leave the rest of it visible
+    for side in (1, -1):
+        for y, z, length, turns in ((-0.13, 0.33, 0.24, 1.8), (-0.02, 0.36, 0.38, 2.6), (0.11, 0.38, 0.33, 2.3), (0.24, 0.32, 0.36, 2.4)):
+            start = np.array([side * (0.99 - abs(y - 0.08) * 0.35), y, z])
+            curl(start, np.array([side * 0.1, -0.05, -0.99]), length, 0.085, 0.043, turns, 0.02, y * 11 + side, 0.9)
 
     # The few that always fall on the forehead
     for x, z, length, turns in ((-0.38, 0.7, 0.24, 1.9), (-0.2, 0.75, 0.3, 2.2), (0.02, 0.78, 0.17, 1.4), (0.19, 0.76, 0.25, 1.9), (0.38, 0.7, 0.2, 1.7)):
@@ -425,6 +433,8 @@ def set_smile(obj, value):
     for o in (obj, *obj.children_recursive):
         if o.type == "MESH" and o.data.shape_keys:
             o.data.shape_keys.key_blocks["smile"].value = value
+        if o.name.startswith(("lidL", "lidR")):
+            o.rotation_euler.x -= SMILE_LID * value  # same as SMILE_LID in app/scene/head.ts
 
 
 def render(root, path, views, size):
