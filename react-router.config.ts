@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Config } from '@react-router/dev/config';
@@ -13,12 +15,34 @@ const pages = [
   ...projects.map((project) => `/work/${project.slug}`),
 ];
 
+const sha256 = async (file: string) => createHash('sha256').update(await readFile(file)).digest('hex');
+
+/** Fails the build if a private photo from character-refs/ was copied or imported into the output. */
+async function assertNoPrivatePhotos(outputDir: string) {
+  const refsDir = path.resolve('character-refs');
+  if (!existsSync(refsDir)) return; // Git-ignored, so it never exists on CI.
+
+  const listFiles = async (dir: string) =>
+    (await readdir(dir, { recursive: true, withFileTypes: true }))
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.join(entry.parentPath, entry.name));
+
+  const privateHashes = new Set(await Promise.all((await listFiles(refsDir)).map(sha256)));
+  for (const file of await listFiles(outputDir)) {
+    if (file.includes('character-refs') || privateHashes.has(await sha256(file))) {
+      throw new Error(`Private photo from character-refs/ found in the build output: ${file}`);
+    }
+  }
+}
+
 export default {
   // Static site for GitHub Pages: no server, every page prerendered to HTML.
   ssr: false,
   prerender: pages,
   async buildEnd({ reactRouterConfig }) {
     const client = path.join(reactRouterConfig.buildDirectory, 'client');
+
+    await assertNoPrivatePhotos(reactRouterConfig.buildDirectory);
 
     // GitHub Pages serves 404.html for unknown URLs. The SPA fallback boots the
     // app client-side, which then renders the not-found route.

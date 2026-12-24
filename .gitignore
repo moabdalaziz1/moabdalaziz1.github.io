@@ -4,3 +4,6 @@ node_modules/
 .react-router/
 *.tsbuildinfo
 .claude/settings.local.json
+
+# Private reference photos for the 3D character. Never commit these.
+character-refs/
