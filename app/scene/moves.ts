@@ -172,6 +172,37 @@ const moves = {
     return f;
   },
 
+  /** One hand over his eyes, the phone under the other arm. Very thorough. */
+  search(t) {
+    const f = stand();
+    const scan = sin(t * 0.9);
+    const lean = 0.1 + hold(t % 6, 2.5, 3.1, 4.6, 5.2) * 0.16;
+    f.hips = [scan * 0.02, -0.03 - lean * 0.1, -lean * 0.15];
+    f.torso = [scan * 0.05, lean, scan * 0.12];
+    f.head = [scan * 0.08, -lean * 0.5, scan * 0.2];
+    f.handL = [-0.2, 0.33, 0.27];
+    f.elbowL = [-1, -0.15, 0.1];
+    f.handR = [0.37, -0.4, 0.1];
+    f.elbowR = [1, 0, 0.1];
+    f.gaze = [scan * 0.2, 0];
+    return f;
+  },
+
+  /** Frozen, holding the thing he was looking for. */
+  caught(t) {
+    const f = stand();
+    const jump = t < 0.4 ? sin((t / 0.4) * PI) : 0;
+    const wow = hold(t, 0, 0.12, 2.4, 2.9);
+    f.hips = [0, -0.01 + jump * 0.1, 0];
+    f.torso = [0.05 * wow, -0.06 * wow, 0];
+    f.handR = [0.37, -0.4, 0.1];
+    f.elbowR = [1, 0, 0.1];
+    f.footL[1] += jump * 0.1;
+    f.footR[1] += jump * 0.1;
+    f.face[1] = wow;
+    return f;
+  },
+
   /** Jumps, then checks that his hair is still there. */
   surprised(t) {
     const f = stand();
@@ -220,6 +251,11 @@ export class Performer {
   play(move: Move) {
     this.move = move;
     this.from = this.frame;
+    this.time = 0;
+  }
+
+  /** Holds the movement still at one second. */
+  rewind() {
     this.time = 0;
   }
 

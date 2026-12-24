@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { FiArrowRight } from 'react-icons/fi';
 import { TodoNote } from '../components/Copy';
+import { HidingPlace } from '../components/HidingPlace';
 import { PageHeading } from '../components/PageHeading';
 import { Row } from '../components/Row';
 import { education, roles } from '../data/experience';
@@ -69,6 +70,7 @@ export default function Experience() {
       <p className="text-lg text-muted">
         {education.school}, {education.year}
       </p>
+      <HidingPlace id="experience" className="mt-12" />
     </section>
   );
 }

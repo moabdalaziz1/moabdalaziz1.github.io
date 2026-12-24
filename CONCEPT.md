@@ -135,7 +135,7 @@ He's looking for his iPhone 17 using that phone's flashlight. **He points the li
 
 - **One place to check on each of:** Home (under the laptop), Work (behind the drawers), any case study (inside the drawer), Experience (under the chair) and About (in a coffee cup). A small line keeps count: "Places checked: 3 of 5".
 - **The ending is on Contact.** The phone under his arm lights up. He looks at it, then at you. *"We never speak of this."*
-- **Afterwards** he starts looking for his sunglasses. They're on his collar.
+- **Afterwards** he starts looking for his sunglasses. They're on his collar. (So during the hunt he keeps the hoodie on, even on Contact.)
 - **In the light theme** it's morning, and he still has the flashlight on.
 - Progress is saved in the visitor's browser only. The hunt is optional and never blocks a page.
 

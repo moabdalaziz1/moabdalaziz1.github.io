@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Route } from './+types/root';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { HuntLayer } from './components/HuntLayer';
 import { NotFoundContent } from './components/NotFoundContent';
 import { site } from './data/site';
 import './app.css';
@@ -52,6 +53,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        <HuntLayer />
         <ScrollRestoration />
         <Scripts />
       </body>

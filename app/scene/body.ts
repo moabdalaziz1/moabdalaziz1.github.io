@@ -33,7 +33,7 @@ interface Bone {
 /** His body in one outfit. Every bone follows the ragdoll, so any pose of the ragdoll works. */
 export class Body {
   readonly group = new THREE.Group();
-  /** The iPhone, as tall as he is. Hidden until he finds it. */
+  /** The iPhone, as tall as he is. Hidden until somebody carries it. */
   readonly phone: THREE.Object3D;
   /** The hoodie's hood, resting on his back or over the curls. */
   readonly hoodDown: THREE.Object3D | undefined;

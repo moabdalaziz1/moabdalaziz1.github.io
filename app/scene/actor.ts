@@ -1,4 +1,4 @@
-import { Performer } from './moves';
+import { Performer, type Move } from './moves';
 import { JOINTS, Ragdoll, STANDING, STEP, type Point, type Pose } from './ragdoll';
 import { CHAIR_SINK, CHAIR_TOP, HOME_X, createWorld, surfaceAt } from './world';
 
@@ -52,6 +52,7 @@ export class Actor {
   private seat: Point | null = null;
   private nextSeat: Point | null = null;
   private bumpTime = 1;
+  private resting: Move = 'idle';
   private stateTime = 0;
   private restTime = 0;
   private hitStop = 0;
@@ -72,7 +73,7 @@ export class Actor {
   }
 
   private enter(state: ActorState) {
-    if (state === 'standing') this.performer = new Performer(this.seat ? 'sit' : 'idle');
+    if (state === 'standing') this.performer = new Performer(this.seat ? 'sit' : this.resting);
     this.state = state;
     this.stateTime = 0;
     this.restTime = 0;
@@ -89,6 +90,12 @@ export class Actor {
       this.pose[j].y = STANDING[j].y + this.root.y;
       this.pose[j].z = 0;
     }
+  }
+
+  /** What he does while he stands around. */
+  rest(move: Move) {
+    this.resting = move;
+    if (this.state === 'standing' && !this.seat) this.performer.play(move);
   }
 
   // --- Sitting on a drawer -------------------------------------------------

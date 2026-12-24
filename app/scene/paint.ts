@@ -121,3 +121,26 @@ export function chalkboard() {
     c.fillText('?', 128, 66);
   });
 }
+
+/** His phone while somebody rings it. */
+export function callScreen() {
+  return painted(264, 576, (c) => {
+    const sky = c.createLinearGradient(0, 0, 0, 576);
+    sky.addColorStop(0, '#2f7f86');
+    sky.addColorStop(1, '#0f2527');
+    c.fillStyle = sky;
+    c.fillRect(0, 0, 264, 576);
+    c.fillStyle = '#fffaf0';
+    c.textAlign = 'center';
+    c.font = '54px Lalezar, sans-serif';
+    c.fillText('You', 132, 190);
+    c.font = '26px "Rubik Variable", sans-serif';
+    c.fillText('calling…', 132, 230);
+    for (const [x, color] of [[74, '#a82a18'], [190, '#3c8a4e']] as const) {
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(x, 480, 38, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+}

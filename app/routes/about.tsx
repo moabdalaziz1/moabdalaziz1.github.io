@@ -1,6 +1,7 @@
 import { FiArrowUpRight, FiDownload } from 'react-icons/fi';
 import profile from '../assets/images/profile.jpg';
 import { ButtonLink } from '../components/ButtonLink';
+import { HidingPlace } from '../components/HidingPlace';
 import { PageHeading } from '../components/PageHeading';
 import { Row } from '../components/Row';
 import { certificates } from '../data/certificates';
@@ -111,6 +112,7 @@ export default function About() {
           ))}
         </ul>
       </section>
+      <HidingPlace id="about" className="mt-12" />
     </div>
   );
 }

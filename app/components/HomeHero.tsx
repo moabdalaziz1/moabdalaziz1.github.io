@@ -3,21 +3,16 @@ import { Link } from 'react-router';
 import { FiArrowRight, FiDownload } from 'react-icons/fi';
 import { pulls, type Drawer } from '../data/drawers';
 import { roles } from '../data/experience';
+import { huntLines, places } from '../data/hunt';
 import { results, type Line } from '../data/lines';
 import { getProject } from '../data/projects';
 import { site } from '../data/site';
+import { canDraw, stopDrawing } from '../lib/draw';
+import { startHunt, useHunt } from '../lib/hunt';
 import type { Stage } from '../scene/stage';
 import { ButtonLink } from './ButtonLink';
+import { LookButton } from './HidingPlace';
 import { SpeechBubble } from './SpeechBubble';
-
-/** Visitors who save data, or whose browser can't draw 3D, keep the still image. */
-function canDraw() {
-  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-  if (connection?.saveData) return false;
-  const context = document.createElement('canvas').getContext('webgl2');
-  context?.getExtension('WEBGL_lose_context')?.loseContext();
-  return context !== null;
-}
 
 /** Runs once the page itself has loaded and the browser has nothing better to do. */
 function whenIdle(run: () => void) {
@@ -41,10 +36,16 @@ export function HomeHero() {
   const label = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const [ready, setReady] = useState(false);
+  /** He can't be drawn here, so the picture of the room stays. */
+  const [still, setStill] = useState(false);
   const [line, setLine] = useState<Line | null>(null);
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const [pulled, setPulled] = useState(0);
   const [result, setResult] = useState('');
+  const hunt = useHunt();
+  const hunting = hunt.state === 'on';
+  const underLaptop = hunting && hunt.found.includes('home');
+  const wasUnder = useRef(underLaptop);
   const currentRole = roles[0];
   const project = getProject(drawer?.slug);
 
@@ -54,8 +55,17 @@ export function HomeHero() {
       stage.current?.dispose();
       stage.current = null;
     };
+    const giveUp = () => {
+      leave();
+      if (cancelled) return;
+      stopDrawing();
+      setReady(false);
+      setStill(true);
+      setLine(null);
+      setDrawer(null);
+    };
     const cancel = whenIdle(() => {
-      if (!canDraw()) return;
+      if (!canDraw()) return setStill(true);
       import('../scene/stage')
         .then(({ Stage }) => {
           if (cancelled || !container.current || !bubble.current || !label.current) return;
@@ -65,12 +75,7 @@ export function HomeHero() {
             label: label.current,
             reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
             onReady: () => setReady(true),
-            onTooSlow: () => {
-              leave();
-              setReady(false);
-              setLine(null);
-              setDrawer(null);
-            },
+            onTooSlow: giveUp,
             onSay: setLine,
             onDrawer: (next) => {
               setDrawer(next);
@@ -82,7 +87,7 @@ export function HomeHero() {
           if (import.meta.env.DEV) Object.assign(window, { lab: stage.current });
         })
         // Without him, the still image stays
-        .catch(leave);
+        .catch(giveUp);
     });
     return () => {
       cancelled = true;
@@ -90,6 +95,21 @@ export function HomeHero() {
       leave();
     };
   }, []);
+
+  useEffect(() => {
+    if (ready) stage.current?.setHunting(hunting);
+  }, [ready, hunting]);
+
+  useEffect(() => {
+    if (underLaptop && !wasUnder.current) stage.current?.checkLaptop(places[0].line);
+    wasUnder.current = underLaptop;
+  }, [underLaptop]);
+
+  const start = () => {
+    startHunt();
+    // The button is gone now, so the keyboard moves on to the one that took its place
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-hiding]')?.focus());
+  };
 
   return (
     <section className="relative isolate overflow-hidden bg-bg text-fg lg:h-[calc(100svh-4rem)] lg:max-h-[1000px] lg:min-h-[640px]">
@@ -157,6 +177,14 @@ export function HomeHero() {
             Throw him
           </button>
         )}
+        <div className={`absolute bottom-6 left-5 sm:left-8 lg:left-[calc(max(2rem,50%-568px)+8.5rem)] ${drawer && !hunting ? 'max-lg:hidden' : ''}`}>
+          {hunt.state === 'off' && (ready || still) && (
+            <button type="button" onClick={start} className="inline-flex min-h-11 items-center rounded-lg bg-paper px-5 font-medium text-ink shadow transition-colors hover:bg-[#ffb04a]">
+              {huntLines.invite}
+            </button>
+          )}
+          {hunting && !underLaptop && <LookButton id="home" label="Look under the laptop" />}
+        </div>
         <p aria-live="polite" className="sr-only">
           {result}
           {project && ` A drawer slid open: ${project.title}. ${drawer?.line}`}

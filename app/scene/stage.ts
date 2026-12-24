@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { drawers, pulls, type Drawer } from '../data/drawers';
+import { huntLines } from '../data/hunt';
 import { lines, type Line } from '../data/lines';
+import { torch } from '../lib/hunt';
 import { Actor, type Target } from './actor';
 import { Body, type Outfit } from './body';
 import { Doll } from './doll';
@@ -75,6 +77,7 @@ export class Stage {
   private nextDrawer = 0;
   private drawerIn = 0;
   private helloFor = 0;
+  private hunting = false;
   private quality = 2;
   private frames = 0;
   private frameTime = 0;
@@ -186,6 +189,24 @@ export class Stage {
     else this.actor.throwAt(target);
   }
 
+  /** While somebody helps him look for his phone, he searches whenever he has nothing better to do. */
+  setHunting(on: boolean) {
+    if (this.hunting === on) return;
+    this.hunting = on;
+    this.actor.rest(on && !this.options.reducedMotion ? 'search' : 'idle');
+    if (!on) torch.origin = null;
+    else if (this.head) this.say({ text: huntLines.start }, 5);
+  }
+
+  /** He looks under the laptop, as gently as he does everything. */
+  checkLaptop(line: string) {
+    if (!this.options.reducedMotion) {
+      this.room.popKeys(1.2, 7);
+      this.shake = 0.1;
+    }
+    this.say({ text: line }, 5);
+  }
+
   // --- Reactions -----------------------------------------------------------
 
   private onHit(target: Target) {
@@ -203,8 +224,8 @@ export class Stage {
   private arrive() {
     this.options.onReady?.();
     if (this.actor.throws || this.actor.state !== 'standing') return;
-    this.say(lines.hello, 6);
-    if (this.options.reducedMotion) return;
+    this.say(this.hunting ? { text: huntLines.start } : lines.hello, 6);
+    if (this.options.reducedMotion || this.hunting) return;
     this.helloFor = 3.2;
     this.actor.performer.play('wave');
   }
@@ -401,6 +422,7 @@ export class Stage {
   private stop() {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    if (this.hunting) torch.origin = null;
   }
 
   private readonly tick = (now: number) => {
@@ -421,7 +443,15 @@ export class Stage {
     this.renderer.render(this.scene, this.camera);
     this.updateBubble(dt);
     this.updateLabel();
+    if (this.hunting) this.updateTorch();
   };
+
+  private updateTorch() {
+    if (!this.doll.flash(this.vector)) return;
+    this.vector.project(this.camera);
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    torch.origin = { x: rect.left + ((this.vector.x + 1) / 2) * rect.width, y: rect.top + ((1 - this.vector.y) / 2) * rect.height };
+  }
 
   /** Too slow? First fewer pixels, then no shadows, then the still image. */
   private watchSpeed(seconds: number) {
