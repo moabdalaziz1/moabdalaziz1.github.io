@@ -127,6 +127,23 @@ def sweater(p):
     return cut(d, ellipsoid(p, (0, -0.06, 0.92), (0.112, 0.108, 0.12)), 0.012)
 
 
+def hood(p):
+    """Resting down: a soft roll around the neck, and the empty hood hanging behind it."""
+    m = mirrored(p)
+    roll = [((0.03, -0.142, 0.8), 0.026), ((0.09, -0.105, 0.858), 0.036), ((0.138, -0.015, 0.888), 0.042),
+            ((0.125, 0.09, 0.9), 0.043), ((0.065, 0.158, 0.902), 0.04), ((0, 0.175, 0.9), 0.038)]
+    d = None
+    for (a, ra), (b, rb) in zip(roll, roll[1:]):
+        part = capsule(m, a, b, ra, rb)
+        d = part if d is None else join(d, part, 0.015)
+    bag = join(ellipsoid(p, (0, 0.142, 0.8), (0.158, 0.078, 0.115)), ellipsoid(p, (0, 0.16, 0.71), (0.075, 0.05, 0.075)), 0.05)
+    # Soft folds where the cloth sags
+    bag = bag + 0.004 * np.sin(p[..., 2] * 75 - np.abs(p[..., 0]) * 40) * smooth(0.06, 0.14, p[..., 1])
+    d = join(d, bag, 0.03)
+    # The opening, behind his neck
+    return cut(d, ellipsoid(p, (0, 0.07, 0.925), (0.098, 0.088, 0.085)), 0.015)
+
+
 def jeans(p):
     """Baggy and straight, stacking on the shoes."""
     m = mirrored(p)
@@ -175,13 +192,22 @@ def build_clothes(armature):
     bind(add("jeans", points, faces, "denim"), armature, leg_weights(points))
 
     parts = [ring((0, 0, 0.452), 0.182, 0.118, 0.021, 0.034)]
-    # Fold-over collar, open at the front
-    parts.append(ring((0, 0.0, 0.892), 0.128, 0.118, 0.022, 0.05, 0.02, (-np.pi / 2 + 0.42, 1.5 * np.pi - 0.42)))
-    for side in (-1, 1):
-        flap = np.array([[0.075, -0.1, 0.895], [0.092, -0.135, 0.868], [0.085, -0.17, 0.832], [0.06, -0.182, 0.795]]) * [side, 1, 1]
-        parts.append(tube(flap, [0.034, 0.042, 0.036, 0.012], 8, 0.4, np.tile([0.25 * side, -0.8, 0.5], (4, 1))))
     points, faces = merge(parts)
     bind(add("rib", points, faces, "rib"), armature, {"torso": 1})
+
+    points, faces = mesh_from(hood, (-0.27, -0.24, 0.58), (0.27, 0.3, 1.0), 0.0145)
+    bind(add("hood", points, faces, "sweater"), armature, {"torso": 1})
+
+    # Drawstrings, with metal tips
+    cords, tips = [], []
+    for side, end in ((-1, 0.625), (1, 0.6)):
+        z = np.linspace(0.775, end, 7)
+        path = front(sweater, side * np.linspace(0.078, 0.1, 7), z, 0.007)
+        path = np.concatenate([[[side * 0.066, -0.168, 0.81]], path])
+        cords.append(tube(path, np.full(8, 0.0085), 6))
+        tips.append(tube(path[-1] + np.array([[0, 0, 0.004], [0, 0, -0.026]]), [0.0105, 0.0105], 6))
+    bind(add("cords", *merge(cords), "panel"), armature, {"torso": 1})
+    bind(add("cordTips", *merge(tips), "metal"), armature, {"torso": 1})
 
     for tag, side in (("L", -1), ("R", 1)):
         points, faces = ring((0, 0, 0), 0.058, 0.058, 0.017, 0.026, n=20)

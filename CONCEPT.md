@@ -76,7 +76,7 @@ The grid, glow, indigo-to-cyan gradient, pill buttons, identical cards and scrol
 
 | Outfit | Where |
 | --- | --- |
-| Grey quarter-zip, loose light jeans, chunky sneakers, sunglasses on the collar | Home, Experience, About, 404 |
+| Oversized grey hoodie with the hood down, baggy light jeans, chunky sneakers, sunglasses on the collar | Home, Experience, About, 404 |
 | Plaid shirt over a white tee, clear glasses | Work and case studies |
 | Blazer and open white shirt | Contact |
 
