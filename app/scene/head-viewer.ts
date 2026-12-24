@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Body } from './body';
+import { Body, type Outfit } from './body';
 import { HEAD_HEIGHT, HEAD_SCALE } from './doll';
 import { Head } from './head';
 import { STANDING, type Pose } from './ragdoll';
@@ -18,6 +18,7 @@ export class HeadViewer {
   private body: Body | null = null;
   private readonly pose: Pose = structuredClone(STANDING);
   private zoom = 1;
+  private outfit: Outfit = 'hoodie';
   private readonly renderer = new THREE.WebGLRenderer({ antialias: true });
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
@@ -52,16 +53,11 @@ export class HeadViewer {
     camera.position.set(0, 0.15, 7.6);
     camera.lookAt(0, 0, 0);
 
-    Promise.all([Head.load(), Body.load()]).then(([head, body]) => {
+    Promise.all([Head.load(), Body.load(this.outfit)]).then(([head, body]) => {
       if (this.abort.signal.aborted) return;
       this.head = head;
-      this.body = body;
-      // The head sits at the center, at its own size
-      body.group.scale.setScalar(1 / HEAD_SCALE);
-      body.group.position.y = -HEAD_HEIGHT / HEAD_SCALE;
-      body.phone.position.set(-0.27, 0.36, 0.02);
-      body.phone.rotation.set(0, -Math.PI / 2, Math.PI / 2, 'YXZ');
-      pivot.add(head.group, body.group);
+      pivot.add(head.group);
+      this.wear(body);
       onReady();
     }, onError);
 
@@ -141,6 +137,28 @@ export class HeadViewer {
       this.pose[joint].y += (target[joint].y - this.pose[joint].y) * blend;
     }
     body.update(this.pose);
+  }
+
+  private wear(body: Body) {
+    const phone = this.body?.phone.visible ?? false;
+    this.body?.dispose();
+    this.body = body;
+    // The head sits at the center, at its own size
+    body.group.scale.setScalar(1 / HEAD_SCALE);
+    body.group.position.y = -HEAD_HEIGHT / HEAD_SCALE;
+    body.phone.position.set(-0.27, 0.36, 0.02);
+    body.phone.rotation.set(0, -Math.PI / 2, Math.PI / 2, 'YXZ');
+    body.phone.visible = phone;
+    if (this.head?.glasses) this.head.glasses.visible = body.outfit === 'plaid';
+    this.pivot.add(body.group);
+  }
+
+  async dress(outfit: Outfit) {
+    this.outfit = outfit;
+    const body = await Body.load(outfit).catch(() => null);
+    if (!body) return;
+    if (this.abort.signal.aborted || !this.head || this.outfit !== outfit) body.dispose();
+    else this.wear(body);
   }
 
   carry(phone: boolean) {

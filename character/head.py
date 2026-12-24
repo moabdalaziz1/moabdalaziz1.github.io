@@ -41,6 +41,12 @@ COLORS = {
     "phone": ("#A9BFD3", 0.35),
     "glass": ("#0C1013", 0.12),
     "flash": ("#FFF3D2", 0.2),
+    "clear": ("#FFFFFF", 0.05),
+    "plaid": ("#FFFFFF", 0.95),
+    "navy": ("#262C3D", 0.85),
+    "lapel": ("#2E3549", 0.8),
+    "shirt": ("#F6F3EA", 0.85),
+    "pocket": ("#D98F86", 0.8),
 }
 
 MOUTH_Z = -0.5
@@ -117,6 +123,21 @@ def smile(p):
 
 # --- Blender helpers ------------------------------------------------------------------------
 
+def plaid_image(size=64):
+    """One repeat of the cloth: the same stripes run both ways, and mix where they cross."""
+    rgb = lambda c: np.array([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+    stripes = np.tile(rgb("#20242E"), (size, 1))
+    for start, end, color in ((6, 22, "#E4DDCD"), (12, 16, "#8D8F92"), (29, 31, "#B08A5E"), (36, 52, "#3A3F4B"), (43, 45, "#B08A5E"), (57, 59, "#D9D2C2")):
+        stripes[start:end] = rgb(color)
+    pixels = np.ones((size, size, 4), np.float32)
+    pixels[..., :3] = (stripes[:, None] + stripes[None]) / 2
+    image = bpy.data.images.new("plaid", size, size)
+    image.pixels = pixels.ravel()
+    image.file_format = "PNG"
+    image.pack()
+    return image
+
+
 def material(name):
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -128,6 +149,12 @@ def material(name):
     shader = m.node_tree.nodes["Principled BSDF"]
     shader.inputs["Base Color"].default_value = (*linear, 1)
     shader.inputs["Roughness"].default_value = roughness
+    if name == "clear":
+        shader.inputs["Alpha"].default_value = 0.14
+    if name == "plaid":
+        texture = m.node_tree.nodes.new("ShaderNodeTexImage")
+        texture.image = plaid_image()
+        m.node_tree.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
     return m
 
 
@@ -417,6 +444,28 @@ def build_hair(root):
     uv.data.foreach_set("uv", data[corner].astype(np.float32).ravel())
 
 
+def build_glasses(root):
+    """Thin black frames with clear lenses. The site hides them, except with the plaid shirt."""
+    pivot = bpy.data.objects.new("glasses", None)
+    bpy.context.collection.objects.link(pivot)
+    pivot.parent = root
+    a = np.linspace(0, 2 * np.pi, 33)
+    power = lambda v: np.sign(v) * np.abs(v) ** 0.55
+    frame, lenses = [], []
+    for side in (1, -1):
+        x = side * (0.292 + 0.19 * power(np.cos(a)))
+        z = 0.075 + 0.128 * power(np.sin(a))
+        # The frame wraps slightly around the face
+        rim = np.stack([x, -0.945 + 0.42 * x ** 2, z], -1)
+        frame.append(tube(rim, np.full(33, 0.0145), 6))
+        lenses.append((np.concatenate([[[side * 0.292, -0.925, 0.075]], rim[:-1]]), [(0, 1 + i, 1 + (i + 1) % 32) for i in range(32)]))
+        temple = [(0.478, -0.85, 0.14), (0.6, -0.68, 0.145), (0.72, -0.36, 0.14), (0.79, -0.02, 0.13), (0.8, 0.13, 0.07), (0.79, 0.19, -0.03)]
+        frame.append(tube([(side * p[0], p[1], p[2]) for p in temple], [0.017, 0.014, 0.013, 0.013, 0.013, 0.01], 6))
+    frame.append(tube([(-0.11, -0.94, 0.115), (-0.05, -0.965, 0.14), (0.05, -0.965, 0.14), (0.11, -0.94, 0.115)], [0.014] * 4, 6))
+    add("glassesFrame", *merge(frame), "black", parent=pivot)
+    add("glassesLenses", *merge(lenses), "clear", parent=pivot)
+
+
 def build_head():
     root = bpy.data.objects.new("head", None)
     bpy.context.collection.objects.link(root)
@@ -432,6 +481,7 @@ def build_head():
         points, faces = tube([(side * 0.83, -0.13, -0.03), (side * 0.9, -0.17, -0.05), (side * 0.915, -0.19, -0.1), (side * 0.9, -0.2, -0.17)],
                              [0.05, 0.062, 0.05, 0.035], 10)
         add(f"earbud{tag}", points, faces, "black", parent=root)
+    build_glasses(root)
     return root
 
 

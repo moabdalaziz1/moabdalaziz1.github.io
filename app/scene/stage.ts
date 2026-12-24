@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { lines, type Line } from '../data/lines';
 import { Actor, type Target } from './actor';
-import { Body } from './body';
+import { Body, type Outfit } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
 import { Room } from './room';
@@ -42,6 +42,7 @@ export class Stage {
   private readonly vector = new THREE.Vector3();
   private readonly target = new THREE.Vector3(2, 0.8, 0);
   private head: Head | null = null;
+  private outfit: Outfit = 'hoodie';
   private wince = 0;
   private disposed = false;
   private shake = 0;
@@ -93,7 +94,7 @@ export class Stage {
     });
 
     // Until he arrives, or if he never does, the grey doll does the job
-    Promise.all([Head.load(), Body.load()]).then(
+    Promise.all([Head.load(), Body.load(this.outfit)]).then(
       ([head, body]) => {
         if (this.disposed) return;
         this.head = head;
@@ -127,6 +128,16 @@ export class Stage {
   }
 
   /** Keyboard, screen reader and reduced-motion way to throw him. */
+  /** Changes his clothes. If a file can't load, he keeps what he has on. */
+  async dress(outfit: Outfit) {
+    this.outfit = outfit;
+    const body = await Body.load(outfit).catch(() => null);
+    if (!body) return;
+    // He left, the head never came, or he already picked something else
+    if (this.disposed || !this.head || this.outfit !== outfit) body.dispose();
+    else this.doll.wear(this.head, body);
+  }
+
   throwNext() {
     const order: Target[] = ['keyboard', 'cup', 'chair'];
     const target = order[this.nextTarget++ % order.length];

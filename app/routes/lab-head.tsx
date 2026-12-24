@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import LabOutfits from '../components/LabOutfits';
 import type { HeadViewer } from '../scene/head-viewer';
 
 /** Local test page for the character. `routes.ts` leaves it out of production builds. */
@@ -50,7 +51,8 @@ export default function LabHead() {
         <p className="mt-1 text-sm text-muted" aria-live="polite">
           {status || 'Drag to spin him. Move the pointer and he watches it.'}
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <LabOutfits onDress={(outfit) => void viewer.current?.dress(outfit)} />
+        <div className="mt-2 flex flex-wrap gap-2">
           {views.map(({ label, yaw }) => (
             <button key={label} type="button" className={button} onClick={() => viewer.current?.face(yaw)}>
               {label}

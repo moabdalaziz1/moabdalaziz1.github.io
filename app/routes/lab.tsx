@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import LabOutfits from '../components/LabOutfits';
 import type { Line } from '../data/lines';
 import type { Target } from '../scene/actor';
 import type { Stage } from '../scene/stage';
@@ -76,6 +77,7 @@ export default function Lab() {
         <div>
           <h1 className="text-xl font-semibold">Throw test</h1>
           <p className="mt-1 max-w-sm text-sm text-muted">Grab him, swing, and let go. Or use the button.</p>
+          <LabOutfits onDress={(outfit) => void stage.current?.dress(outfit)} />
           <button
             type="button"
             onClick={() => stage.current?.throwNext()}

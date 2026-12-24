@@ -12,6 +12,8 @@ export class Head {
   readonly group = new THREE.Group();
   /** 0 = deadpan, 1 = the big smile. */
   smile = 0;
+  /** Clear glasses, worn with the plaid shirt. */
+  readonly glasses: THREE.Object3D | undefined;
   /** Where he looks, in radians. */
   readonly gaze = { yaw: 0, pitch: 0 };
 
@@ -49,10 +51,12 @@ export class Head {
       if (/^eye[LR]$/.test(object.name)) this.eyes.push(object);
       if (/^lid[LR]$/.test(object.name)) this.lids.push(object);
       if (!(object instanceof THREE.Mesh)) return;
-      object.castShadow = object.receiveShadow = true;
+      object.castShadow = object.receiveShadow = !(object.material as THREE.Material).transparent;
       if (object.morphTargetInfluences?.length) this.morphs.push(object);
       if (object.geometry.hasAttribute('uv')) this.loosen(object);
     });
+    this.glasses = scene.getObjectByName('glasses');
+    if (this.glasses) this.glasses.visible = false;
   }
 
   /** Lets the curls swing: `uv.y` says how loose a point is, `uv.x` gives each curl its own rhythm. */

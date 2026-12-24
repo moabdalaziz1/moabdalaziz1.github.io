@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import url from '../assets/character/body.glb?url';
+import blazer from '../assets/character/blazer.glb?url';
+import hoodie from '../assets/character/hoodie.glb?url';
+import plaid from '../assets/character/plaid.glb?url';
 import type { Joint, Pose } from './ragdoll';
+
+const FILES = { hoodie, plaid, blazer };
+export type Outfit = keyof typeof FILES;
 
 const Z = new THREE.Vector3(0, 0, 1);
 
@@ -21,7 +26,7 @@ interface Bone {
   rest: THREE.Quaternion;
 }
 
-/** His body in the main outfit. Every bone follows the ragdoll, so any pose of the ragdoll works. */
+/** His body in one outfit. Every bone follows the ragdoll, so any pose of the ragdoll works. */
 export class Body {
   readonly group = new THREE.Group();
   /** The iPhone, as tall as he is. Hidden until he finds it. */
@@ -29,14 +34,17 @@ export class Body {
   private readonly bones = new Map<string, Bone & { angle: number }>();
   private readonly turn = new THREE.Quaternion();
 
-  static async load(): Promise<Body> {
+  static async load(outfit: Outfit): Promise<Body> {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const { scene } = await loader.loadAsync(url);
-    return new Body(scene);
+    const { scene } = await loader.loadAsync(FILES[outfit]);
+    return new Body(scene, outfit);
   }
 
-  private constructor(scene: THREE.Object3D) {
+  private constructor(
+    scene: THREE.Object3D,
+    readonly outfit: Outfit,
+  ) {
     this.group.add(scene);
     scene.traverse((object) => {
       if (object instanceof THREE.Mesh) object.castShadow = object.receiveShadow = true;
@@ -46,7 +54,7 @@ export class Body {
 
     const find = (name: string) => {
       const node = scene.getObjectByName(name);
-      if (!node) throw new Error(`body.glb has no "${name}"`);
+      if (!node) throw new Error(`${outfit}.glb has no "${name}"`);
       return node;
     };
     const add = (name: string, angle: number) => {
@@ -79,6 +87,18 @@ export class Body {
     const hipsX = (pose.hipL.x + pose.hipR.x) / 2;
     const hipsY = (pose.hipL.y + pose.hipR.y) / 2;
     this.place('torso', hipsX, hipsY, Math.atan2(chestY - hipsY, chestX - hipsX));
+  }
+
+  dispose() {
+    this.group.removeFromParent();
+    this.group.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      if (object instanceof THREE.SkinnedMesh) object.skeleton.dispose();
+      object.geometry.dispose();
+      const material = object.material as THREE.MeshStandardMaterial;
+      material.map?.dispose();
+      material.dispose();
+    });
   }
 
   /** Moves a bone, and returns how far it turned from rest. */

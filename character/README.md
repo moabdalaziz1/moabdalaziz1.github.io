@@ -1,12 +1,12 @@
 # The character
 
-`head.py` sculpts the head and `body.py` the body, the main outfit and the phone, all from code (`sculpt.py` is the toolkit). They need [Blender 5.2 LTS](https://download.blender.org/release/Blender5.2/).
+`head.py` sculpts the head and `body.py` the body, an outfit (`hoodie`, `plaid` or `blazer`) and the phone, all from code (`sculpt.py` is the toolkit). They need [Blender 5.2 LTS](https://download.blender.org/release/Blender5.2/).
 
 ```sh
 blender --background --python character/head.py -- --render preview.png --glb head.glb
-blender --background --python character/body.py -- --render preview.png --glb body.glb
+blender --background --python character/body.py -- --outfit hoodie --render preview.png --glb hoodie.glb
 npx gltfpack -i head.glb -o app/assets/character/head.glb -cc -kn -km -kv -vtf -vpf -vn 8
-npx gltfpack -i body.glb -o app/assets/character/body.glb -cc -kn -km -kv -vtf -vpf -vn 8
+npx gltfpack -i hoodie.glb -o app/assets/character/hoodie.glb -cc -kn -km -kv -vtf -vpf -vn 8
 ```
 
 Keep those gltfpack flags: the site needs the node and bone names (`eyeL`, `upperArmL`, `phone`…), the `smile` shape, and unscaled positions with float UVs for the curl movement.

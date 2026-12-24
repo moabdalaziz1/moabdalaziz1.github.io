@@ -1,6 +1,6 @@
-"""Builds the body, the main outfit and what he carries, on a skeleton that matches app/scene/ragdoll.ts.
+"""Builds the body, one outfit and what he carries, on a skeleton that matches app/scene/ragdoll.ts.
 
-    blender --background --python character/body.py -- --render out.png --glb out.glb
+    blender --background --python character/body.py -- --outfit plaid --render out.png --glb out.glb
 
 Units are the site's: he is about 1.5 tall and stands on z = 0. As in ragdoll.ts, "L" is the left
 of the picture (x < 0), which is his own right side.
@@ -10,6 +10,7 @@ import argparse
 import os
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -185,11 +186,9 @@ def around_arm(points, distance):
     return points @ basis + SHOULDER + ARM * distance
 
 
-def build_clothes(armature):
+def build_hoodie(armature):
     points, faces = mesh_from(sweater, (-0.75, -0.3, 0.38), (0.75, 0.3, 0.95), 0.017)
     bind(add("sweater", points, faces, "sweater"), armature, arm_weights(points))
-    points, faces = mesh_from(jeans, (-0.36, -0.25, 0.05), (0.36, 0.25, 0.6), 0.017)
-    bind(add("jeans", points, faces, "denim"), armature, leg_weights(points))
 
     parts = [ring((0, 0, 0.452), 0.182, 0.118, 0.021, 0.034)]
     points, faces = merge(parts)
@@ -226,9 +225,184 @@ def build_clothes(armature):
     pull = front(sweater, [0, 0.002], [0.8, 0.76], 0.011)
     points, faces = merge([zipper, tube(pull, [0.009, 0.011], 6)])
     bind(add("zip", points, faces, "metal"), armature, {"torso": 1})
+    build_sunglasses(armature)
+
+
+def top(p, waist, chest, hem, sleeve, length):
+    """A shirt or jacket: half width and depth at the waist and chest, and sleeve radii down the arm."""
+    m = mirrored(p)
+    z = p[..., 2]
+    up = smooth(0.52, 0.75, z)
+    over_hips = smooth(0.52, 0.42, z)
+    wide = waist[0] + (chest[0] - waist[0]) * up + 0.014 * over_hips
+    deep = waist[1] + (chest[1] - waist[1]) * up + 0.008 * over_hips
+    d = (np.sqrt((p[..., 0] / wide) ** 2 + (p[..., 1] / deep) ** 2) - 1) * deep
+    d = both(d, z - 0.8, 0.06)
+    d = join(d, capsule(m, (0, 0.01, 0.805), (0.19, 0, 0.795), 0.09, 0.082), 0.045)
+    d = join(d, ellipsoid(m, (0.085, 0.04 - chest[1], 0.745), (0.088, 0.05, 0.06)), 0.045)
+    arm = join(capsule(m, SHOULDER, ELBOW, sleeve[0], sleeve[1]), capsule(m, ELBOW, ELBOW + ARM * length, sleeve[1], sleeve[2]), 0.02)
+    d = np.maximum(join(d, arm, 0.03), hem - z)
+    return cut(d, ellipsoid(p, (0, -0.06, 0.92), (0.112, 0.108, 0.12)), 0.012)
+
+
+def overshirt(p):
+    """The closed shape of the plaid shirt. Oversized and a little long."""
+    d = top(p, (0.206, 0.136), (0.222, 0.148), 0.395, (0.092, 0.087, 0.083), 0.105)
+    along = (mirrored(p) - SHOULDER) @ ARM
+    return d + 0.005 * np.sin(along * 88 + p[..., 1] * 12) * np.exp(-((along - 0.27) / 0.07) ** 2)
+
+
+def blazer(p):
+    """The closed shape of the blazer. More fitted: he got prepared."""
+    return top(p, (0.188, 0.128), (0.22, 0.146), 0.4, (0.09, 0.077, 0.07), 0.125)
+
+
+def shirt_gap(z):
+    """Half the width of the plaid shirt's opening."""
+    return 0.066 + 0.08 * np.maximum(0.8 - z, 0)
+
+
+def blazer_gap(z):
+    """A V down to the button, then slightly apart again."""
+    return 0.003 + np.maximum((z - 0.6) * 0.42, 0) + np.maximum(0.57 - z, 0) * 0.16
+
+
+def opened(sdf, gap):
+    def result(p):
+        opening = np.maximum(np.abs(p[..., 0]) - gap(p[..., 2]), p[..., 1] + 0.03)
+        return cut(sdf(p), opening, 0.01)
+    return result
+
+
+def under(p):
+    """The thin layer below an open shirt or a blazer."""
+    d = top(p, (0.17, 0.117), (0.19, 0.127), 0.447, (0.04, 0.04, 0.04), 0.01)
+    # Only the part that shows
+    return np.maximum(np.maximum(d, np.abs(p[..., 0]) - 0.135), p[..., 1] - 0.01)
+
+
+def open_collar(p):
+    """Two buttons undone."""
+    return cut(under(p), np.maximum(np.abs(p[..., 0]) - (p[..., 2] - 0.735) * 0.55, p[..., 1] + 0.03), 0.008)
+
+
+SEAM = 0.045  # where the sleeve starts, measured along the arm
+
+
+def cut_seams(points, faces):
+    """Splits the faces that cross a shoulder seam, so the cloth changes direction on a straight line."""
+    mesh = bmesh.new()
+    corners = [mesh.verts.new(p) for p in points]
+    for face in faces:
+        mesh.faces.new([corners[i] for i in face])
+    for side in (-1, 1):
+        flip = np.array([side, 1, 1])
+        near = [f for f in mesh.faces if abs((np.array(f.calc_center_median()) * flip - SHOULDER) @ ARM - SEAM) < 0.05 and f.calc_center_median().x * side > 0]
+        geometry = list({v for f in near for v in f.verts}) + list({e for f in near for e in f.edges}) + near
+        bmesh.ops.bisect_plane(mesh, geom=geometry, plane_co=(SHOULDER + ARM * SEAM) * flip, plane_no=ARM * flip, dist=0.002)
+    mesh.verts.index_update()
+    result = np.array([v.co for v in mesh.verts]), [tuple(v.index for v in f.verts) for f in mesh.faces]
+    mesh.free()
+    return result
+
+
+def add_plaid_uv(obj, points, faces, tile=0.21):
+    """Lays the cloth flat on the body and along each sleeve, with a clean seam between them."""
+    layer = obj.data.uv_layers.new(name="uv")
+    values = []
+    for face in faces:
+        corner = points[list(face)]
+        middle = corner.mean(0)
+        side = np.sign(middle[0]) or 1
+        local = corner * [side, 1, 1] - SHOULDER
+        if (local @ ARM).mean() > SEAM and (local @ [ARM[2], 0, -ARM[0]]).mean() < 0.1:
+            across = local @ [-ARM[2], 0, ARM[0]]
+            angle, repeats, v = np.arctan2(across, -local[:, 1]), 3, local @ ARM
+        else:
+            over = smooth(0.74, 0.84, corner[:, 2])
+            angle, repeats, v = np.arctan2(corner[:, 0], -corner[:, 1]), 5, corner[:, 2] - np.abs(corner[:, 1]) * over
+        # Keep a face that crosses the back in one piece. Whole repeats make the pattern meet there
+        angle = angle[0] + (angle - angle[0] + np.pi) % (2 * np.pi) - np.pi
+        values.append(np.stack([angle / (2 * np.pi) * repeats, v / tile], -1))
+    layer.data.foreach_set("uv", np.concatenate(values).astype(np.float32).ravel())
+    return obj
+
+
+def collar(tilt=0.02, flap=((0.075, -0.1, 0.895), (0.092, -0.14, 0.868), (0.088, -0.17, 0.832), (0.068, -0.182, 0.79)), size=1.0):
+    parts = [ring((0, 0, 0.892), 0.128, 0.118, 0.02, 0.046, tilt, (-np.pi / 2 + 0.62, 1.5 * np.pi - 0.62))]
+    for side in (-1, 1):
+        path = np.array(flap) * [side, 1, 1]
+        parts.append(tube(path, np.array([0.032, 0.042, 0.038, 0.012]) * size, 8, 0.35, np.tile([0.25 * side, -0.8, 0.5], (4, 1))))
+    return merge(parts)
+
+
+def cuffs(armature, radius, thick, height, distance, mat):
+    for tag, side in (("L", -1), ("R", 1)):
+        points, faces = ring((0, 0, 0), radius, radius, thick, height, n=20)
+        points = around_arm(points, distance) * [side, 1, 1]
+        obj = bind(add(f"cuff{tag}", points, faces, mat), armature, {f"foreArm{tag}": 1})
+        if mat == "plaid":
+            add_plaid_uv(obj, points, faces)
+
+
+def buttons(armature, sdf, places, radius, mat):
+    parts = [ball(front(sdf, x, z, 0.003), (radius, radius * 0.45, radius), 5, 12) for x, z in places]
+    bind(add("buttons", *merge(parts), mat), armature, {"torso": 1})
+
+
+def build_chest(armature):
+    """Skin, seen through an open collar."""
+    chest = lambda p: both(ellipsoid(p, (0, -0.03, 0.8), (0.1, 0.093, 0.1)), p[..., 2] - 0.875, 0.01)
+    points, faces = mesh_from(chest, (-0.15, -0.16, 0.66), (0.15, 0.12, 0.92), 0.016)
+    bind(add("chest", points, faces, "skin"), armature, {"torso": 1})
+
+
+def build_plaid(armature):
+    build_chest(armature)
+    points, faces = mesh_from(opened(overshirt, shirt_gap), (-0.75, -0.3, 0.33), (0.75, 0.3, 0.95), 0.0165)
+    points, faces = cut_seams(points, faces)
+    add_plaid_uv(bind(add("overshirt", points, faces, "plaid"), armature, arm_weights(points)), points, faces)
+    points, faces = collar()
+    add_plaid_uv(bind(add("collar", points, faces, "plaid"), armature, {"torso": 1}), points, faces)
+    cuffs(armature, 0.058, 0.016, 0.034, 0.395, "plaid")
+    points, faces = mesh_from(under, (-0.25, -0.25, 0.4), (0.25, 0.25, 0.95), 0.017)
+    bind(add("tee", points, faces, "tee"), armature, {"torso": 1})
+    z = np.array([0.74, 0.65, 0.56, 0.47])
+    buttons(armature, overshirt, list(zip(shirt_gap(z) + 0.02, z)), 0.0105, "black")
+
+
+def build_blazer(armature):
+    points, faces = mesh_from(opened(blazer, blazer_gap), (-0.75, -0.3, 0.33), (0.75, 0.3, 0.95), 0.0165)
+    bind(add("blazer", points, faces, "navy"), armature, arm_weights(points))
+
+    # Collar and lapels, with the notch between them
+    parts = [ring((0, 0.004, 0.884), 0.142, 0.126, 0.02, 0.044, 0.0, (-0.75, np.pi + 0.75))]
+    for side in (-1, 1):
+        neck = np.array([[0.118, -0.075, 0.88], [0.128, -0.118, 0.856], [0.128, -0.145, 0.828]]) * [side, 1, 1]
+        parts.append(tube(neck, [0.03, 0.032, 0.026], 8, 0.35, np.tile([0.35 * side, -0.8, 0.45], (3, 1))))
+        z = np.array([0.806, 0.785, 0.73, 0.66, 0.6])
+        path = front(blazer, side * (blazer_gap(z) + [0.044, 0.04, 0.03, 0.019, 0.008]), z, 0.006)
+        parts.append(tube(path, [0.03, 0.046, 0.038, 0.024, 0.008], 8, 0.28, gradient(blazer, path)))
+    bind(add("lapels", *merge(parts), "lapel"), armature, {"torso": 1})
+
+    points, faces = mesh_from(open_collar, (-0.25, -0.25, 0.4), (0.25, 0.25, 0.95), 0.015)
+    bind(add("shirt", points, faces, "shirt"), armature, {"torso": 1})
+    points, faces = collar(0.02, ((0.07, -0.095, 0.9), (0.078, -0.13, 0.878), (0.07, -0.152, 0.846), (0.056, -0.158, 0.812)), 0.66)
+    bind(add("shirtCollar", points, faces, "shirt"), armature, {"torso": 1})
+    build_chest(armature)
+
+    cuffs(armature, 0.052, 0.012, 0.02, 0.408, "shirt")
+    buttons(armature, blazer, [(0.014, 0.583), (0.03, 0.49)], 0.012, "black")
+    # Pocket square on his left
+    points = [front(blazer, x, z, 0.004) for x, z in ((0.138, 0.7), (0.176, 0.702), (0.184, 0.738), (0.17, 0.73), (0.16, 0.752), (0.146, 0.73), (0.136, 0.742))]
+    square = [tube(np.array([points[a], points[b]]), [0.017, 0.006], 6, 0.5, gradient(blazer, np.array([points[a], points[b]]))) for a, b in ((0, 6), (0, 4), (1, 4), (1, 2))]
+    bind(add("pocketSquare", *merge(square), "pocket"), armature, {"torso": 1})
 
 
 def build_limbs(armature):
+    points, faces = mesh_from(jeans, (-0.36, -0.25, 0.05), (0.36, 0.25, 0.6), 0.017)
+    bind(add("jeans", points, faces, "denim"), armature, leg_weights(points))
+
     for tag, side in (("L", -1), ("R", 1)):
         def hand(p):
             q = p * [side, 1, 1]
@@ -335,8 +509,12 @@ def build_phone():
     return pivot
 
 
+OUTFITS = {"hoodie": build_hoodie, "plaid": build_plaid, "blazer": build_blazer}
+
+
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--outfit", choices=OUTFITS, default="hoodie")
     parser.add_argument("--render")
     parser.add_argument("--glb")
     parser.add_argument("--views", default="0:0,-35:1,-90:0")
@@ -345,9 +523,8 @@ def main():
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     armature = build_skeleton()
-    build_clothes(armature)
+    OUTFITS[args.outfit](armature)
     build_limbs(armature)
-    build_sunglasses(armature)
     phone = build_phone()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     triangles = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes}
@@ -364,8 +541,12 @@ def main():
                 o.modifiers.clear()
                 o.parent = root
         phone.parent = root
-        phone.location = (-0.36, 0.34, 0.75)
+        phone.hide_viewport = True
+        for o in phone.children:
+            bpy.data.objects.remove(o)
         head = build_head()
+        for o in bpy.data.objects["glasses"].children if args.outfit != "plaid" else ():
+            bpy.data.objects.remove(o)
         head.scale = (HEAD_SCALE,) * 3
         head.location.z = HEAD_HEIGHT
         head.parent = root

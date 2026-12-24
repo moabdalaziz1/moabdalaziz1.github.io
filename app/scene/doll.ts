@@ -88,9 +88,11 @@ export class Doll {
     head.group.scale.setScalar(HEAD_SCALE);
     head.group.position.y = HEAD_HEIGHT - STANDING.head.y;
     this.head.add(head.group);
+    if (head.glasses) head.glasses.visible = body.outfit === 'plaid';
 
     for (const { mesh } of this.limbs) mesh.removeFromParent();
     this.torso.removeFromParent();
+    this.body?.dispose();
     this.body = body;
     this.group.add(body.group);
   }
