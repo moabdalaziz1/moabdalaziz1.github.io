@@ -22,6 +22,9 @@ const LIMBS: [bone: string, from: Joint, to: Joint][] = (['L', 'R'] as const).fl
   ],
 );
 
+/** The big shapes. Buttons and laces are too small for their shadows to show. */
+const SHADOWS = /^(sweater|overshirt|blazer|jeans|hand|shoe|hoodUp|phone)/;
+
 interface Bone {
   node: THREE.Object3D;
   rest: THREE.Quaternion;
@@ -54,7 +57,10 @@ export class Body {
   ) {
     this.group.add(scene);
     scene.traverse((object) => {
-      if (object instanceof THREE.Mesh) object.castShadow = object.receiveShadow = true;
+      if (object instanceof THREE.Mesh) {
+        object.receiveShadow = true;
+        object.castShadow = SHADOWS.test(object.name);
+      }
       // The bounds are measured at rest, and he flies around
       if (object instanceof THREE.SkinnedMesh) object.frustumCulled = false;
     });

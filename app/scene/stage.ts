@@ -1,21 +1,38 @@
 import * as THREE from 'three';
+import { drawers, type Drawer } from '../data/drawers';
 import { lines, type Line } from '../data/lines';
 import { Actor, type Target } from './actor';
 import { Body, type Outfit } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
 import { Room } from './room';
+import { HOME_X } from './world';
 
 export interface StageOptions {
   container: HTMLElement;
   /** Speech bubble element; the stage only moves it. */
   bubble: HTMLElement;
+  /** The label on the open drawer. The stage only moves it, like the bubble. */
+  label?: HTMLElement;
   reducedMotion: boolean;
+  /** He has arrived and the first picture is drawn. */
+  onReady?: () => void;
+  /** This device can't draw him fast enough, even at the lowest quality. */
+  onTooSlow?: () => void;
+  onDrawer?: (drawer: Drawer | null) => void;
   onSay: (line: Line | null) => void;
   onHit: (target: Target, throws: number) => void;
 }
 
 const FOV = 30;
+const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+/** From this width on, the text sits beside him instead of above him (Tailwind's `lg`). */
+const BESIDE = '(min-width: 64rem)';
+/** Where he stands across the picture. The still image is anchored at the same place (app.css). */
+const ANCHOR = { beside: 0.6, stacked: 0.42 };
+const DRAWER_DELAY = 1.1;
+/** A frame slower than this (in seconds) makes the picture simpler. */
+const SLOW = 1 / 32;
 
 /** Draws the room, listens to the pointer and runs only while it is visible. */
 export class Stage {
@@ -29,6 +46,8 @@ export class Stage {
   private readonly sun = new THREE.DirectionalLight('#fff4e0', 2.6);
   private readonly sky = new THREE.HemisphereLight('#e8fbff', '#8d8068', 1.5);
   private readonly lamp = new THREE.PointLight('#ffc48a', 0, 11, 1.2);
+  /** From the window, so the chair isn't lost in the dark. */
+  private readonly moon = new THREE.PointLight('#a9cbe8', 0, 14, 1.1);
 
   // The live feed. Two targets take turns, so the laptop can show itself showing itself.
   private readonly feedCamera = new THREE.PerspectiveCamera(42, 1.55, 0.1, 40);
@@ -40,16 +59,25 @@ export class Stage {
   private readonly pointer = { x: 0, y: 0 };
   private readonly look = { yaw: 0, pitch: 0 };
   private readonly vector = new THREE.Vector3();
-  private readonly target = new THREE.Vector3(2, 0.8, 0);
+  /** What the camera looks at; z is how far away it stands. */
+  private readonly target = new THREE.Vector3();
   private head: Head | null = null;
   private outfit: Outfit = 'hoodie';
   private wince = 0;
+  private drawer: Drawer | null = null;
+  private nextDrawer = 0;
+  private drawerIn = 0;
+  private helloFor = 0;
+  private quality = 2;
+  private frames = 0;
+  private frameTime = 0;
   private disposed = false;
   private shake = 0;
   private frame = 0;
   private last = 0;
   private visible = true;
   private size = { width: 1, height: 1 };
+  private beside = false;
   private sayTimer = 0;
   private nextTarget = 0;
   private readonly abort = new AbortController();
@@ -84,28 +112,31 @@ export class Stage {
     this.sun.shadow.normalBias = 0.03;
     Object.assign(this.sun.shadow.camera, { left: -11, right: 11, top: 10, bottom: -9, near: 1, far: 36 });
     this.sun.target.position.set(2, 0, 0);
-    this.lamp.position.set(-4.2, 3.6, 2.6);
-    this.scene.add(this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
+    this.lamp.position.set(-2.3, 3.3, 2.6);
+    this.moon.position.set(6, 2.6, 4);
+    this.scene.add(this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
 
     this.feeds = [0, 1].map(() => {
-      const feed = new THREE.WebGLRenderTarget(512, 330);
+      const feed = new THREE.WebGLRenderTarget(512, 330, { samples: 2 });
       feed.texture.colorSpace = THREE.SRGBColorSpace;
       return feed;
     });
 
     // Until he arrives, or if he never does, the grey doll does the job
-    Promise.all([Head.load(), Body.load(this.outfit)]).then(
+    Promise.all([Head.load(options.container.clientWidth < 768), Body.load(this.outfit)]).then(
       ([head, body]) => {
         if (this.disposed) return;
         this.head = head;
         this.doll.wear(head, body);
+        this.arrive();
       },
-      () => undefined,
+      () => !this.disposed && this.arrive(),
     );
 
     this.listen(canvas);
     this.applyTheme();
     this.resize();
+    this.updateCamera(100);
     this.start();
   }
 
@@ -122,12 +153,12 @@ export class Stage {
         material.dispose();
       }
     });
+    this.room.dispose();
     for (const feed of this.feeds) feed.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
 
-  /** Keyboard, screen reader and reduced-motion way to throw him. */
   /** Changes his clothes. If a file can't load, he keeps what he has on. */
   async dress(outfit: Outfit) {
     this.outfit = outfit;
@@ -138,10 +169,11 @@ export class Stage {
     else this.doll.wear(this.head, body);
   }
 
+  /** Keyboard, screen reader and reduced-motion way to throw him. */
   throwNext() {
     const order: Target[] = ['keyboard', 'cup', 'chair'];
     const target = order[this.nextTarget++ % order.length];
-    this.say(null);
+    this.leave();
     if (this.options.reducedMotion) this.actor.placeAt(target);
     else this.actor.throwAt(target);
   }
@@ -152,8 +184,39 @@ export class Stage {
     if (target === 'keyboard') {
       if (!this.options.reducedMotion) this.room.popKeys(this.actor.pose.head.x, 9);
       this.say(lines.onAir, 4);
+      this.drawer = drawers[this.nextDrawer++ % drawers.length];
+      this.drawerIn = DRAWER_DELAY;
+      if (this.options.reducedMotion) this.showDrawer();
     }
     this.options.onHit(target, this.actor.throws);
+  }
+
+  /** He says hello once, so visitors know what he's for. */
+  private arrive() {
+    this.options.onReady?.();
+    if (this.actor.throws || this.actor.state !== 'standing') return;
+    this.say(lines.hello, 6);
+    if (this.options.reducedMotion) return;
+    this.helloFor = 3.2;
+    this.actor.performer.play('wave');
+  }
+
+  /** A new throw begins: whatever the last one left behind goes away. */
+  private leave() {
+    this.say(null);
+    this.helloFor = 0;
+    this.drawerIn = 0;
+    if (!this.drawer) return;
+    this.drawer = null;
+    this.room.openDrawer(null, this.options.reducedMotion);
+    this.options.onDrawer?.(null);
+  }
+
+  private showDrawer() {
+    if (!this.drawer) return;
+    this.drawerIn = 0;
+    this.room.openDrawer(this.drawer.slug, this.options.reducedMotion);
+    this.options.onDrawer?.(this.drawer);
   }
 
   private say(line: Line | null, seconds = 0) {
@@ -200,7 +263,7 @@ export class Stage {
           if (!point || !isOnHim(point, event.pointerType === 'touch' ? 0.6 : 0.4)) return;
           canvas.setPointerCapture(event.pointerId);
           canvas.style.cursor = 'grabbing';
-          this.say(null);
+          this.leave();
           this.actor.grab(point, event.timeStamp);
         },
         { signal },
@@ -244,8 +307,9 @@ export class Stage {
     this.scene.background = new THREE.Color(dark ? '#0f2527' : '#bfe3e1');
     this.sun.color.set(dark ? '#8fb8d8' : '#fff4e0');
     this.sun.intensity = dark ? 0.7 : 2.6;
-    this.sky.intensity = dark ? 0.75 : 1.5;
-    this.lamp.intensity = dark ? 16 : 0;
+    this.sky.intensity = dark ? 0.9 : 1.5;
+    this.lamp.intensity = dark ? 20 : 0;
+    this.moon.intensity = dark ? 13 : 0;
     this.room.setTheme(dark);
   }
 
@@ -253,7 +317,9 @@ export class Stage {
     const { clientWidth, clientHeight } = this.options.container;
     if (!clientWidth || !clientHeight) return;
     this.size = { width: clientWidth, height: clientHeight };
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, clientWidth < 768 ? 1.5 : 2));
+    this.beside = window.matchMedia(BESIDE).matches;
+    const sharpest = clientWidth < 768 ? 1.5 : 2;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality === 2 ? sharpest : 1));
     this.renderer.setSize(clientWidth, clientHeight);
     this.camera.aspect = clientWidth / clientHeight;
     this.camera.updateProjectionMatrix();
@@ -279,11 +345,14 @@ export class Stage {
 
   private readonly tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick);
+    this.watchSpeed((now - this.last) / 1000);
     const dt = Math.min((now - this.last) / 1000, 0.05);
     this.last = now;
 
     this.actor.update(dt);
     this.room.update(dt);
+    if (this.drawerIn > 0 && (this.drawerIn -= dt) <= 0) this.showDrawer();
+    if (this.helloFor > 0 && (this.helloFor -= dt) <= 0) this.actor.performer.play('idle');
     this.updateLook(dt);
     this.doll.update(this.actor.pose, this.actor.grip, this.look, this.actor.frame);
     this.updateFace(dt);
@@ -291,7 +360,30 @@ export class Stage {
     this.updateFeed();
     this.renderer.render(this.scene, this.camera);
     this.updateBubble(dt);
+    this.updateLabel();
   };
+
+  /** Too slow? First fewer pixels, then no shadows, then the still image. */
+  private watchSpeed(seconds: number) {
+    // Loading and switching tabs cause single long frames, which mean nothing
+    if (!this.head || seconds > 0.25) return;
+    this.frames++;
+    // The first frames compile shaders
+    if (this.frames < 20) return;
+    this.frameTime += seconds;
+    if (this.frames < 80) return;
+    const slow = this.frameTime / 60 > SLOW;
+    this.frames = 0;
+    this.frameTime = 0;
+    if (!slow) return;
+    this.quality--;
+    if (this.quality === 1) this.resize();
+    else if (this.quality === 0) this.sun.castShadow = false;
+    else {
+      this.stop();
+      this.options.onTooSlow?.();
+    }
+  }
 
   private updateLook(dt: number) {
     const { actor, pointer } = this;
@@ -318,19 +410,37 @@ export class Stage {
   }
 
   private updateCamera(dt: number) {
-    const { head } = this.actor.pose;
-    const wide = this.camera.aspect > 1.25;
-    // Wide screens see the whole desk and chair. Tall ones follow him.
-    const halfWidth = wide ? 7.6 : 3.5;
-    const x = wide ? 1.9 + (head.x - 1.9) * 0.08 : THREE.MathUtils.clamp(this.actor.live ? (head.x + 1.2) / 2 : head.x + 0.6, -2.2, 6.6);
-    const y = 0.7 + Math.max(0, head.y - 2.5) * 0.45 + Math.min(0, head.y) * (wide ? 0.25 : 0.6);
+    const { actor, beside } = this;
+    const { head } = actor.pose;
+    const open = Boolean(this.drawer && this.drawerIn <= 0);
+    const base = beside ? 4 : 3.4;
+    const { aspect } = this.camera;
 
-    const blend = this.options.reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
+    // At rest he stands at the same place in every picture. The camera only moves when it has to.
+    let anchor = beside ? ANCHOR.beside : ANCHOR.stacked;
+    let zoom = 1;
+    let x: number;
+    if (beside) {
+      // The text keeps the left side. If he goes far right, the camera steps back instead of
+      // following him, so the furniture doesn't slide under the words.
+      const right = Math.max(head.x, actor.live ? 3.4 : HOME_X) + 1.6;
+      const needed = (right - HOME_X) / (2 * base * aspect);
+      anchor = THREE.MathUtils.clamp(1 - needed, 0.53, anchor);
+      zoom = Math.max(1, needed / (1 - anchor));
+    }
+    const halfHeight = base * zoom;
+    if (beside || (!actor.live && Math.abs(head.x - HOME_X) < 0.6)) x = HOME_X + halfHeight * aspect * (1 - 2 * anchor);
+    else if (actor.live) x = Math.max(this.drawer?.slug === 'bing' ? 1.3 : 0.7, head.x + 0.8 - halfHeight * aspect);
+    else x = THREE.MathUtils.clamp(head.x + 0.4, -2.4, 6.6);
+    const rest = (beside ? 1.55 : 1) * zoom - (open ? (beside ? 0.6 : 1.35) : 0);
+    const y = rest + Math.max(0, head.y - 3.2) * 0.45 + Math.min(0, head.y) * 0.5;
+
+    const blend = this.options.reducedMotion ? 1 : 1 - Math.exp(-dt * 4);
     this.target.x += (x - this.target.x) * blend;
     this.target.y += (y - this.target.y) * blend;
+    this.target.z += (halfHeight / TAN - this.target.z) * blend;
 
-    const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const distance = Math.max(halfWidth / (tan * this.camera.aspect), 3.3 / tan);
+    const distance = this.target.z;
     this.shake *= Math.exp(-dt * 9);
     const jitterX = Math.sin(this.last * 0.09) * this.shake;
     const jitterY = Math.cos(this.last * 0.11) * this.shake;
@@ -376,5 +486,24 @@ export class Stage {
     const x = THREE.MathUtils.clamp(((this.vector.x + 1) / 2) * this.size.width, half, this.size.width - half);
     const y = Math.max(((1 - this.vector.y) / 2) * this.size.height, bubble.offsetHeight + 8);
     bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  }
+
+  /** Keeps the label on the front of the open drawer, or next to it when there's room. */
+  private updateLabel() {
+    const { label } = this.options;
+    if (!label || !this.drawer) return;
+    const { width, height } = this.size;
+    const halfWidth = label.offsetWidth / 2 + 8;
+    const at = (side: number) => {
+      this.room.drawerFront(this.drawer!.slug, side, this.vector).project(this.camera);
+      return ((this.vector.x + 1) / 2) * width + side * halfWidth;
+    };
+    let left = at(this.beside ? 1 : 0);
+    if (this.beside && left + halfWidth > width) left = at(-1);
+    const x = THREE.MathUtils.clamp(left, halfWidth, width - halfWidth);
+    const halfHeight = label.offsetHeight / 2 + 8;
+    // On narrow screens it lies along the bottom, below what the drawer shows
+    const y = this.beside ? Math.min(((1 - this.vector.y) / 2) * height, height - halfHeight) : height - halfHeight;
+    label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
   }
 }

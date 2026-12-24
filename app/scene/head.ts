@@ -2,11 +2,15 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import url from '../assets/character/head.glb?url';
+import lightUrl from '../assets/character/head-light.glb?url';
 
 const BLINK_ANGLE = 0.78;
 /** The smile lifts his heavy lids, so he looks happy and not sleepy. */
 const SMILE_LID = 0.24;
 const WOW_LID = 0.5;
+
+/** Only the big shapes cast shadows. Drawing every curl twice would cost more than the rest of him. */
+const SHADOWS = new Set(['face', 'hairCap']);
 
 /** His head: expressions, eyes that follow you, and curls with a life of their own. */
 export class Head {
@@ -45,10 +49,11 @@ export class Head {
   private twistSpeed = 0;
   private started = false;
 
-  static async load(): Promise<Head> {
+  /** `light` has simpler curls, for phones. */
+  static async load(light = false): Promise<Head> {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const { scene } = await loader.loadAsync(url);
+    const { scene } = await loader.loadAsync(light ? lightUrl : url);
     return new Head(scene);
   }
 
@@ -58,7 +63,8 @@ export class Head {
       if (/^eye[LR]$/.test(object.name)) this.eyes.push(object);
       if (/^lid[LR]$/.test(object.name)) this.lids.push(object);
       if (!(object instanceof THREE.Mesh)) return;
-      object.castShadow = object.receiveShadow = !(object.material as THREE.Material).transparent;
+      object.receiveShadow = !(object.material as THREE.Material).transparent;
+      object.castShadow = SHADOWS.has(object.name);
       if (object.morphTargetInfluences?.length) this.morphs.push(object);
       if (object.geometry.hasAttribute('uv')) this.loosen(object);
     });

@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
-import { FiArrowRight, FiArrowUpRight, FiDownload, FiMapPin } from 'react-icons/fi';
+import { FiArrowRight, FiArrowUpRight } from 'react-icons/fi';
 import { SiExpo, SiNextdotjs, SiReact, SiRedux, SiTailwindcss, SiTypescript, SiVuedotjs } from 'react-icons/si';
 import { ButtonLink } from '../components/ButtonLink';
+import { HomeHero } from '../components/HomeHero';
 import { ProjectCard } from '../components/ProjectCard';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
@@ -49,56 +50,10 @@ export default function Home() {
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden />
-        <div
-          className="glow pointer-events-none absolute -top-40 left-1/2 h-[600px] w-[900px] -translate-x-1/2"
-          aria-hidden
-        />
-        <div className="container-page relative pt-20 pb-24 sm:pt-28 sm:pb-32">
-          <div className="animate-rise" style={{ animationDelay: '0ms' }}>
-            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 text-xs font-medium text-muted backdrop-blur">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              {currentRole.title} at {currentRole.company}
-            </p>
-          </div>
-          <div className="animate-rise" style={{ animationDelay: '60ms' }}>
-            <h1 className="mt-6 max-w-4xl text-5xl leading-[1.05] font-semibold sm:text-6xl lg:text-7xl">
-              Building mobile &amp; web apps{' '}
-              <span className="bg-gradient-to-r from-accent to-accent-2 bg-clip-text text-transparent">
-                used by 1M+ people.
-              </span>
-            </h1>
-          </div>
-          <div className="animate-rise" style={{ animationDelay: '120ms' }}>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">
-              I’m {site.name}, a {site.title.toLowerCase()} focused on React Native, Expo and
-              TypeScript — shipping payment flows, analytics and secure releases across fintech,
-              dining, logistics and e-learning.
-            </p>
-          </div>
-          <div className="animate-rise" style={{ animationDelay: '180ms' }}>
-            <div className="mt-10 flex flex-wrap items-center gap-3">
-              <ButtonLink to="/work">
-                View my work <FiArrowRight aria-hidden />
-              </ButtonLink>
-              <ButtonLink to={site.resumeUrl} variant="secondary" download>
-                <FiDownload aria-hidden /> Download CV
-              </ButtonLink>
-              <span className="ml-1 inline-flex items-center gap-1.5 text-sm text-muted">
-                <FiMapPin aria-hidden /> {site.location}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HomeHero />
 
       {/* Stats */}
-      <section aria-label="Highlights" className="container-page">
+      <section aria-label="Highlights" className="container-page mt-16">
         <Reveal>
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
             {stats.map((stat) => (

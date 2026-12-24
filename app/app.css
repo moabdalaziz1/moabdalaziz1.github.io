@@ -31,6 +31,38 @@
   color-scheme: dark;
 }
 
+/* His room (Home hero): morning and night. The rest of the site still uses the colors above. */
+.room {
+  --bg: #bfe3e1;
+  --text: #0f2527;
+  --accent: #7a4300;
+}
+
+.dark .room {
+  --bg: #0f2527;
+  --text: #edebe2;
+  --accent: #ffb04a;
+}
+
+/* Still picture of the same scene: shown until he arrives, or instead of him. He stands at the
+   same share of the width as in 3D (ANCHOR in scene/stage.ts), so the switch isn't visible. */
+.room-still {
+  background: url('./assets/still/stacked-morning.webp') 42% 0 / auto 100% no-repeat;
+
+  .dark & {
+    background-image: url('./assets/still/stacked-night.webp');
+  }
+
+  @media (width >= 64rem) {
+    background-image: url('./assets/still/beside-morning.webp');
+    background-position-x: 60%;
+
+    .dark & {
+      background-image: url('./assets/still/beside-night.webp');
+    }
+  }
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

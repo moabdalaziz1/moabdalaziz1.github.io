@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { FiArrowRight, FiDownload } from 'react-icons/fi';
+import type { Drawer } from '../data/drawers';
+import { roles } from '../data/experience';
+import { results, type Line } from '../data/lines';
+import { getProject } from '../data/projects';
+import { site } from '../data/site';
+import type { Stage } from '../scene/stage';
+import { SpeechBubble } from './SpeechBubble';
+
+/** Visitors who save data, or whose browser can't draw 3D, keep the still image. */
+function canDraw() {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (connection?.saveData) return false;
+  const context = document.createElement('canvas').getContext('webgl2');
+  context?.getExtension('WEBGL_lose_context')?.loseContext();
+  return context !== null;
+}
+
+/** Runs once the page itself has loaded and the browser has nothing better to do. */
+function whenIdle(run: () => void) {
+  let idle = 0;
+  const wait = () => {
+    if ('requestIdleCallback' in window) idle = window.requestIdleCallback(run, { timeout: 1500 });
+    else idle = setTimeout(run, 200) as unknown as number;
+  };
+  if (document.readyState === 'complete') wait();
+  else window.addEventListener('load', wait, { once: true });
+  return () => {
+    window.removeEventListener('load', wait);
+    if ('cancelIdleCallback' in window) window.cancelIdleCallback(idle);
+    else clearTimeout(idle);
+  };
+}
+
+const link = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-base sm:px-5 font-semibold transition-colors';
+
+export function HomeHero() {
+  const container = useRef<HTMLDivElement>(null);
+  const bubble = useRef<HTMLDivElement>(null);
+  const label = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage | null>(null);
+  const [ready, setReady] = useState(false);
+  const [line, setLine] = useState<Line | null>(null);
+  const [drawer, setDrawer] = useState<Drawer | null>(null);
+  const [result, setResult] = useState('');
+  const currentRole = roles[0];
+  const project = getProject(drawer?.slug);
+
+  useEffect(() => {
+    let cancelled = false;
+    const leave = () => {
+      stage.current?.dispose();
+      stage.current = null;
+    };
+    const cancel = whenIdle(() => {
+      if (!canDraw()) return;
+      import('../scene/stage')
+        .then(({ Stage }) => {
+          if (cancelled || !container.current || !bubble.current || !label.current) return;
+          stage.current = new Stage({
+            container: container.current,
+            bubble: bubble.current,
+            label: label.current,
+            reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+            onReady: () => setReady(true),
+            onTooSlow: () => {
+              leave();
+              setReady(false);
+              setLine(null);
+              setDrawer(null);
+            },
+            onSay: setLine,
+            onDrawer: setDrawer,
+            onHit: (target) => setResult(results[target]),
+          });
+          if (import.meta.env.DEV) Object.assign(window, { lab: stage.current });
+        })
+        // Without him, the still image stays
+        .catch(leave);
+    });
+    return () => {
+      cancelled = true;
+      cancel();
+      leave();
+    };
+  }, []);
+
+  return (
+    <section className="room relative isolate overflow-hidden bg-bg text-fg lg:h-[calc(100svh-4rem)] lg:max-h-[1000px] lg:min-h-[640px]">
+      <div className="container-page pointer-events-none relative z-10 pt-8 pb-6 sm:pt-12 lg:pt-[7vh]">
+        <div className="pointer-events-auto max-w-xl lg:w-[46%] lg:max-w-[34rem]">
+          <p className="font-display text-xl font-semibold sm:text-2xl">{site.name}</p>
+          <p className="mt-1 text-base">
+            {currentRole.title} at {currentRole.company}, {site.location}
+          </p>
+          <h1 className="mt-5 text-[2.5rem] leading-[1.04] font-semibold sm:text-6xl lg:text-[clamp(2.75rem,4.3vw,4.25rem)]">
+            Building mobile &amp; web apps used by 1M+ people.
+          </h1>
+          <p className="mt-4 max-w-md text-base leading-relaxed sm:text-lg">
+            Payment flows, analytics and secure releases with React Native, Expo and TypeScript.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
+            <Link to="/work" prefetch="intent" className={`${link} bg-accent text-bg hover:bg-fg`}>
+              My work <FiArrowRight aria-hidden />
+            </Link>
+            <a href={site.resumeUrl} download className={`${link} bg-fg text-bg hover:bg-accent`}>
+              <FiDownload aria-hidden /> CV
+            </a>
+            <Link to="/contact" prefetch="intent" className={`${link} bg-bg/80 underline decoration-2 underline-offset-4 hover:text-accent`}>
+              Contact
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative h-[27rem] overflow-hidden sm:h-[32rem] lg:absolute lg:inset-0 lg:h-auto">
+        <div ref={container} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${ready ? '' : 'opacity-0'}`} />
+        <div className="room-still pointer-events-none absolute inset-0 -z-10" aria-hidden />
+        <SpeechBubble ref={bubble} line={line} />
+        <div
+          ref={label}
+          className={`absolute top-0 left-0 w-60 rounded-md bg-[#fffaf0] px-4 py-3 text-[#0f2527] shadow-lg transition-opacity duration-300 motion-reduce:transition-none sm:w-72 ${drawer ? 'opacity-100' : 'invisible opacity-0'}`}
+        >
+          {drawer && project && (
+            <>
+              <h2 className="text-lg font-semibold">{project.title}</h2>
+              <p className="mt-0.5 text-sm leading-snug">{drawer.line}</p>
+              <Link to={`/work/${project.slug}`} prefetch="intent" className="mt-1 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-[#7a4300] underline underline-offset-4">
+                See what I built <FiArrowRight aria-hidden />
+              </Link>
+            </>
+          )}
+        </div>
+        {ready && (
+          <button
+            type="button"
+            onClick={() => stage.current?.throwNext()}
+            className="absolute top-2 left-5 inline-flex min-h-11 items-center rounded-lg bg-[#0f2527] px-5 font-semibold text-[#edebe2] ring-1 ring-[#edebe2]/40 transition-colors hover:bg-[#7a4300] sm:left-8 lg:top-auto lg:bottom-6 lg:left-[max(2rem,calc(50%-568px))]"
+          >
+            Throw him
+          </button>
+        )}
+        <p aria-live="polite" className="sr-only">
+          {result}
+          {project && ` A drawer slid open: ${project.title}. ${drawer?.line}`}
+        </p>
+      </div>
+    </section>
+  );
+}

@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import LabOutfits from '../components/LabOutfits';
-import type { Line } from '../data/lines';
-import type { Target } from '../scene/actor';
+import { SpeechBubble } from '../components/SpeechBubble';
+import { results, type Line } from '../data/lines';
 import type { Stage } from '../scene/stage';
 
 /** Local test page for the character. `routes.ts` leaves it out of production builds. */
 export function meta() {
   return [{ title: 'Lab: throw test' }, { name: 'robots', content: 'noindex' }];
 }
-
-const results: Record<Target, string> = {
-  keyboard: 'He landed on the laptop keyboard. He is live.',
-  cup: 'He is stuck head first in the coffee cup.',
-  chair: 'He is on the medical chair. It is sinking slowly.',
-};
 
 const DEFAULTS = { gravity: 30, power: 1 };
 
@@ -61,15 +55,7 @@ export default function Lab() {
   return (
     <section className="pb-16">
       <div ref={container} className="relative h-[68dvh] min-h-[420px] overflow-hidden select-none">
-        <div
-          ref={bubble}
-          className={`pointer-events-none absolute top-0 left-0 rounded-xl bg-white px-4 py-2 text-center text-[#0f2527] shadow-lg ${line ? '' : 'invisible'}`}
-        >
-          <p lang={line?.translation ? 'ar' : undefined} dir="auto" className="text-lg font-semibold whitespace-nowrap">
-            {line?.text}
-          </p>
-          {line?.translation && <p className="text-xs whitespace-nowrap">“{line.translation}”</p>}
-        </div>
+        <SpeechBubble ref={bubble} line={line} />
         {failed && <p className="p-8">This browser can’t show the 3D test.</p>}
       </div>
 

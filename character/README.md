@@ -6,8 +6,12 @@
 blender --background --python character/head.py -- --render preview.png --glb head.glb
 blender --background --python character/body.py -- --outfit hoodie --render preview.png --glb hoodie.glb
 npx gltfpack -i head.glb -o app/assets/character/head.glb -cc -kn -km -kv -vtf -vpf -vn 8
+blender --background --python character/head.py -- --light --glb head-light.glb
+npx gltfpack -i head-light.glb -o app/assets/character/head-light.glb -cc -kn -km -kv -vtf -vpf -vn 8
 npx gltfpack -i hoodie.glb -o app/assets/character/hoodie.glb -cc -kn -km -kv -vtf -vpf -vn 8
 ```
+
+`head-light.glb` is the same head with simpler curls, for phones.
 
 Keep those gltfpack flags: the site needs the node and bone names (`eyeL`, `upperArmL`, `phone`…), the `smile` and `wow` shapes (in that order), and unscaled positions with float UVs for the curl movement.
 

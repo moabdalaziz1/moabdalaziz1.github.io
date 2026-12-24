@@ -120,7 +120,7 @@ const moves = {
     return f;
   },
 
-  /** Full commitment from the neck down. The face knows nothing about it. */
+  /** Full commitment, and he enjoys every second of it. */
   dance(t) {
     const f = stand();
     const p = t * PI * 2 * 0.95;
@@ -135,6 +135,7 @@ const moves = {
     f.elbowR = [1, -0.7, -0.2];
     f.footL = [-0.15, 0.07 + max(0, s) * 0.09, max(0, s) * 0.05];
     f.footR = [0.15, 0.07 + max(0, -s) * 0.09, max(0, -s) * 0.05];
+    f.face[0] = 1;
     return f;
   },
 

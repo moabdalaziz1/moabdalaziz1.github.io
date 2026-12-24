@@ -381,7 +381,7 @@ def hairline(p):
     return np.interp(around, *HAIRLINE)
 
 
-def build_hair(root):
+def build_hair(root, light=False):
     # A dark cap underneath, so no skin shows between the curls
     def cap(p):
         lumps = 0.018 * np.sin(p[..., 0] * 15) * np.sin(p[..., 1] * 15) * np.sin(p[..., 2] * 15)
@@ -396,7 +396,7 @@ def build_hair(root):
 
     def curl(start, out, length, coil, thick, turns, droop, phase, weight):
         """One ringlet: a coil that leaves the scalp and falls under its own weight."""
-        n = 20
+        n, sides = (12, 4) if light else (20, 6)
         t = np.linspace(0, 1, n)
         spine = start + out * (length * t)[:, None] + np.array([0, 0, -1]) * (droop * t ** 2)[:, None]
         axis = np.gradient(spine, axis=0)
@@ -407,9 +407,9 @@ def build_hair(root):
         angle = phase + turns * 2 * np.pi * t
         width = coil * (0.55 + 0.45 * np.sin(np.pi * np.clip(t * 0.7 + 0.15, 0, 1)))
         path = spine + a * (np.cos(angle) * width)[:, None] + b * (np.sin(angle) * width)[:, None]
-        p, f = tube(path, thick * np.clip(1.15 - t ** 3 * 0.75, 0.2, 1), 6)
+        p, f = tube(path, thick * np.clip(1.15 - t ** 3 * 0.75, 0.2, 1), sides)
         parts.append((p, f))
-        w = np.repeat(t, 6)
+        w = np.repeat(t, sides)
         loose.append(np.stack([np.full(len(p), phase / (2 * np.pi) % 1), np.append(w, [0, 1]) * weight], -1))
 
     count = 300
@@ -481,7 +481,7 @@ def build_glasses(root):
     add("glassesLenses", *merge(lenses), "clear", parent=pivot)
 
 
-def build_head():
+def build_head(light=False):
     root = bpy.data.objects.new("head", None)
     bpy.context.collection.objects.link(root)
     points, faces = mesh_from(skin, (-1.1, -1.25, -1.42), (1.1, 1.1, 1.2), 0.04)
@@ -490,7 +490,7 @@ def build_head():
     build_brows(root)
     build_mouth(root)
     build_beard(root)
-    build_hair(root)
+    build_hair(root, light)
     # Black earbuds, always in
     for side, tag in ((1, "L"), (-1, "R")):
         points, faces = tube([(side * 0.83, -0.13, -0.03), (side * 0.9, -0.17, -0.05), (side * 0.915, -0.19, -0.1), (side * 0.9, -0.2, -0.17)],
@@ -565,12 +565,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--render")
     parser.add_argument("--glb")
+    parser.add_argument("--light", action="store_true", help="simpler curls, for phones")
     parser.add_argument("--views", default="0:0,-35:0,-90:0,0:1", help="turn:smile, separated by commas")
     parser.add_argument("--size", type=int, default=420)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    root = build_head()
+    root = build_head(args.light)
     meshes = [o for o in root.children_recursive if o.type == "MESH"]
     print("TRIANGLES", {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes})
     if args.glb:
