@@ -121,6 +121,14 @@ def smile(p):
     return move
 
 
+def surprise(p):
+    """How far each point of the face moves when he is surprised: the jaw drops."""
+    near = lambda c, r: np.exp(-np.sum(((p - np.array(c)) / r) ** 2, 1))[:, None]
+    move = near((0.0, -0.72, -0.86), (0.42, 0.5, 0.25)) * [0, 0.02, -0.12]
+    # Forehead pulled up by the brows
+    return move + near((0.0, -0.7, 0.36), (0.55, 0.35, 0.16)) * [0, 0, 0.03]
+
+
 # --- Blender helpers ------------------------------------------------------------------------
 
 def plaid_image(size=64):
@@ -158,7 +166,8 @@ def material(name):
     return m
 
 
-def add(name, points, faces, mat, smiling=None, parent=None):
+def add(name, points, faces, mat, smiling=None, parent=None, wow=None):
+    """`smiling` and `wow` are the same points in the two other expressions."""
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([tuple(p) for p in points], [], [tuple(int(i) for i in f) for f in faces])
     mesh.materials.append(material(mat))
@@ -169,6 +178,8 @@ def add(name, points, faces, mat, smiling=None, parent=None):
         obj.shape_key_add(name="Basis")
         key = obj.shape_key_add(name="smile")
         key.data.foreach_set("co", np.asarray(smiling, np.float32).ravel())
+        key = obj.shape_key_add(name="wow")
+        key.data.foreach_set("co", np.asarray(points if wow is None else wow, np.float32).ravel())
     obj.parent = parent
     return obj
 
@@ -276,7 +287,7 @@ def build_brows(root):
         up = gradient(skull, path)
         radius = 0.05 * np.sin(np.pi * np.clip(t * 0.84 + 0.13, 0, 1)) ** 0.7
         points, faces = tube(path, radius, 8, 0.55, up)
-        add(f"brow{tag}", points, faces, "beard", points + [0, 0, 0.035], root)
+        add(f"brow{tag}", points, faces, "beard", points + [0, 0, 0.035], root, points + np.stack([0 * points[:, 0], 0 * points[:, 0], 0.135 - 0.1 * (np.abs(points[:, 0]) - 0.28) ** 2 / 0.05], -1))
 
 
 def lip_line(t, corner_x, corner_z, middle_z, power):
@@ -292,13 +303,15 @@ def build_mouth(root):
         "upperLip": ((0.225, MOUTH_Z - 0.012, MOUTH_Z + 0.03, 2.0), (0.335, MOUTH_Z + 0.1, MOUTH_Z + 0.015, 2.0), 0.029),
         "lowerLip": ((0.215, MOUTH_Z - 0.015, MOUTH_Z - 0.042, 2.0), (0.325, MOUTH_Z + 0.09, MOUTH_Z - 0.185, 2.2), 0.037),
     }
+    # Surprised: small and round
+    amazed = {"upperLip": (0.125, MOUTH_Z - 0.09, MOUTH_Z + 0.045, 2.4), "lowerLip": (0.125, MOUTH_Z - 0.09, MOUTH_Z - 0.225, 2.4)}
     for name, (rest, happy, size) in shapes.items():
         meshes = []
-        for shape, thin in ((rest, 1), (happy, 0.75)):
+        for shape, thin in ((rest, 1), (happy, 0.75), (amazed[name], 0.8)):
             x, z = lip_line(t, *shape)
             path = surface(x, z, 0.012, face)
             meshes.append(tube(path, size * fade * thin, 8, 0.85, gradient(face, path)))
-        add(name, *meshes[0], "lips", meshes[1][0], root)
+        add(name, *meshes[0], "lips", meshes[1][0], root, meshes[2][0])
 
     # Inside of the mouth and teeth: closed at rest, opened by the smile
     def patch(top, bottom, offset, rows=6):
@@ -314,8 +327,9 @@ def build_mouth(root):
     closed = ((0.2, MOUTH_Z - 0.01, MOUTH_Z - 0.004, 2.0), (0.2, MOUTH_Z - 0.012, MOUTH_Z - 0.01, 2.0))
     opened = ((0.32, MOUTH_Z + 0.095, MOUTH_Z + 0.01, 2.0), (0.31, MOUTH_Z + 0.085, MOUTH_Z - 0.175, 2.2))
     teeth = ((0.3, MOUTH_Z + 0.09, MOUTH_Z + 0.01, 2.0), (0.27, MOUTH_Z + 0.055, MOUTH_Z - 0.09, 2.2))
-    add("mouth", patch(*closed, 0.004), faces, "mouth", patch(*opened, 0.006), root)
-    add("teeth", patch(*closed, 0.002), faces, "teeth", patch(*teeth, 0.016), root)
+    round_mouth = ((0.118, MOUTH_Z - 0.09, MOUTH_Z + 0.04, 2.4), (0.118, MOUTH_Z - 0.09, MOUTH_Z - 0.22, 2.4))
+    add("mouth", patch(*closed, 0.004), faces, "mouth", patch(*opened, 0.006), root, patch(*round_mouth, 0.006))
+    add("teeth", patch(*closed, 0.002), faces, "teeth", patch(*teeth, 0.016), root, patch(*round_mouth, -0.03))
 
 
 def build_beard(root):
@@ -334,7 +348,7 @@ def build_beard(root):
         path = surface(side * x, z, 0.012, face)
         happy.append(tube(path, radius * 0.95, 8, 0.6, gradient(face, path))[0])
     points, faces = merge(parts)
-    add("moustache", points, faces, "beard", np.concatenate(happy), root)
+    add("moustache", points, faces, "beard", np.concatenate(happy), root, points + [0, 0, 0.03])
 
     # Goatee: a raised layer over the chin, up towards the corners of the mouth
     def goatee(p):
@@ -346,7 +360,7 @@ def build_beard(root):
         return np.maximum(raised, zone - 0.03)
 
     points, faces = mesh_from(goatee, (-0.5, -1.1, -1.25), (0.5, -0.2, -0.45), 0.034)
-    add("goatee", points, faces, "beard", points + smile(points), root)
+    add("goatee", points, faces, "beard", points + smile(points), root, points + surprise(points))
 
     # Soul patch
     z = np.linspace(MOUTH_Z - 0.105, MOUTH_Z - 0.185, 7)
@@ -354,7 +368,8 @@ def build_beard(root):
     path = surface(np.zeros(7), z, 0.004, face)
     points, faces = tube(path, radius, 8, 0.45, gradient(face, path))
     low = surface(np.zeros(7), z - 0.13, 0.004, face)
-    add("soulPatch", points, faces, "beard", tube(low, radius * 0.85, 8, 0.45, gradient(face, low))[0], root)
+    add("soulPatch", points, faces, "beard", tube(low, radius * 0.85, 8, 0.45, gradient(face, low))[0], root,
+        tube(surface(np.zeros(7), z - 0.15, 0.004, face), radius * 0.7, 8, 0.45, gradient(face, low))[0])
 
 
 HAIRLINE = (np.radians([0, 28, 48, 62, 78, 96, 112, 135, 180]), [0.74, 0.72, 0.56, 0.22, 0.26, 0.3, -0.04, -0.48, -0.6])
@@ -470,7 +485,7 @@ def build_head():
     root = bpy.data.objects.new("head", None)
     bpy.context.collection.objects.link(root)
     points, faces = mesh_from(skin, (-1.1, -1.25, -1.42), (1.1, 1.1, 1.2), 0.04)
-    add("face", points, faces, "skin", points + smile(points), root)
+    add("face", points, faces, "skin", points + smile(points), root, points + surprise(points))
     build_eyes(root)
     build_brows(root)
     build_mouth(root)

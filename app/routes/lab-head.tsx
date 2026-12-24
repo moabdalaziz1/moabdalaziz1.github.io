@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import LabOutfits from '../components/LabOutfits';
 import type { HeadViewer } from '../scene/head-viewer';
+import type { Move } from '../scene/moves';
 
 /** Local test page for the character. `routes.ts` leaves it out of production builds. */
 export function meta() {
@@ -15,12 +16,14 @@ const views = [
   { label: 'Back', yaw: Math.PI },
 ];
 
+const moves: Move[] = ['idle', 'wave', 'laugh', 'think', 'dance', 'sleep', 'surprised'];
+
 export default function LabHead() {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<HeadViewer | null>(null);
   const [status, setStatus] = useState('Loading him…');
   const [smiling, setSmiling] = useState(false);
-  const [asleep, setAsleep] = useState(false);
+  const [move, setMove] = useState<Move>('idle');
   const [closeUp, setCloseUp] = useState(false);
   const [phone, setPhone] = useState(false);
 
@@ -51,6 +54,22 @@ export default function LabHead() {
         <p className="mt-1 text-sm text-muted" aria-live="polite">
           {status || 'Drag to spin him. Move the pointer and he watches it.'}
         </p>
+        <div role="group" aria-label="Movement" className="mt-4 flex flex-wrap gap-2">
+          {moves.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className={`${button} capitalize`}
+              aria-pressed={move === name}
+              onClick={() => {
+                viewer.current?.play(name);
+                setMove(name);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
         <LabOutfits onDress={(outfit) => void viewer.current?.dress(outfit)} />
         <div className="mt-2 flex flex-wrap gap-2">
           {views.map(({ label, yaw }) => (
@@ -78,6 +97,7 @@ export default function LabHead() {
             onClick={() => {
               viewer.current?.carry(!phone);
               setPhone(!phone);
+              setMove('idle');
             }}
           >
             Carry the phone
@@ -87,22 +107,11 @@ export default function LabHead() {
             className={button}
             aria-pressed={smiling}
             onClick={() => {
-              if (viewer.current?.head) viewer.current.head.smile = smiling ? 0 : 1;
+              if (viewer.current) viewer.current.smile = !smiling;
               setSmiling(!smiling);
             }}
           >
             Smile
-          </button>
-          <button
-            type="button"
-            className={button}
-            aria-pressed={asleep}
-            onClick={() => {
-              if (viewer.current) viewer.current.asleep = !asleep;
-              setAsleep(!asleep);
-            }}
-          >
-            Sleep
           </button>
           <button type="button" className={button} onClick={() => viewer.current?.bounce()}>
             Bounce the curls

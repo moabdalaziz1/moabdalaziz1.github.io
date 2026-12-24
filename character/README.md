@@ -9,6 +9,6 @@ npx gltfpack -i head.glb -o app/assets/character/head.glb -cc -kn -km -kv -vtf -
 npx gltfpack -i hoodie.glb -o app/assets/character/hoodie.glb -cc -kn -km -kv -vtf -vpf -vn 8
 ```
 
-Keep those gltfpack flags: the site needs the node and bone names (`eyeL`, `upperArmL`, `phone`…), the `smile` shape, and unscaled positions with float UVs for the curl movement.
+Keep those gltfpack flags: the site needs the node and bone names (`eyeL`, `upperArmL`, `phone`…), the `smile` and `wow` shapes (in that order), and unscaled positions with float UVs for the curl movement.
 
 The bones match the joints in `app/scene/ragdoll.ts`, and `app/scene/body.ts` moves them.

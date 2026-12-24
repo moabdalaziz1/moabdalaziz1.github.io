@@ -21,6 +21,8 @@ export type Joint = (typeof JOINTS)[number];
 export interface Point {
   x: number;
   y: number;
+  /** Towards the camera. The physics ignores it; only his own movements use it. */
+  z?: number;
 }
 export type Pose = Record<Joint, Point>;
 

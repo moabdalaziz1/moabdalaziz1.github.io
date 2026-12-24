@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Body } from './body';
 import type { Head } from './head';
+import type { Frame } from './moves';
 import { STANDING, type Joint, type Point, type Pose } from './ragdoll';
 
 /** The same numbers as in character/body.py. */
@@ -17,6 +18,7 @@ export class Doll {
   private readonly torso: THREE.Mesh;
   private readonly lock: THREE.Mesh;
   private body: Body | null = null;
+  private face: Head | null = null;
   private readonly direction = new THREE.Vector3();
 
   constructor() {
@@ -94,11 +96,15 @@ export class Doll {
     this.torso.removeFromParent();
     this.body?.dispose();
     this.body = body;
+    this.face = head;
     this.group.add(body.group);
+    if (body.hoodUp) head.group.add(body.hoodUp);
   }
 
-  update(pose: Pose, grip: Point | null, look: { yaw: number; pitch: number }) {
-    this.body?.update(pose);
+  /** `frame` is the movement he is playing, if he is playing one. */
+  update(pose: Pose, grip: Point | null, look: { yaw: number; pitch: number }, frame?: Frame) {
+    this.body?.update(pose, Boolean(frame));
+    this.raiseHood(Boolean(frame && frame.face[3] > 0.5));
     for (const { mesh, a, b, z, length } of this.limbs) this.stretch(mesh, pose[a], pose[b], z, length);
 
     const chest = { x: (pose.shoulderL.x + pose.shoulderR.x) / 2, y: (pose.shoulderL.y + pose.shoulderR.y) / 2 };
@@ -106,12 +112,24 @@ export class Doll {
     this.torso.position.set((chest.x + hips.x) / 2, (chest.y + hips.y) / 2, 0);
     this.torso.rotation.z = Math.atan2(hips.x - chest.x, chest.y - hips.y);
 
-    this.head.position.set(pose.head.x, pose.head.y, 0);
+    this.head.position.set(pose.head.x, pose.head.y, pose.head.z ?? 0);
     const roll = Math.atan2(chest.x - pose.head.x, pose.head.y - chest.y);
-    this.head.rotation.set(look.pitch, look.yaw, roll, 'ZYX');
+    const nod = frame ? frame.torso[1] + frame.head[1] : 0;
+    const turn = frame ? frame.torso[2] + frame.head[2] : 0;
+    this.head.rotation.set(look.pitch + nod, look.yaw + turn, roll, 'ZYX');
 
     this.lock.visible = grip !== null;
     if (grip) this.stretch(this.lock, { x: pose.head.x, y: pose.head.y + 0.25 }, grip, 0, 1);
+  }
+
+  private raiseHood(up: boolean) {
+    const { body, face } = this;
+    if (!body?.hoodUp || !body.hoodDown || !face) {
+      if (face) face.hooded = false;
+      return;
+    }
+    body.hoodUp.visible = face.hooded = up;
+    body.hoodDown.visible = !up;
   }
 
   /** Lays a mesh of the given length between two points. */

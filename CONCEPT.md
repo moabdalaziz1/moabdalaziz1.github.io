@@ -80,7 +80,7 @@ The grid, glow, indigo-to-cyan gradient, pill buttons, identical cards and scrol
 | Oversized plaid shirt, open over a white tee, clear glasses | Work and case studies |
 | Blazer and open white shirt, still with the baggy jeans and sneakers: dressed for the camera only | Contact |
 
-**Animations**
+**Animations** (played by code in `app/scene/moves.ts`, not stored in the `.glb`, so every outfit shares them and any of them can turn into a throw)
 - *Core:* idle, wave, laugh, think, dance, sleep, surprised
 - *For the concept:* hang, fly, land, get up, search, sip coffee, zombie shuffle, sit on a drawer, squeeze through a door, put on sunglasses
 

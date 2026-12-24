@@ -1,3 +1,4 @@
+import { Performer } from './moves';
 import { JOINTS, Ragdoll, STANDING, STEP, type Point, type Pose } from './ragdoll';
 import { CHAIR_SINK, CHAIR_TOP, HOME_X, createWorld, surfaceAt } from './world';
 
@@ -20,7 +21,7 @@ const KEYBOARD_BOUNCE = 0.78;
 const GET_UP_TIME = 0.75;
 
 const copyPose = (pose: Pose): Pose =>
-  Object.fromEntries(JOINTS.map((j) => [j, { x: pose[j].x, y: pose[j].y }])) as Pose;
+  Object.fromEntries(JOINTS.map((j) => [j, { x: pose[j].x, y: pose[j].y, z: pose[j].z ?? 0 }])) as Pose;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -29,6 +30,8 @@ export class Actor {
   readonly world = createWorld();
   readonly ragdoll = new Ragdoll();
   readonly pose: Pose = copyPose(STANDING);
+  /** Plays his movements while he stands. */
+  performer = new Performer();
   state: ActorState = 'standing';
   live = false;
   gravity = 30;
@@ -39,7 +42,6 @@ export class Actor {
 
   private readonly events: ActorEvents;
   private root: Point = { x: HOME_X, y: 0 };
-  private time = 0;
   private stateTime = 0;
   private restTime = 0;
   private hitStop = 0;
@@ -52,7 +54,7 @@ export class Actor {
   private onChair = false;
   private offChairTime = 1;
   /** Reduced motion: he changes place with a cut and holds still. */
-  private still = false;
+  still = false;
 
   constructor(events: ActorEvents = {}) {
     this.events = events;
@@ -60,6 +62,7 @@ export class Actor {
   }
 
   private enter(state: ActorState) {
+    if (state === 'standing') this.performer = new Performer();
     this.state = state;
     this.stateTime = 0;
     this.restTime = 0;
@@ -70,10 +73,11 @@ export class Actor {
     this.placeStanding();
   }
 
-  private placeStanding(lift = 0) {
+  private placeStanding() {
     for (const j of JOINTS) {
       this.pose[j].x = STANDING[j].x + this.root.x;
-      this.pose[j].y = STANDING[j].y + this.root.y + lift;
+      this.pose[j].y = STANDING[j].y + this.root.y;
+      this.pose[j].z = 0;
     }
   }
 
@@ -209,15 +213,16 @@ export class Actor {
 
   update(seconds: number) {
     const dt = Math.min(seconds, 0.05);
-    this.time += dt;
     this.stateTime += dt;
     this.updateChair(dt);
+    // Whatever happens to him, he comes back to the plane of the desk
+    if (this.state !== 'standing') for (const j of JOINTS) this.pose[j].z = (this.pose[j].z ?? 0) * Math.exp(-dt * 12);
 
     if (this.state === 'held' || this.state === 'flying') this.simulate(dt);
     else if (this.state === 'cupped') this.updateCupped();
     else if (this.state === 'gettingUp') this.updateGettingUp();
     else if (this.state === 'hopping') this.updateHopping();
-    else this.updateStanding();
+    else this.updateStanding(dt);
   }
 
   private simulate(dt: number) {
@@ -342,16 +347,19 @@ export class Actor {
     }
   }
 
-  private updateStanding() {
+  private updateStanding(dt: number) {
     this.root.y = surfaceAt(this.world, this.root.x).top;
-    this.placeStanding();
-    if (this.still) return;
-
-    const breath = Math.sin(this.time * 2.2) * 0.012;
-    for (const j of ['head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR'] as const) {
-      this.pose[j].y += breath;
+    if (this.still) {
+      this.placeStanding();
+      return;
     }
-    this.pose.head.x += Math.sin(this.time * 0.9) * 0.015;
+
+    const move = this.performer.update(dt);
+    for (const j of JOINTS) {
+      this.pose[j].x = move[j].x + this.root.x;
+      this.pose[j].y = move[j].y + this.root.y;
+      this.pose[j].z = move[j].z;
+    }
 
     // The chair joke needs time: he sinks all the way before leaving
     const wait = this.onChair ? 4.2 : 2.6;
@@ -411,6 +419,11 @@ export class Actor {
     const speed = this.onChair ? 0.32 : 1.6;
     seat.top += clamp(goal - seat.top, -speed * dt, speed * dt);
     seat.bottom = seat.top - 0.5;
+  }
+
+  /** The movement he is playing, or nothing while he is thrown, stuck or holding still. */
+  get frame() {
+    return this.state === 'standing' && !this.still ? this.performer.frame : undefined;
   }
 
   get isOnChair() {

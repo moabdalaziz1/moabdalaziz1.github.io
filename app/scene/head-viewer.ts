@@ -1,22 +1,26 @@
 import * as THREE from 'three';
 import { Body, type Outfit } from './body';
-import { HEAD_HEIGHT, HEAD_SCALE } from './doll';
+import { Doll, HEAD_HEIGHT, HEAD_SCALE } from './doll';
 import { Head } from './head';
-import { STANDING, type Pose } from './ragdoll';
+import { Performer, type Move } from './moves';
 
 /** The phone under his arm like a surfboard: the arm goes over it. */
-const CARRYING: Pose = { ...STANDING, elbowL: { x: -0.385, y: 0.66 }, handL: { x: -0.4, y: 0.44 } };
+const CARRYING = { elbowL: { x: -0.385, y: 0.66 }, handL: { x: -0.4, y: 0.44 } };
 
 /** Local tool: him alone, to spin and judge the likeness. Not part of the site. */
 export class HeadViewer {
   head: Head | null = null;
   /** Follow the pointer with his eyes and head. */
   follow = true;
-  asleep = false;
+  smile = false;
+  readonly performer = new Performer();
   /** Show the whole body, or only the face. */
   full = true;
   private body: Body | null = null;
-  private readonly pose: Pose = structuredClone(STANDING);
+  private readonly doll = new Doll();
+  private readonly look = { yaw: 0, pitch: 0 };
+  private phone = false;
+  private carrying = 0;
   private zoom = 1;
   private outfit: Outfit = 'hoodie';
   private readonly renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -56,8 +60,8 @@ export class HeadViewer {
     Promise.all([Head.load(), Body.load(this.outfit)]).then(([head, body]) => {
       if (this.abort.signal.aborted) return;
       this.head = head;
-      pivot.add(head.group);
       this.wear(body);
+      pivot.add(this.doll.group);
       onReady();
     }, onError);
 
@@ -106,19 +110,8 @@ export class HeadViewer {
       turn.pitch += (turn.toPitch - turn.pitch) * blend;
       this.hop = Math.max(0, this.hop - dt * 1.9);
       pivot.position.y = Math.abs(Math.sin(this.hop * Math.PI * 2)) * 0.3 * this.hop;
-      const { head } = this;
-      if (head) {
-        const watching = this.follow && !dragging && !this.asleep && Math.abs(Math.sin(turn.yaw / 2)) < 0.4;
-        const yaw = watching ? this.pointer.x : 0;
-        const pitch = watching ? this.pointer.y : 0;
-        head.gaze.yaw += (yaw * 0.8 - head.gaze.yaw) * blend;
-        head.gaze.pitch += (pitch * 0.5 - head.gaze.pitch) * blend;
-        const slow = 1 - Math.exp(-dt * 5);
-        head.group.rotation.y += (yaw * 0.7 - head.group.rotation.y) * slow;
-        head.group.rotation.x += ((this.asleep ? 0.3 : pitch * 0.35) - head.group.rotation.x) * slow;
-        head.update(dt, this.asleep ? 1 : 0);
-      }
-      if (this.body) this.move(this.body, dt);
+      const facing = Math.abs(Math.sin(turn.yaw / 2)) < 0.4;
+      this.perform(dt, this.follow && !dragging && facing);
       this.zoom += (Number(this.full) - this.zoom) * (1 - Math.exp(-dt * 6));
       camera.position.y = THREE.MathUtils.lerp(0.1, -1.05, this.zoom);
       camera.position.z = THREE.MathUtils.lerp(7.6, 14.5, this.zoom) * Math.max(1, 0.8 / camera.aspect);
@@ -129,28 +122,43 @@ export class HeadViewer {
     this.frame = requestAnimationFrame(tick);
   }
 
-  private move(body: Body, dt: number) {
-    const target = body.phone.visible ? CARRYING : STANDING;
-    const blend = 1 - Math.exp(-dt * 9);
+  private perform(dt: number, watching: boolean) {
+    const { head, body, look, performer } = this;
+    if (!head || !body) return;
+    const pose = performer.update(dt);
+    const { face, gaze } = performer.frame;
+
+    body.phone.visible = this.phone && performer.move === 'idle';
+    this.carrying += (Number(body.phone.visible) - this.carrying) * (1 - Math.exp(-dt * 9));
     for (const joint of ['elbowL', 'handL'] as const) {
-      this.pose[joint].x += (target[joint].x - this.pose[joint].x) * blend;
-      this.pose[joint].y += (target[joint].y - this.pose[joint].y) * blend;
+      const at = pose[joint];
+      at.x += (CARRYING[joint].x - at.x) * this.carrying;
+      at.y += (CARRYING[joint].y - at.y) * this.carrying;
+      at.z = (at.z ?? 0) * (1 - this.carrying);
     }
-    body.update(this.pose);
+
+    // He only follows the pointer when he has nothing better to do
+    const attention = watching && performer.move === 'idle' ? 1 : 0;
+    const blend = 1 - Math.exp(-dt * 5);
+    look.yaw += (this.pointer.x * 0.7 * attention - look.yaw) * blend;
+    look.pitch += (this.pointer.y * 0.35 * attention - look.pitch) * blend;
+    this.doll.update(pose, null, look, performer.frame);
+
+    head.smile = Math.max(face[0], Number(this.smile));
+    head.wow = face[1];
+    head.gaze.yaw = look.yaw * 1.1 + gaze[0];
+    head.gaze.pitch = look.pitch * 1.4 + gaze[1];
+    head.update(dt, face[2]);
   }
 
   private wear(body: Body) {
-    const phone = this.body?.phone.visible ?? false;
-    this.body?.dispose();
     this.body = body;
-    // The head sits at the center, at its own size
-    body.group.scale.setScalar(1 / HEAD_SCALE);
-    body.group.position.y = -HEAD_HEIGHT / HEAD_SCALE;
+    // The face stays at the center of the picture, at its own size
+    this.doll.group.scale.setScalar(1 / HEAD_SCALE);
+    this.doll.group.position.y = -HEAD_HEIGHT / HEAD_SCALE;
     body.phone.position.set(-0.27, 0.36, 0.02);
     body.phone.rotation.set(0, -Math.PI / 2, Math.PI / 2, 'YXZ');
-    body.phone.visible = phone;
-    if (this.head?.glasses) this.head.glasses.visible = body.outfit === 'plaid';
-    this.pivot.add(body.group);
+    if (this.head) this.doll.wear(this.head, body);
   }
 
   async dress(outfit: Outfit) {
@@ -162,7 +170,12 @@ export class HeadViewer {
   }
 
   carry(phone: boolean) {
-    if (this.body) this.body.phone.visible = phone;
+    this.phone = phone;
+    if (phone) this.play('idle');
+  }
+
+  play(move: Move) {
+    this.performer.play(move);
   }
 
   face(yaw: number) {

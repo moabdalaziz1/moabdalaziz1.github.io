@@ -4,20 +4,21 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import blazer from '../assets/character/blazer.glb?url';
 import hoodie from '../assets/character/hoodie.glb?url';
 import plaid from '../assets/character/plaid.glb?url';
-import type { Joint, Pose } from './ragdoll';
+import { STANDING, type Joint, type Point, type Pose } from './ragdoll';
 
 const FILES = { hoodie, plaid, blazer };
 export type Outfit = keyof typeof FILES;
 
+const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 
 /** The bones and the ragdoll joints they run between. Names match character/body.py. */
-const LIMBS: [bone: string, from: Joint, to: Joint, z: number][] = (['L', 'R'] as const).flatMap(
-  (side): [string, Joint, Joint, number][] => [
-    [`upperArm${side}`, `shoulder${side}`, `elbow${side}`, 0],
-    [`foreArm${side}`, `elbow${side}`, `hand${side}`, 0],
-    [`thigh${side}`, `hip${side}`, `knee${side}`, 0],
-    [`shin${side}`, `knee${side}`, `foot${side}`, 0],
+const LIMBS: [bone: string, from: Joint, to: Joint][] = (['L', 'R'] as const).flatMap(
+  (side): [string, Joint, Joint][] => [
+    [`upperArm${side}`, `shoulder${side}`, `elbow${side}`],
+    [`foreArm${side}`, `elbow${side}`, `hand${side}`],
+    [`thigh${side}`, `hip${side}`, `knee${side}`],
+    [`shin${side}`, `knee${side}`, `foot${side}`],
   ],
 );
 
@@ -31,8 +32,14 @@ export class Body {
   readonly group = new THREE.Group();
   /** The iPhone, as tall as he is. Hidden until he finds it. */
   readonly phone: THREE.Object3D;
+  /** The hoodie's hood, resting on his back or over the curls. */
+  readonly hoodDown: THREE.Object3D | undefined;
+  readonly hoodUp: THREE.Object3D | undefined;
   private readonly bones = new Map<string, Bone & { angle: number }>();
   private readonly turn = new THREE.Quaternion();
+  private readonly tilt = new THREE.Quaternion();
+  private readonly to = new THREE.Vector3();
+  private readonly flat = new THREE.Vector3();
 
   static async load(outfit: Outfit): Promise<Body> {
     const loader = new GLTFLoader();
@@ -72,25 +79,36 @@ export class Body {
     add('footR', 0);
     this.phone = find('phone');
     this.phone.visible = false;
+    this.hoodDown = scene.getObjectByName('hood');
+    this.hoodUp = scene.getObjectByName('hoodUp');
+    if (this.hoodUp) this.hoodUp.visible = false;
   }
 
-  update(pose: Pose) {
-    for (const [name, from, to, z] of LIMBS) {
+  /** `planted` keeps his feet flat. Without it they follow the shins, as when he flies. */
+  update(pose: Pose, planted = false) {
+    for (const [name, from, to] of LIMBS) {
       const a = pose[from];
       const b = pose[to];
-      const angle = this.place(name, a.x, a.y, Math.atan2(b.y - a.y, b.x - a.x), z);
-      // The foot keeps its angle to the shin
-      if (name.startsWith('shin')) this.place(name.replace('shin', 'foot'), b.x, b.y, angle, z);
+      this.to.set(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0));
+      this.place(name, a);
+      if (!name.startsWith('shin')) continue;
+      const foot = this.bones.get(name.replace('shin', 'foot'))!;
+      foot.node.position.set(b.x, b.y, b.z ?? 0);
+      foot.node.quaternion.copy(foot.rest);
+      if (!planted) foot.node.quaternion.premultiply(this.turn);
     }
-    const chestX = (pose.shoulderL.x + pose.shoulderR.x) / 2;
-    const chestY = (pose.shoulderL.y + pose.shoulderR.y) / 2;
-    const hipsX = (pose.hipL.x + pose.hipR.x) / 2;
-    const hipsY = (pose.hipL.y + pose.hipR.y) / 2;
-    this.place('torso', hipsX, hipsY, Math.atan2(chestY - hipsY, chestX - hipsX));
+
+    const { shoulderL: left, shoulderR: right, hipL, hipR } = pose;
+    const hips = { x: (hipL.x + hipR.x) / 2, y: (hipL.y + hipR.y) / 2, z: ((hipL.z ?? 0) + (hipR.z ?? 0)) / 2 };
+    this.to.set((left.x + right.x) / 2 - hips.x, (left.y + right.y) / 2 - hips.y, ((left.z ?? 0) + (right.z ?? 0)) / 2 - hips.z);
+    const across = ((left.z ?? 0) - (right.z ?? 0)) / (STANDING.shoulderR.x - STANDING.shoulderL.x);
+    this.place('torso', hips, Math.asin(THREE.MathUtils.clamp(across, -1, 1)));
   }
 
   dispose() {
     this.group.removeFromParent();
+    // The raised hood sits on the head, so bring it back first
+    if (this.hoodUp) this.group.add(this.hoodUp);
     this.group.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
       if (object instanceof THREE.SkinnedMesh) object.skeleton.dispose();
@@ -101,12 +119,16 @@ export class Body {
     });
   }
 
-  /** Moves a bone, and returns how far it turned from rest. */
-  private place(name: string, x: number, y: number, angle: number, z = 0) {
+  /** Moves a bone and points it along `to`. Leaves the turn from rest in `turn`. */
+  private place(name: string, at: Point, twist = 0) {
     const bone = this.bones.get(name)!;
-    const turned = angle - bone.angle;
-    bone.node.position.set(x, y, z);
-    bone.node.quaternion.copy(this.turn.setFromAxisAngle(Z, turned)).multiply(bone.rest);
-    return turned;
+    const { flat, to, turn } = this;
+    // First in the plane of the picture, then out of it, so the clothes never spin around a limb
+    flat.set(to.x, to.y, 0);
+    turn.setFromAxisAngle(Z, Math.atan2(to.y, to.x) - bone.angle);
+    if (to.z && flat.lengthSq() > 1e-8) turn.premultiply(this.tilt.setFromUnitVectors(flat.normalize(), to.normalize()));
+    if (twist) turn.multiply(this.tilt.setFromAxisAngle(Y, twist));
+    bone.node.position.set(at.x, at.y, at.z ?? 0);
+    bone.node.quaternion.copy(turn).multiply(bone.rest);
   }
 }

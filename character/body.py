@@ -93,13 +93,25 @@ def arm_weights(points):
 
 def leg_weights(points):
     result, rest = {}, np.ones(len(points))
+    # The seat stays with the hips, so he can sit on it. In front the cloth follows the thighs
+    lower = 0.14 * smooth(-0.03, 0.08, points[:, 1])
     for tag, side in (("L", -1), ("R", 1)):
-        leg = smooth(0.55, 0.43, points[:, 2]) * smooth(-0.02, 0.02, points[:, 0] * side)
+        leg = smooth(0.55, 0.43, points[:, 2] + lower) * smooth(-0.02, 0.02, points[:, 0] * side)
         shin = smooth(0.36, 0.24, points[:, 2])
         result[f"thigh{tag}"] = leg * (1 - shin)
         result[f"shin{tag}"] = leg * shin
         rest = rest - leg
     return {"torso": np.maximum(rest, 0), **result}
+
+
+def top_weights(points):
+    """Arms, and a hem that lies over the thighs when he bends his knees or sits."""
+    result = arm_weights(points)
+    for tag, side in (("L", -1), ("R", 1)):
+        share = smooth(0.55, 0.43, points[:, 2]) * smooth(-0.09, 0.09, points[:, 0] * side) * smooth(0.08, -0.04, points[:, 1])
+        result[f"thigh{tag}"] = share * result["torso"]
+    result["torso"] = result["torso"] - result["thighL"] - result["thighR"]
+    return result
 
 
 # --- Clothes ----------------------------------------------------------------------------------
@@ -145,6 +157,17 @@ def hood(p):
     return cut(d, ellipsoid(p, (0, 0.07, 0.925), (0.098, 0.088, 0.085)), 0.015)
 
 
+def raised_hood(p):
+    """Pulled up over all of that hair. In the head's units, because it moves with the head."""
+    d = ellipsoid(p, (0, 0.16, 0.24), (1.31, 1.27, 1.32))
+    d = join(d, ellipsoid(p, (0, 0.98, 0.72), (0.42, 0.42, 0.42)), 0.35)
+    d = join(d, ellipsoid(p, (0, 0.12, -0.82), (0.66, 0.6, 0.42)), 0.25)
+    d = d + 0.02 * np.sin(p[..., 1] * 7 + p[..., 2] * 9) * smooth(0, 0.6, p[..., 1])
+    # Open at the front, with a rolled edge
+    face = join(ellipsoid(p, (0, -0.95, 0.12), (0.84, 1.12, 0.96)), ellipsoid(p, (0, -0.95, -0.7), (0.5, 0.95, 0.6)), 0.2)
+    return cut(d, face, 0.09)
+
+
 def jeans(p):
     """Baggy and straight, stacking on the shoes."""
     m = mirrored(p)
@@ -188,14 +211,18 @@ def around_arm(points, distance):
 
 def build_hoodie(armature):
     points, faces = mesh_from(sweater, (-0.75, -0.3, 0.38), (0.75, 0.3, 0.95), 0.017)
-    bind(add("sweater", points, faces, "sweater"), armature, arm_weights(points))
+    bind(add("sweater", points, faces, "sweater"), armature, top_weights(points))
 
     parts = [ring((0, 0, 0.452), 0.182, 0.118, 0.021, 0.034)]
     points, faces = merge(parts)
-    bind(add("rib", points, faces, "rib"), armature, {"torso": 1})
+    bind(add("rib", points, faces, "rib"), armature, top_weights(points))
 
     points, faces = mesh_from(hood, (-0.27, -0.24, 0.58), (0.27, 0.3, 1.0), 0.0145)
     bind(add("hood", points, faces, "sweater"), armature, {"torso": 1})
+
+    # The raised hood, hidden until he sleeps. It isn't on the skeleton: the site puts it on the head
+    points, faces = mesh_from(raised_hood, (-1.5, -1.4, -1.5), (1.5, 1.8, 1.8), 0.062)
+    add("hoodUp", points, faces, "sweater")
 
     # Drawstrings, with metal tips
     cords, tips = [], []
@@ -347,7 +374,8 @@ def cuffs(armature, radius, thick, height, distance, mat):
 
 def buttons(armature, sdf, places, radius, mat):
     parts = [ball(front(sdf, x, z, 0.003), (radius, radius * 0.45, radius), 5, 12) for x, z in places]
-    bind(add("buttons", *merge(parts), mat), armature, {"torso": 1})
+    points, faces = merge(parts)
+    bind(add("buttons", points, faces, mat), armature, top_weights(points))
 
 
 def build_chest(armature):
@@ -361,19 +389,19 @@ def build_plaid(armature):
     build_chest(armature)
     points, faces = mesh_from(opened(overshirt, shirt_gap), (-0.75, -0.3, 0.33), (0.75, 0.3, 0.95), 0.0165)
     points, faces = cut_seams(points, faces)
-    add_plaid_uv(bind(add("overshirt", points, faces, "plaid"), armature, arm_weights(points)), points, faces)
+    add_plaid_uv(bind(add("overshirt", points, faces, "plaid"), armature, top_weights(points)), points, faces)
     points, faces = collar()
     add_plaid_uv(bind(add("collar", points, faces, "plaid"), armature, {"torso": 1}), points, faces)
     cuffs(armature, 0.058, 0.016, 0.034, 0.395, "plaid")
     points, faces = mesh_from(under, (-0.25, -0.25, 0.4), (0.25, 0.25, 0.95), 0.017)
-    bind(add("tee", points, faces, "tee"), armature, {"torso": 1})
+    bind(add("tee", points, faces, "tee"), armature, top_weights(points))
     z = np.array([0.74, 0.65, 0.56, 0.47])
     buttons(armature, overshirt, list(zip(shirt_gap(z) + 0.02, z)), 0.0105, "black")
 
 
 def build_blazer(armature):
     points, faces = mesh_from(opened(blazer, blazer_gap), (-0.75, -0.3, 0.33), (0.75, 0.3, 0.95), 0.0165)
-    bind(add("blazer", points, faces, "navy"), armature, arm_weights(points))
+    bind(add("blazer", points, faces, "navy"), armature, top_weights(points))
 
     # Collar and lapels, with the notch between them
     parts = [ring((0, 0.004, 0.884), 0.142, 0.126, 0.02, 0.044, 0.0, (-0.75, np.pi + 0.75))]
@@ -386,7 +414,7 @@ def build_blazer(armature):
     bind(add("lapels", *merge(parts), "lapel"), armature, {"torso": 1})
 
     points, faces = mesh_from(open_collar, (-0.25, -0.25, 0.4), (0.25, 0.25, 0.95), 0.015)
-    bind(add("shirt", points, faces, "shirt"), armature, {"torso": 1})
+    bind(add("shirt", points, faces, "shirt"), armature, top_weights(points))
     points, faces = collar(0.02, ((0.07, -0.095, 0.9), (0.078, -0.13, 0.878), (0.07, -0.152, 0.846), (0.056, -0.158, 0.812)), 0.66)
     bind(add("shirtCollar", points, faces, "shirt"), armature, {"torso": 1})
     build_chest(armature)
@@ -537,7 +565,9 @@ def main():
         root = bpy.data.objects.new("preview", None)
         bpy.context.collection.objects.link(root)
         for o in meshes:
-            if o.parent == armature:
+            if o.name == "hoodUp":
+                bpy.data.objects.remove(o)
+            elif o.parent == armature:
                 o.modifiers.clear()
                 o.parent = root
         phone.parent = root

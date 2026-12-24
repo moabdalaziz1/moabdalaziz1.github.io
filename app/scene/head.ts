@@ -6,23 +6,30 @@ import url from '../assets/character/head.glb?url';
 const BLINK_ANGLE = 0.78;
 /** The smile lifts his heavy lids, so he looks happy and not sleepy. */
 const SMILE_LID = 0.24;
+const WOW_LID = 0.5;
 
 /** His head: expressions, eyes that follow you, and curls with a life of their own. */
 export class Head {
   readonly group = new THREE.Group();
   /** 0 = deadpan, 1 = the big smile. */
   smile = 0;
+  /** 1 = surprised: brows up, round mouth. */
+  wow = 0;
+  /** With the hood up, the curls are pressed flat and have no room to swing. */
+  hooded = false;
   /** Clear glasses, worn with the plaid shirt. */
   readonly glasses: THREE.Object3D | undefined;
   /** Where he looks, in radians. */
   readonly gaze = { yaw: 0, pitch: 0 };
 
+  private curls: THREE.Mesh | undefined;
   private readonly morphs: THREE.Mesh[] = [];
   private readonly eyes: THREE.Object3D[] = [];
   private readonly lids: THREE.Object3D[] = [];
   private readonly uniforms = { swing: { value: new THREE.Vector3() }, twist: { value: 0 } };
 
   private currentSmile = 0;
+  private currentWow = 0;
   private blinkIn = 2;
   private blinking = 0;
   private time = 0;
@@ -78,6 +85,7 @@ export class Head {
       }
     };
     curls.material = material;
+    this.curls = curls;
   }
 
   /** `closed` keeps the eyes shut, for sleeping or hitting something hard. */
@@ -85,7 +93,11 @@ export class Head {
     this.time += dt;
     const blend = 1 - Math.exp(-dt * 11);
     this.currentSmile += (this.smile - this.currentSmile) * blend;
-    for (const mesh of this.morphs) mesh.morphTargetInfluences![0] = this.currentSmile;
+    this.currentWow += (this.wow - this.currentWow) * (1 - Math.exp(-dt * 24));
+    for (const { morphTargetInfluences } of this.morphs) {
+      morphTargetInfluences![0] = this.currentSmile * (1 - this.currentWow);
+      morphTargetInfluences![1] = this.currentWow;
+    }
 
     this.blinkIn -= dt;
     if (this.blinkIn < 0) {
@@ -95,10 +107,11 @@ export class Head {
     this.blinking = Math.max(0, this.blinking - dt * 6);
     const lid = Math.max(closed, Math.sin(this.blinking * Math.PI));
     for (const pivot of this.lids) {
-      pivot.rotation.x = lid * BLINK_ANGLE - (1 - lid) * this.currentSmile * SMILE_LID;
+      pivot.rotation.x = lid * BLINK_ANGLE - (1 - lid) * (this.currentSmile * SMILE_LID * (1 - this.currentWow) + this.currentWow * WOW_LID);
     }
     for (const eye of this.eyes) eye.rotation.set(this.gaze.pitch, this.gaze.yaw, 0);
 
+    this.curls?.scale.setScalar(this.hooded ? 0.93 : 1);
     this.swingCurls(dt);
   }
 
@@ -130,7 +143,7 @@ export class Head {
       // Never let the spring fall far behind on a fast throw
       this.trail.copy(this.offset).multiplyScalar(this.scale.x).add(this.anchor);
     }
-    this.uniforms.swing.value.copy(this.offset.applyQuaternion(this.rotation.invert()));
+    this.uniforms.swing.value.copy(this.offset.applyQuaternion(this.rotation.invert())).multiplyScalar(this.hooded ? 0.15 : 1);
 
     let turn = yaw - this.lastYaw;
     if (turn > Math.PI) turn -= 2 * Math.PI;

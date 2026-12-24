@@ -180,6 +180,7 @@ export class Stage {
     const isOnHim = (point: { x: number; y: number }, reach: number) =>
       Object.values(this.actor.pose).some((p) => Math.hypot(p.x - point.x, p.y - point.y) < reach);
 
+    this.actor.still = reducedMotion;
     if (!reducedMotion) {
       // Only a touch that starts on him is ours. Everywhere else the page scrolls.
       canvas.addEventListener(
@@ -284,7 +285,7 @@ export class Stage {
     this.actor.update(dt);
     this.room.update(dt);
     this.updateLook(dt);
-    this.doll.update(this.actor.pose, this.actor.grip, this.look);
+    this.doll.update(this.actor.pose, this.actor.grip, this.look, this.actor.frame);
     this.updateFace(dt);
     this.updateCamera(dt);
     this.updateFeed();
@@ -310,8 +311,9 @@ export class Stage {
     this.wince -= dt;
     // The smile is rare: only while pretending that nothing happened
     this.head.smile = this.sayTimer > 0 && state === 'standing' ? 1 : 0;
-    this.head.gaze.yaw = this.look.yaw * 0.45;
-    this.head.gaze.pitch = this.look.pitch * 0.4;
+    const [glance, dip] = this.actor.frame?.gaze ?? [0, 0];
+    this.head.gaze.yaw = this.look.yaw * 0.45 + glance;
+    this.head.gaze.pitch = this.look.pitch * 0.4 + dip;
     this.head.update(this.options.reducedMotion ? 0 : dt, this.wince > 0 ? 1 : 0);
   }
 
