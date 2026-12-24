@@ -1,5 +1,6 @@
 import { FiArrowLeft } from 'react-icons/fi';
 import { ButtonLink } from './ButtonLink';
+import { Corner } from './Corner';
 import { PageHeading } from './PageHeading';
 
 export function NotFoundContent() {
@@ -16,6 +17,7 @@ export function NotFoundContent() {
           See my work
         </ButtonLink>
       </div>
+      <Corner page="lost" className="mt-44 border-b border-line sm:mt-52 lg:mt-24" />
     </section>
   );
 }

@@ -3,11 +3,13 @@ import { drawers, pulls, type Drawer } from '../data/drawers';
 import { huntLines } from '../data/hunt';
 import { lines, type Line } from '../data/lines';
 import { torch } from '../lib/hunt';
+import type { Moment } from '../lib/moments';
 import { Actor, type Target } from './actor';
 import { Body, type Outfit } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
-import { CHAIR_LIFT, DRAWER_X, Room } from './room';
+import { CHAIR_LIFT, bottleCap, coffee, eraser, paperSheet } from './props';
+import { DRAWER_X, Room } from './room';
 import { HOME_X } from './world';
 
 export interface StageOptions {
@@ -17,6 +19,8 @@ export interface StageOptions {
   /** The label on the open drawer. The stage only moves it, like the bubble. */
   label?: HTMLElement;
   reducedMotion: boolean;
+  /** He comes from another page, so he climbs out of the coffee cup. */
+  fromCup?: boolean;
   /** He has arrived and the first picture is drawn. */
   onReady?: () => void;
   /** This device can't draw him fast enough, even at the lowest quality. */
@@ -39,6 +43,12 @@ const DRAWER_DELAY = 1.1;
 const BUTTON = { right: 144, bottom: 60 };
 /** A frame slower than this (in seconds) makes the picture simpler. */
 const SLOW = 1 / 32;
+/** Seconds without a visitor doing anything before he needs coffee. */
+const COFFEE_AFTER = 25;
+const CUPS = 4;
+const SHEET_TIME = 5;
+/** He learns. After this many throws he wears a helmet, brings a pillow, and doesn't wait for you anymore. */
+const PREPARED = { helmet: 2, pillow: 4, jump: 7 };
 
 /** Draws the room, listens to the pointer and runs only while it is visible. */
 export class Stage {
@@ -78,6 +88,15 @@ export class Stage {
   private drawerIn = 0;
   private helloFor = 0;
   private hunting = false;
+  private quiet = 0;
+  private cups = 0;
+  /** After dark with sunglasses on, the next cup he meets is one he walks into. */
+  private blind = false;
+  private sheetFor = 0;
+  private readonly sheet = paperSheet();
+  private readonly mug = coffee();
+  private readonly helmet = bottleCap();
+  private readonly pillow = eraser();
   private quality = 2;
   private frames = 0;
   private frameTime = 0;
@@ -109,9 +128,16 @@ export class Stage {
         if (!options.reducedMotion) this.shake = Math.min(0.16, this.shake + speed * 0.005);
       },
       onSeated: () => this.onSeated(),
+      onSip: () => {
+        this.cups = this.room.stackCup();
+        if (this.cups === CUPS) this.say(lines.coffee, 5);
+      },
       onRecovered: (where) => {
         if (where === 'chair') this.say(null);
         else this.say(lines.recovered, 2.4);
+        this.doll.wearSunglasses(false);
+        this.helmet.visible = this.actor.throws >= PREPARED.helmet;
+        this.pillow.visible = this.actor.throws >= PREPARED.pillow;
       },
     });
     this.room = new Room(this.actor.world);
@@ -125,7 +151,11 @@ export class Stage {
     this.sun.target.position.set(2, 0, 0);
     this.lamp.position.set(-2.3, 3.3, 2.6);
     this.moon.position.set(6, 2.6, 4);
-    this.scene.add(this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
+    this.mug.scale.setScalar(0.6);
+    this.mug.visible = this.sheet.visible = this.helmet.visible = this.pillow.visible = false;
+    this.helmet.rotation.set(-0.12, 0, 0.14);
+    this.pillow.position.set(-2.42, 0, 0.95);
+    this.scene.add(this.pillow, this.mug, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
 
     this.feeds = [0, 1].map(() => {
       const feed = new THREE.WebGLRenderTarget(512, 330, { samples: 2 });
@@ -139,6 +169,8 @@ export class Stage {
         if (this.disposed) return;
         this.head = head;
         this.doll.wear(head, body);
+        this.helmet.position.set(-0.04, 0.47, -0.02);
+        this.doll.head.add(this.helmet);
         this.arrive();
       },
       () => !this.disposed && this.arrive(),
@@ -198,6 +230,29 @@ export class Stage {
     else if (this.head) this.say({ text: huntLines.start }, 5);
   }
 
+  /** The visitor did something he has an opinion about. */
+  react(moment: Moment) {
+    if (!this.head) return;
+    const { actor } = this;
+    const free = actor.state === 'standing' && !this.drawer && !this.options.reducedMotion;
+    this.quiet = 0;
+    if (moment === 'morning') this.doll.wearSunglasses(true);
+    if (moment === 'night' && free) {
+      // The line comes from inside the cup
+      this.blind = true;
+      actor.throwAt('cup');
+      actor.throws--;
+      return;
+    }
+    if (moment === 'night') this.doll.wearSunglasses(false);
+    if (moment === 'cv') this.sheetFor = SHEET_TIME;
+    if (free) {
+      actor.performer.play(moment === 'morning' ? 'squint' : moment === 'cv' ? 'show' : 'think');
+      this.helloFor = moment === 'cv' ? SHEET_TIME : 2.4;
+    }
+    this.say(lines[moment], 5);
+  }
+
   /** He looks under the laptop, as gently as he does everything. */
   checkLaptop(line: string) {
     if (!this.options.reducedMotion) {
@@ -210,6 +265,11 @@ export class Stage {
   // --- Reactions -----------------------------------------------------------
 
   private onHit(target: Target) {
+    if (target === 'cup' && this.blind) {
+      this.blind = false;
+      this.say(lines.night, 4);
+      return;
+    }
     if (target === 'keyboard') {
       if (!this.options.reducedMotion) this.room.popKeys(this.actor.pose.head.x, 9);
       this.say(lines.onAir, 4);
@@ -224,6 +284,7 @@ export class Stage {
   private arrive() {
     this.options.onReady?.();
     if (this.actor.throws || this.actor.state !== 'standing') return;
+    if (this.options.fromCup && !this.options.reducedMotion) return this.actor.startInCup();
     this.say(this.hunting ? { text: huntLines.start } : lines.hello, 6);
     if (this.options.reducedMotion || this.hunting) return;
     this.helloFor = 3.2;
@@ -233,6 +294,9 @@ export class Stage {
   /** A new throw begins: whatever the last one left behind goes away. */
   private leave() {
     this.say(null);
+    this.blind = false;
+    this.sheetFor = 0;
+    this.sheet.visible = false;
     this.helloFor = 0;
     this.drawerIn = 0;
     if (!this.drawer) return;
@@ -342,6 +406,7 @@ export class Stage {
           if (event.button !== 0) return;
           const point = toWorld(event.clientX, event.clientY);
           if (!point || !isOnHim(point, event.pointerType === 'touch' ? 0.6 : 0.4)) return;
+          if (this.actor.throws === PREPARED.jump && this.actor.state === 'standing') return this.throwNext();
           canvas.setPointerCapture(event.pointerId);
           canvas.style.cursor = 'grabbing';
           this.leave();
@@ -357,9 +422,11 @@ export class Stage {
       canvas.addEventListener('pointercancel', drop, { signal });
     }
 
+    for (const type of ['scroll', 'keydown', 'pointerdown']) window.addEventListener(type, () => (this.quiet = 0), { signal, passive: true });
     window.addEventListener(
       'pointermove',
       (event) => {
+        this.quiet = 0;
         const point = toWorld(event.clientX, event.clientY);
         if (!point) return;
         this.pointer.x = point.x;
@@ -434,7 +501,8 @@ export class Stage {
     this.actor.update(dt);
     this.room.update(dt);
     if (this.drawerIn > 0 && (this.drawerIn -= dt) <= 0) this.showDrawer();
-    if (this.helloFor > 0 && (this.helloFor -= dt) <= 0) this.actor.performer.play('idle');
+    if (this.helloFor > 0 && (this.helloFor -= dt) <= 0) this.actor.rest(this.hunting ? 'search' : 'idle');
+    this.updateProps(dt);
     this.updateLook(dt);
     this.doll.update(this.actor.pose, this.actor.grip, this.look, this.actor.frame);
     this.updateFace(dt);
@@ -445,6 +513,26 @@ export class Stage {
     this.updateLabel();
     if (this.hunting) this.updateTorch();
   };
+
+  /** Coffee when nobody needs him, and the sheet of paper that is him, but flat. */
+  private updateProps(dt: number) {
+    const { actor, mug, sheet } = this;
+    this.quiet += dt;
+    if (this.quiet > COFFEE_AFTER && this.cups < CUPS && !this.hunting && !this.drawer) {
+      this.quiet = 0;
+      actor.fetchCoffee();
+    }
+    mug.visible = actor.isSipping;
+    const { handL } = actor.pose;
+    mug.position.set(handL.x, handL.y - 0.08, (handL.z ?? 0) + 0.1);
+
+    if (this.sheetFor <= 0) return;
+    this.sheetFor -= dt;
+    const up = this.options.reducedMotion ? 1 : Math.min((SHEET_TIME - this.sheetFor) / 0.5, this.sheetFor / 0.3, 1);
+    sheet.visible = this.sheetFor > 0;
+    sheet.scale.y = Math.max(up, 0.001);
+    sheet.position.set(actor.pose.head.x - 0.6, 0, -0.45);
+  }
 
   private updateTorch() {
     if (!this.doll.flash(this.vector)) return;
@@ -492,11 +580,12 @@ export class Stage {
     const { state } = this.actor;
     this.wince -= dt;
     // The smile is rare: only while pretending that nothing happened
-    this.head.smile = this.sayTimer > 0 && state === 'standing' ? 1 : 0;
+    const { face = [0, 0, 0, 0] } = this.actor.frame ?? {};
+    this.head.smile = this.sayTimer > 0 && state === 'standing' && !face[2] ? 1 : face[0];
     const [glance, dip] = this.actor.frame?.gaze ?? [0, 0];
     this.head.gaze.yaw = this.look.yaw * 0.45 + glance;
     this.head.gaze.pitch = this.look.pitch * 0.4 + dip;
-    this.head.update(this.options.reducedMotion ? 0 : dt, this.wince > 0 ? 1 : 0);
+    this.head.update(this.options.reducedMotion ? 0 : dt, this.wince > 0 ? 1 : face[2]);
   }
 
   private updateCamera(dt: number) {
@@ -519,7 +608,7 @@ export class Stage {
       zoom = Math.max(1, needed / (1 - anchor));
     }
     const halfHeight = base * zoom;
-    if (beside || (!actor.live && Math.abs(head.x - HOME_X) < 0.6)) x = HOME_X + halfHeight * aspect * (1 - 2 * anchor);
+    if (beside || (!actor.live && Math.abs(head.x - HOME_X) < 0.95)) x = HOME_X + halfHeight * aspect * (1 - 2 * anchor);
     else if (actor.live) x = Math.max(this.drawer?.side === 'right' ? 1.3 : 0.7, head.x + 0.8 - halfHeight * aspect);
     else x = THREE.MathUtils.clamp(head.x + 0.4, -2.4, 6.6);
     const rest = (beside ? 1.55 : 1) * zoom - (open ? (beside ? 0.6 : 2) : 0);

@@ -4,6 +4,8 @@ import { places, type PlaceId } from '../data/hunt';
 export interface Hunt {
   state: 'off' | 'on' | 'done';
   found: PlaceId[];
+  /** The ending is playing. Not remembered. */
+  ending?: boolean;
 }
 
 const KEY = 'hunt';
@@ -46,7 +48,8 @@ export const useHunt = () => useSyncExternalStore(subscribe, get, () => OFF);
 
 export const startHunt = () => set({ state: 'on', found: [] });
 export const stopHunt = () => set(OFF);
-export const finishHunt = () => set({ ...get(), state: 'done' });
+export const finishHunt = () => set({ ...get(), state: 'done', ending: true });
+export const closeEnding = () => set({ ...get(), ending: false });
 export function checkPlace(id: PlaceId) {
   const { state, found } = get();
   if (state === 'on' && !found.includes(id)) set({ state, found: [...found, id] });

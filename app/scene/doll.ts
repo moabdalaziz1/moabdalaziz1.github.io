@@ -22,6 +22,7 @@ export class Doll {
   /** He never lets go of it, not even in mid-air. That's the clue to the whole hunt. */
   phone: THREE.Object3D | null = null;
   private flashlight: THREE.Mesh | null = null;
+  private shaded = false;
   private readonly direction = new THREE.Vector3();
 
   constructor() {
@@ -93,7 +94,6 @@ export class Doll {
     head.group.scale.setScalar(HEAD_SCALE);
     head.group.position.y = HEAD_HEIGHT - STANDING.head.y;
     this.head.add(head.group);
-    if (head.glasses) head.glasses.visible = body.outfit === 'plaid';
 
     for (const { mesh } of this.limbs) mesh.removeFromParent();
     this.torso.removeFromParent();
@@ -106,6 +106,7 @@ export class Doll {
     this.flashlight = (this.phone.getObjectByName('phoneFlash') as THREE.Mesh | undefined) ?? null;
     this.flashlight?.geometry.computeBoundingSphere();
     if (body.hoodUp) head.group.add(body.hoodUp);
+    this.wearSunglasses(this.shaded);
   }
 
   /** `frame` is the movement he is playing, if he is playing one. */
@@ -129,6 +130,16 @@ export class Doll {
 
     this.lock.visible = grip !== null;
     if (grip) this.stretch(this.lock, { x: pose.head.x, y: pose.head.y + 0.25 }, grip, 0, 1);
+  }
+
+  /** Sunglasses: from his collar to his nose, or back. */
+  wearSunglasses(on: boolean) {
+    this.shaded = on;
+    this.face?.shade(on, this.body?.outfit === 'plaid');
+    for (const name of ['sunglassesFrame', 'sunglassesLens']) {
+      const part = this.body?.group.getObjectByName(name);
+      if (part) part.visible = !on;
+    }
   }
 
   /** Where the phone's flashlight is. False while he has no phone yet. */

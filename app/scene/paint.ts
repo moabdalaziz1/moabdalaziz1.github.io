@@ -144,3 +144,19 @@ export function callScreen() {
     }
   });
 }
+
+/** The CV from far away: a name and a lot of lines. */
+export function cvSheet() {
+  return painted(290, 410, (c, random) => {
+    c.fillStyle = '#fffaf0';
+    c.fillRect(0, 0, 290, 410);
+    c.fillStyle = '#0f2527';
+    c.font = '30px Lalezar, sans-serif';
+    c.fillText('Mohamed Abdulaziz', 24, 50);
+    c.fillStyle = '#9aa8a6';
+    for (let y = 76; y < 380; y += 14) {
+      if (y % 84 < 14) continue;
+      c.fillRect(24, y, 120 + random() * 120, 5);
+    }
+  });
+}

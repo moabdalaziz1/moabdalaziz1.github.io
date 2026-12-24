@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FiGithub } from 'react-icons/fi';
+import { Corner } from '../components/Corner';
 import { Drawers } from '../components/Drawers';
 import { HidingPlace } from '../components/HidingPlace';
 import { PageHeading } from '../components/PageHeading';
@@ -52,7 +53,8 @@ export default function Work() {
         ))}
       </div>
 
-      <div className="mt-4">
+      <Corner page="work" className="mt-32 sm:mt-24 lg:mt-4" />
+      <div>
         <Drawers projects={visible} />
       </div>
       <HidingPlace id="work" className="mt-10" />

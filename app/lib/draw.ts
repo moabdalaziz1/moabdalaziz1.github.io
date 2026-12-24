@@ -1,3 +1,19 @@
+/** Runs once the page itself has loaded and the browser has nothing better to do. */
+export function whenIdle(run: () => void) {
+  let idle = 0;
+  const wait = () => {
+    if ('requestIdleCallback' in window) idle = window.requestIdleCallback(run, { timeout: 1500 });
+    else idle = setTimeout(run, 200) as unknown as number;
+  };
+  if (document.readyState === 'complete') wait();
+  else window.addEventListener('load', wait, { once: true });
+  return () => {
+    window.removeEventListener('load', wait);
+    if ('cancelIdleCallback' in window) window.cancelIdleCallback(idle);
+    else clearTimeout(idle);
+  };
+}
+
 let possible: boolean | undefined;
 
 function check() {

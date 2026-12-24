@@ -146,9 +146,9 @@ Every page is another corner of the same room, and he never arrives the normal w
 | Page | Corner | How he arrives | The content |
 | --- | --- | --- | --- |
 | **Home** | On the desk | Climbs out of a coffee cup | Name, role, headline, Work, CV and Contact first; then selected work, current role, tools |
-| **Work** | The desk drawers | Opens the wardrobe, falls out of a drawer | All five projects, with the same filters |
+| **Work** | The desk drawers | Falls out of a drawer | All five projects, with the same filters |
 | **Case study** | Inside one drawer | Slides in through the keyhole | The full existing case study, same text and structure |
-| **Experience** | The medical chair | Drops from the ceiling onto the seat, which sinks | Both roles and education. He climbs the chair one level per role |
+| **Experience** | The medical chair | Drops from the ceiling onto the seat, which sinks | Both roles and education |
 | **About** | The windowsill, with coffee | Comes out from behind the curtain | Bio, portrait, skills, certificates, languages |
 | **Contact** | Inside the laptop screen | Walks into the biscuit tin, comes out on screen in a blazer | Email, links and the same form |
 | **404** | Behind the desk, in the cables | Comes out of a wall socket, holding a plug | "No signal. I may have unplugged something." Links to Home and Work |
@@ -157,13 +157,13 @@ Every page is another corner of the same room, and he never arrives the normal w
 
 | When | What happens |
 | --- | --- |
-| Switching to light | The curtains open. He squints, then puts the sunglasses on. "It's morning. Who did this?" |
+| Switching to light | He puts the sunglasses on and squints. "It's morning. Who did this?" |
 | Switching to dark | Sunglasses still on. He walks into a coffee cup. **"يا نهار أبيض!"** ("Oh, white day!") |
-| Visitor goes idle | He shuffles like a zombie towards the coffee. One sip and he's human |
+| Visitor goes idle on Home | He shuffles like a zombie towards the coffee. One sip and he's human |
 | Coffee | Four cups at most, and the empty ones stay on the desk. "Four is the limit. I set it. I regret it." |
 | Leaving the tab | The tab title becomes "خمس دقايق…" and is restored on return |
 | Coming back | "That was not five minutes." |
-| Hovering "خمس دقايق" | "Five minutes. (Not a unit of time.)" |
+| Reading for a while on another page | He naps with the hood up. "خمس دقايق." ("Five minutes. (Not a unit of time.)") |
 | Downloading the CV | He drags out a sheet of paper bigger than he is. "That's me, but flat." |
 | Contact form sent | "Breaking news: someone wrote to me." |
 | Contact form failed | "Technical difficulties." The email address is shown right there |

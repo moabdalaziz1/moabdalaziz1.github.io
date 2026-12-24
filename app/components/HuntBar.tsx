@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { FiX } from 'react-icons/fi';
 import { huntLines, placeAt, places } from '../data/hunt';
 import { canDraw, prefersStill } from '../lib/draw';
-import { finishHunt, stopHunt, useHunt } from '../lib/hunt';
+import { closeEnding, finishHunt, stopHunt, useHunt } from '../lib/hunt';
 import type { Outfit } from '../scene/body';
 import type { Guide } from '../scene/guide';
 import { Flashlight } from './Flashlight';
@@ -24,7 +24,7 @@ function goThere() {
 }
 
 /** How far the hunt is, where to go next, and a small version of him standing on top. */
-export default function HuntBar({ onClose }: { onClose: () => void }) {
+export default function HuntBar() {
   const { pathname } = useLocation();
   const { found } = useHunt();
   const [ending, setEnding] = useState<Ending | null>(null);
@@ -148,10 +148,7 @@ export default function HuntBar({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           aria-label={ending ? 'Close' : 'Stop the phone hunt'}
-          onClick={() => {
-            if (!ending) stopHunt();
-            onClose();
-          }}
+          onClick={ending ? closeEnding : stopHunt}
           className="-mr-1 inline-flex h-10 w-8 shrink-0 items-center justify-center text-lg hover:text-[#7a4300]"
         >
           <FiX aria-hidden />

@@ -203,6 +203,82 @@ const moves = {
     return f;
   },
 
+  /** Before coffee. One arm out, the other one keeps the phone. */
+  zombie(t) {
+    const f = stand();
+    const step = sin(t * 5);
+    f.hips = [step * 0.05, -0.05 - abs(step) * 0.02, 0];
+    f.torso = [step * 0.1, 0.22, step * 0.12];
+    f.head = [-0.28 + step * 0.06, 0.05, 0];
+    f.handL = [-0.2, 0.02 + step * 0.03, 0.42];
+    f.elbowL = [-1, -0.3, 0];
+    f.handR = [0.37, -0.4, 0.1];
+    f.elbowR = [1, 0, 0.1];
+    f.footL = [-0.12, 0.07 + max(0, step) * 0.07, step * 0.1];
+    f.footR = [0.12, 0.07 + max(0, -step) * 0.02, -step * 0.1];
+    f.face[2] = 0.55;
+    return f;
+  },
+
+  /** One sip, and he's a person again. */
+  sip(t) {
+    const f = stand();
+    const up = hold(t, 0.1, 0.6, 1.5, 2);
+    f.torso = [0, -0.08 * up, 0];
+    f.head = [0, -0.22 * up, 0];
+    f.handL = [-0.24 + 0.2 * up, -0.2 + 0.25 * up, 0.24 + 0.11 * up];
+    f.elbowL = [-1, -0.5, 0];
+    f.face = [ramp(t, 1.7, 2), 0, up * 0.8, 0];
+    return f;
+  },
+
+  /** Short proud steps. */
+  walk(t) {
+    const f = stand();
+    const step = sin(t * 11);
+    f.hips = [0, -0.01 - abs(step) * 0.02, 0];
+    f.torso = [step * 0.04, 0.03, 0];
+    f.handL = [-0.33, -0.42, step * 0.14];
+    f.footL = [-0.12, 0.07 + max(0, step) * 0.08, step * 0.1];
+    f.footR = [0.12, 0.07 + max(0, -step) * 0.08, -step * 0.1];
+    return f;
+  },
+
+  /** One earbud out, to check if somebody said something. Nobody did. */
+  listen(t) {
+    const f = stand();
+    const up = hold(t, 0, 0.35, 2.9, 3.3);
+    const away = hold(t, 0.5, 0.9, 2.2, 2.7);
+    f.torso = [-0.05 * away, 0, 0];
+    f.head = [-0.16 * away, 0, 0.1 * away];
+    f.handL = [-0.335 - (0.03 + 0.14 * away) * up, -0.43 + (0.76 - 0.12 * away) * up, 0.02 + 0.1 * up];
+    f.elbowL = [-1, -0.4, 0];
+    f.gaze = [-0.35 * away, 0];
+    return f;
+  },
+
+  /** Hand over his eyes: somebody opened the curtains. */
+  squint(t) {
+    const f = stand();
+    const up = hold(t, 0, 0.25, 1.5, 2);
+    f.torso = [0, -0.12 * up, 0];
+    f.head = [0.12 * up, 0.08 * up, 0];
+    f.handL = [-0.335 + 0.26 * up, -0.43 + 0.76 * up, 0.02 + 0.3 * up];
+    f.elbowL = [-1, -0.2, 0.1];
+    f.face[2] = up * 0.75;
+    return f;
+  },
+
+  /** Holds something up for you to see. */
+  show(t) {
+    const f = stand();
+    const up = ramp(t, 0, 0.35);
+    f.torso = [0.04 * up, 0, 0];
+    f.handL = [-0.335 - 0.11 * up, -0.43 + 0.45 * up, 0.02 + 0.12 * up];
+    f.elbowL = [-1, -0.6, 0];
+    return f;
+  },
+
   /** Jumps, then checks that his hair is still there. */
   surprised(t) {
     const f = stand();

@@ -4,6 +4,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import emailjs from "@emailjs/browser";
 import { FiAlertCircle, FiCheckCircle, FiSend } from "react-icons/fi";
+import { formLines } from "../data/lines";
 import { site } from "../data/site";
 
 // EmailJS IDs are public by design (they're sent from the browser anyway).
@@ -139,13 +140,17 @@ export function ContactForm() {
         {status === "sent" && (
           <p className="flex items-start gap-3 rounded-md border-2 border-line bg-bg px-4 py-3 text-sm font-medium text-fg">
             <FiCheckCircle className="mt-0.5 shrink-0 text-lg text-accent" aria-hidden />
-            <span>Thanks, your message was sent. I’ll get back to you soon.</span>
+            <span>
+              <strong className="block font-display text-xl font-normal">{formLines.sent}</strong>
+              Thanks, your message was sent. I’ll get back to you soon.
+            </span>
           </p>
         )}
         {status === "failed" && (
           <p className="flex items-start gap-3 rounded-md border-2 border-error bg-bg px-4 py-3 text-sm font-medium text-fg">
             <FiAlertCircle className="mt-0.5 shrink-0 text-lg text-error" aria-hidden />
             <span>
+              <strong className="block font-display text-xl font-normal">{formLines.failed}</strong>
               Your message couldn’t be sent. Please try again, or email me at{" "}
               <a href={`mailto:${site.email}`} className="break-all text-accent underline">
                 {site.email}

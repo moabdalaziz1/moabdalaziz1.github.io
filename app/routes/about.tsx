@@ -1,11 +1,13 @@
 import { FiArrowUpRight, FiDownload } from 'react-icons/fi';
 import profile from '../assets/images/profile.jpg';
 import { ButtonLink } from '../components/ButtonLink';
+import { Corner } from '../components/Corner';
 import { HidingPlace } from '../components/HidingPlace';
 import { PageHeading } from '../components/PageHeading';
 import { Row } from '../components/Row';
 import { certificates } from '../data/certificates';
 import { education, languages } from '../data/experience';
+import { underPressure } from '../data/lines';
 import { skillGroups } from '../data/skills';
 import { site, yearsOfExperience } from '../data/site';
 import { pageMeta } from '../lib/meta';
@@ -51,13 +53,16 @@ export default function About() {
           </div>
         </div>
         {/* A printed photo: white border, slightly crooked. */}
-        <img
-          src={profile}
-          alt={`Portrait of ${site.name}`}
-          width={1200}
-          height={1600}
-          className="mx-auto aspect-[4/5] w-full max-w-xs rotate-2 self-start rounded-sm border-[12px] border-b-[3rem] border-paper object-cover object-top shadow-lg lg:mt-24 lg:max-w-none"
-        />
+        <div className="mx-auto mt-24 w-full max-w-xs self-start sm:mt-40 lg:mt-52 lg:max-w-none">
+          <Corner page="about" />
+          <img
+            src={profile}
+            alt={`Portrait of ${site.name}`}
+            width={1200}
+            height={1600}
+            className="aspect-[4/5] w-full rotate-2 rounded-sm border-[12px] border-b-[3rem] border-paper object-cover object-top shadow-lg"
+          />
+        </div>
       </section>
 
       <section className="mt-24">
@@ -111,6 +116,7 @@ export default function About() {
             </Row>
           ))}
         </ul>
+        <p className="mt-5 text-lg text-muted">{underPressure}</p>
       </section>
       <HidingPlace id="about" className="mt-12" />
     </div>

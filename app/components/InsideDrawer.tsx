@@ -1,5 +1,6 @@
 import type { Drawer } from '../data/drawers';
 import { useHunt } from '../lib/hunt';
+import { Corner } from './Corner';
 import { LookButton } from './HidingPlace';
 
 // Pictures of the 3D drawers on Home, taken from the real scene (see character/README.md)
@@ -20,6 +21,7 @@ export function InsideDrawer({ drawer, className = '' }: { drawer: Drawer; class
   );
   return (
     <figure className={className}>
+      <Corner key={drawer.slug} page="case" />
       {state === 'on' ? (
         <LookButton id="case" label="Look inside this drawer" className="block w-full">
           {picture}

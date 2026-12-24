@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { FiArrowRight, FiDownload } from 'react-icons/fi';
 import { pulls, type Drawer } from '../data/drawers';
 import { roles } from '../data/experience';
@@ -7,28 +7,13 @@ import { huntLines, places } from '../data/hunt';
 import { results, type Line } from '../data/lines';
 import { getProject } from '../data/projects';
 import { site } from '../data/site';
-import { canDraw, stopDrawing } from '../lib/draw';
+import { canDraw, stopDrawing, whenIdle } from '../lib/draw';
 import { startHunt, useHunt } from '../lib/hunt';
+import { onMoment } from '../lib/moments';
 import type { Stage } from '../scene/stage';
 import { ButtonLink } from './ButtonLink';
 import { LookButton } from './HidingPlace';
 import { SpeechBubble } from './SpeechBubble';
-
-/** Runs once the page itself has loaded and the browser has nothing better to do. */
-function whenIdle(run: () => void) {
-  let idle = 0;
-  const wait = () => {
-    if ('requestIdleCallback' in window) idle = window.requestIdleCallback(run, { timeout: 1500 });
-    else idle = setTimeout(run, 200) as unknown as number;
-  };
-  if (document.readyState === 'complete') wait();
-  else window.addEventListener('load', wait, { once: true });
-  return () => {
-    window.removeEventListener('load', wait);
-    if ('cancelIdleCallback' in window) window.cancelIdleCallback(idle);
-    else clearTimeout(idle);
-  };
-}
 
 export function HomeHero() {
   const container = useRef<HTMLDivElement>(null);
@@ -42,6 +27,8 @@ export function HomeHero() {
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const [pulled, setPulled] = useState(0);
   const [result, setResult] = useState('');
+  // The first page of a visit has the key "default"
+  const fromCup = useRef(useLocation().key !== 'default');
   const hunt = useHunt();
   const hunting = hunt.state === 'on';
   const underLaptop = hunting && hunt.found.includes('home');
@@ -51,7 +38,9 @@ export function HomeHero() {
 
   useEffect(() => {
     let cancelled = false;
+    let stopAnswering = () => {};
     const leave = () => {
+      stopAnswering();
       stage.current?.dispose();
       stage.current = null;
     };
@@ -74,6 +63,7 @@ export function HomeHero() {
             bubble: bubble.current,
             label: label.current,
             reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+            fromCup: fromCup.current,
             onReady: () => setReady(true),
             onTooSlow: giveUp,
             onSay: setLine,
@@ -84,6 +74,7 @@ export function HomeHero() {
             onPull: setPulled,
             onHit: (target) => setResult(results[target]),
           });
+          stopAnswering = onMoment((moment) => stage.current?.react(moment));
           if (import.meta.env.DEV) Object.assign(window, { lab: stage.current });
         })
         // Without him, the still image stays

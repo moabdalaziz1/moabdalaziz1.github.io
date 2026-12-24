@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { drawers, type Drawer } from '../data/drawers';
 import { cairo, chalkboard, liveBanner, wood } from './paint';
+import { box, coffee, cylinder, keyhole, paint, smallChair, tin } from './props';
 import { CHAIR_TOP, type World } from './world';
 import landingPage from '../assets/images/ar-landing-page-small.webp';
 
@@ -19,7 +19,6 @@ const EXTRAS = [
   { build: tin, x: 1.04, z: 1.55 },
   { build: smallChair, x: 0, z: 1.55 },
 ];
-export const CHAIR_LIFT = 0.42;
 
 /** One of the two drawers near him. Every project has its own little world, which pops up like a paper card. */
 interface Slot {
@@ -54,6 +53,7 @@ export class Room {
   private drawerOut = 1;
   private readonly extras: { group: THREE.Group; height: number; speed: number }[] = [];
   private keysMoving = true;
+  private empties = 0;
 
   constructor(world: World) {
     this.world = world;
@@ -346,6 +346,17 @@ export class Room {
     return out.set(DRAWER_X[drawer.side] + (side * DRAWER.width) / 2, DRAWER.y, DRAWER.z + this.drawerOut * DRAWER.travel);
   }
 
+  /** One more empty cup. They stay. */
+  stackCup() {
+    const cup = coffee();
+    const i = this.empties++;
+    cup.position.set(-2.32 + Math.sin(i * 2.4) * 0.05, i * 0.4, -1.05);
+    cup.rotation.y = i * 1.9;
+    cup.traverse((part) => (part.castShadow = part.receiveShadow = true));
+    this.group.add(cup);
+    return this.empties;
+  }
+
   /** Letters fly up around the place he landed. */
   popKeys(x: number, strength: number) {
     for (let i = 0; i < this.keyLift.length; i++) {
@@ -424,16 +435,6 @@ export class Room {
   }
 }
 
-function paint(color: string, roughness = 0.8, metalness = 0) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness });
-}
-
-function box(w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number, radius: number) {
-  const mesh = new THREE.Mesh(radius ? new RoundedBoxGeometry(w, h, d, 2, radius) : new THREE.BoxGeometry(w, h, d), material);
-  mesh.position.set(x, y, z);
-  return mesh;
-}
-
 /** Bing: a table for two, still waiting. */
 function restaurant() {
   const group = new THREE.Group();
@@ -469,22 +470,6 @@ function picture() {
   image.position.set(0, 0.8, 0.045);
   group.add(box(2.1, 1.12, 0.07, paint('#b98545', 0.6), 0, 0.8, 0, 0.03), image);
   group.rotation.x = -0.12;
-  return group;
-}
-
-function cylinder(top: number, bottom: number, height: number, material: THREE.Material, x: number, y: number, z: number) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, 32), material);
-  mesh.position.set(x, y, z);
-  return mesh;
-}
-
-function keyhole(brass: THREE.Material) {
-  const group = new THREE.Group();
-  const black = paint('#1b1410', 1);
-  const plate = cylinder(0.15, 0.15, 0.03, brass, 0, 0, 0.08);
-  const hole = cylinder(0.045, 0.045, 0.03, black, 0, 0.03, 0.09);
-  plate.rotation.x = hole.rotation.x = Math.PI / 2;
-  group.add(plate, hole, box(0.04, 0.11, 0.03, black, 0, -0.03, 0.09, 0));
   return group;
 }
 
@@ -551,33 +536,3 @@ const WORLDS: Record<Drawer['slug'], () => THREE.Group> = {
   'teu-logistics': container,
   'opd-e-learning': classroom,
 };
-
-// --- The heavy things he brings ---
-
-function coffee() {
-  const group = new THREE.Group();
-  const china = paint('#efe9da', 0.35);
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 10, 20), china);
-  handle.position.set(-0.24, 0.22, 0);
-  group.add(cylinder(0.23, 0.19, 0.42, china, 0, 0.21, 0), cylinder(0.2, 0.2, 0.01, paint('#3b2417', 0.25), 0, 0.422, 0), cylinder(0.232, 0.225, 0.07, paint('#2f7f86', 0.4), 0, 0.3, 0), handle);
-  return group;
-}
-
-/** The biscuit tin that has never had biscuits in it. */
-function tin() {
-  const group = new THREE.Group();
-  const blue = paint('#2f5f8a', 0.35, 0.4);
-  const cream = paint('#efe3c2', 0.5);
-  group.add(cylinder(0.36, 0.36, 0.26, blue, 0, 0.13, 0), cylinder(0.365, 0.365, 0.05, cream, 0, 0.13, 0), cylinder(0.375, 0.375, 0.09, blue, 0, 0.3, 0), cylinder(0.24, 0.24, 0.01, cream, 0, 0.348, 0));
-  return group;
-}
-
-/** The medical chair, in his size. */
-function smallChair() {
-  const group = new THREE.Group();
-  const fabric = paint('#3f6f73', 0.85);
-  const metal = paint('#b4bbb9', 0.4, 0.35);
-  group.add(cylinder(0.3, 0.34, 0.06, metal, 0, 0.03, 0), cylinder(0.07, 0.07, 0.3, metal, 0, 0.18, 0));
-  group.add(box(1.1, 0.16, 0.8, fabric, 0, CHAIR_LIFT - 0.08, 0.1, 0.06), box(1.1, 1.5, 0.16, fabric, 0, 1.15, -0.32, 0.07));
-  return group;
-}

@@ -4,6 +4,7 @@ import type { Route } from './+types/root';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HuntLayer } from './components/HuntLayer';
+import { Moments } from './components/Moments';
 import { NotFoundContent } from './components/NotFoundContent';
 import { site } from './data/site';
 import './app.css';
@@ -54,6 +55,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <main id="main">{children}</main>
         <Footer />
         <HuntLayer />
+        <Moments />
         <ScrollRestoration />
         <Scripts />
       </body>

@@ -3,7 +3,7 @@ import { JOINTS, Ragdoll, STANDING, STEP, type Point, type Pose } from './ragdol
 import { CHAIR_SINK, CHAIR_TOP, HOME_X, createWorld, surfaceAt } from './world';
 
 export type Target = 'keyboard' | 'cup' | 'chair';
-export type ActorState = 'standing' | 'held' | 'flying' | 'cupped' | 'gettingUp' | 'hopping' | 'climbing';
+export type ActorState = 'standing' | 'held' | 'flying' | 'cupped' | 'gettingUp' | 'hopping' | 'climbing' | 'fetching';
 
 export interface ActorEvents {
   /** He reached one of the things worth hitting. Fires once per throw and target. */
@@ -12,6 +12,8 @@ export interface ActorEvents {
   onImpact?: (speed: number) => void;
   /** He sat down where `sitOn` sent him. */
   onSeated?: () => void;
+  /** He finished a cup of coffee. */
+  onSip?: () => void;
   /** Back on his feet after a throw. */
   onRecovered?: (where: Target | 'desk') => void;
 }
@@ -22,6 +24,8 @@ const CUP_TIME = 2.2;
 const KEYBOARD_BOUNCE = 0.78;
 const GET_UP_TIME = 0.75;
 const CLIMB_TIME = 0.6;
+/** The coffee run: there, the sip, and back. */
+const FETCH = { there: 3, sip: 2.1, back: 1.1, x: HOME_X - 0.72 };
 /** How far forward the edge of the desk is. */
 const EDGE = 1.95;
 
@@ -155,6 +159,50 @@ export class Actor {
     }
     this.seat = null;
     this.nextSeat = null;
+  }
+
+  // --- Coffee --------------------------------------------------------------
+
+  /** Shuffles to the big cup, has a sip and comes back as a person. */
+  fetchCoffee() {
+    if (this.state !== 'standing' || this.still || this.seat || this.nextSeat || Math.abs(this.root.x - HOME_X) > 0.3) return;
+    this.enter('fetching');
+    this.performer.play('zombie');
+  }
+
+  get isSipping() {
+    return this.state === 'fetching' && this.stateTime > FETCH.there && this.stateTime < FETCH.there + FETCH.sip;
+  }
+
+  private updateFetching(dt: number) {
+    const { there, sip, back, x } = FETCH;
+    const t = this.stateTime;
+    const move = t < there ? 'zombie' : t < there + sip ? 'sip' : 'walk';
+    if (this.performer.move !== move) {
+      if (move === 'walk') this.events.onSip?.();
+      this.performer.play(move);
+    }
+    const away = t < there ? t / there : 1 - clamp((t - there - sip) / back, 0, 1);
+    this.root = { x: HOME_X + (x - HOME_X) * away, y: 0 };
+    const pose = this.performer.update(dt);
+    for (const j of JOINTS) {
+      this.pose[j].x = pose[j].x + this.root.x;
+      this.pose[j].y = pose[j].y;
+      this.pose[j].z = pose[j].z;
+    }
+    if (t < there + sip + back) return;
+    this.root = { x: HOME_X, y: 0 };
+    this.enter('standing');
+  }
+
+  /** On his way in from another page: he was in the cup. */
+  startInCup() {
+    this.from = copyPose(this.pose);
+    this.hits.add('cup');
+    this.enter('cupped');
+    // Most of the wait is over already
+    this.stateTime = CUP_TIME - 0.5;
+    this.poseInCup(1, 0);
   }
 
   // --- Being picked up ---------------------------------------------------
@@ -303,6 +351,7 @@ export class Actor {
     else if (this.state === 'gettingUp') this.updateGettingUp();
     else if (this.state === 'hopping') this.updateHopping();
     else if (this.state === 'climbing') this.updateClimbing();
+    else if (this.state === 'fetching') this.updateFetching(dt);
     else this.updateStanding(dt);
   }
 
@@ -514,7 +563,7 @@ export class Actor {
 
   /** The movement he is playing, or nothing while he is thrown, stuck or holding still. */
   get frame() {
-    return this.state === 'standing' && !this.still ? this.performer.frame : undefined;
+    return (this.state === 'standing' || this.state === 'fetching') && !this.still ? this.performer.frame : undefined;
   }
 
   get isOnChair() {

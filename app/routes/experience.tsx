@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { FiArrowRight } from 'react-icons/fi';
+import { Corner } from '../components/Corner';
 import { TodoNote } from '../components/Copy';
 import { HidingPlace } from '../components/HidingPlace';
 import { PageHeading } from '../components/PageHeading';
@@ -30,7 +31,8 @@ export default function Experience() {
         .
       </PageHeading>
 
-      <ol>
+      <Corner page="experience" className="mt-36 border-b border-line sm:mt-28 lg:mt-24" />
+      <ol className="-mt-4">
         {roles.map((role) => (
           <li key={role.company} className="mt-16 sm:mt-20">
             <h2 className="text-4xl leading-none sm:text-6xl">{role.company}</h2>

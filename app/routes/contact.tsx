@@ -1,5 +1,6 @@
 import { FiArrowUpRight, FiMapPin } from 'react-icons/fi';
 import { ContactForm } from '../components/ContactForm';
+import { Corner } from '../components/Corner';
 import { PageHeading } from '../components/PageHeading';
 import { socialLinks } from '../lib/social';
 import { site } from '../data/site';
@@ -44,8 +45,11 @@ export default function Contact() {
             ))}
         </ul>
       </div>
-      <div className="card p-5 sm:p-8 lg:mt-20">
-        <ContactForm />
+      <div className="mt-20 sm:mt-36 lg:mt-52">
+        <Corner page="contact" />
+        <div className="card p-5 sm:p-8">
+          <ContactForm />
+        </div>
       </div>
     </section>
   );

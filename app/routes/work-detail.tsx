@@ -4,6 +4,7 @@ import { SiAppstore, SiGoogleplay } from 'react-icons/si';
 import type { Route } from './+types/work-detail';
 import { ButtonLink } from '../components/ButtonLink';
 import { Copy, TodoNote } from '../components/Copy';
+import { Corner } from '../components/Corner';
 import { InsideDrawer } from '../components/InsideDrawer';
 import { NotFoundContent } from '../components/NotFoundContent';
 import { getDrawer } from '../data/drawers';
@@ -39,7 +40,7 @@ export default function WorkDetail({ params }: Route.ComponentProps) {
         <FiArrowLeft aria-hidden /> All work
       </Link>
 
-      <header className={`mt-6 ${drawer ? 'grid items-center gap-x-12 lg:grid-cols-[minmax(0,1fr)_24rem]' : ''}`}>
+      <header className={`mt-6 ${drawer ? 'grid items-start gap-x-12 lg:grid-cols-[minmax(0,1fr)_24rem]' : ''}`}>
         <div className="max-w-4xl">
           <h1 className="text-6xl leading-[0.95] sm:text-8xl">{project.title}</h1>
           <p className="mt-3 text-lg text-muted">
@@ -80,13 +81,16 @@ export default function WorkDetail({ params }: Route.ComponentProps) {
             </div>
           )}
         </div>
-        {drawer && <InsideDrawer drawer={drawer} className="hidden lg:block" />}
+        {drawer && <InsideDrawer drawer={drawer} className="hidden pt-40 lg:block" />}
         {project.image && (
-          <img
-            src={project.image}
-            alt={`${project.title} screenshot`}
-            className="mt-10 aspect-[16/9] w-full rounded-sm border-8 border-paper object-cover object-top shadow-lg sm:border-[14px]"
-          />
+          <div className="mt-40 sm:mt-52 lg:mt-14">
+            <Corner page="case" />
+            <img
+              src={project.image}
+              alt={`${project.title} screenshot`}
+              className="aspect-[16/9] w-full rounded-sm border-8 border-paper object-cover object-top shadow-lg sm:border-[14px]"
+            />
+          </div>
         )}
       </header>
 
@@ -127,7 +131,7 @@ export default function WorkDetail({ params }: Route.ComponentProps) {
       </div>
 
       {/* On phones the case study comes first */}
-      {drawer && <InsideDrawer drawer={drawer} className="mx-auto mt-16 max-w-md lg:hidden" />}
+      {drawer && <InsideDrawer drawer={drawer} className="mx-auto mt-48 max-w-md lg:hidden" />}
 
       <nav aria-label="More projects" className="mt-20 grid gap-x-12 gap-y-8 border-t border-line pt-8 sm:grid-cols-2">
         <Link to={`/work/${prev.slug}`} prefetch="intent" className="hover:text-accent">
