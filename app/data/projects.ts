@@ -350,7 +350,7 @@ export const projects: Project[] = [
       },
     ],
     stack: ['HTML', 'CSS', 'Bootstrap'],
-    image: '/projects/bootstrap.png',
+    image: '/projects/bootstrap.webp',
     demoUrl: 'https://bootstrap-website-11.netlify.app/',
     repoUrl: 'https://github.com/moabdalaziz1/Bootstrap-website',
   },

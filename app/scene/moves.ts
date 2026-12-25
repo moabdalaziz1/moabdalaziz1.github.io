@@ -403,19 +403,6 @@ const moves = {
     return f;
   },
 
-  /** One earbud out, to check if somebody said something. Nobody did. */
-  listen(t) {
-    const f = stand();
-    const up = hold(t, 0, 0.35, 2.9, 3.3);
-    const away = hold(t, 0.5, 0.9, 2.2, 2.7);
-    f.torso = [-0.05 * away, 0, 0];
-    f.head = [-0.16 * away, 0, 0.1 * away];
-    f.handL = [-0.335 - (0.03 + 0.14 * away) * up, -0.43 + (0.76 - 0.12 * away) * up, 0.02 + 0.1 * up];
-    f.elbowL = [-1, -0.4, 0];
-    f.gaze = [-0.35 * away, 0];
-    return f;
-  },
-
   /** Hand over his eyes: somebody opened the curtains. */
   squint(t) {
     const f = stand();

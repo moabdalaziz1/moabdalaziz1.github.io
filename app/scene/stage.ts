@@ -394,8 +394,9 @@ export class Stage {
       if (!filmed && this.shadowsOld) shadowMap.needsUpdate = true;
     }
     this.renderer.render(this.scene, this.camera);
-    this.updateTags();
+    // The card is measured, so before anything on the page moves
     this.updateCard();
+    this.updateTags();
   };
 
   /** The room on his laptop is a second picture to draw, so it's the first thing to slow down. */

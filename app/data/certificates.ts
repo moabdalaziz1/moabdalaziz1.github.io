@@ -1,11 +1,11 @@
 import claudeAcademy from '../assets/images/certificates/claude-academy-logo.png';
-import claudeCode101 from '../assets/images/certificates/claude-code-101.png';
-import coursera from '../assets/images/certificates/coursera-logo.png';
+import claudeCode101 from '../assets/images/certificates/claude-code-101.webp';
+import coursera from '../assets/images/certificates/coursera-logo.webp';
 import hsoub from '../assets/images/certificates/hsoub-logo.png';
-import hsoubCertificate from '../assets/images/certificates/hsoub.png';
-import reactBasics from '../assets/images/certificates/react-basics.png';
-import advancedReact from '../assets/images/certificates/advanced-react.png';
-import versionControl from '../assets/images/certificates/version-control.png';
+import hsoubCertificate from '../assets/images/certificates/hsoub.webp';
+import reactBasics from '../assets/images/certificates/react-basics.webp';
+import advancedReact from '../assets/images/certificates/advanced-react.webp';
+import versionControl from '../assets/images/certificates/version-control.webp';
 
 export interface Certificate {
   title: string;

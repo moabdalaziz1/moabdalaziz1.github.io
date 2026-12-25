@@ -29,7 +29,6 @@ export class Head {
   readonly gaze = { yaw: 0, pitch: 0 };
 
   private curls: THREE.Mesh | undefined;
-  private readonly earbud: THREE.Object3D | undefined;
   private clear: THREE.Material | undefined;
   private dark: THREE.Material | undefined;
   private readonly morphs: THREE.Mesh[] = [];
@@ -73,7 +72,6 @@ export class Head {
       if (object.morphTargetInfluences?.length) this.morphs.push(object);
       if (object.geometry.hasAttribute('uv')) this.loosen(object);
     });
-    this.earbud = scene.getObjectByName('earbudL');
     this.glasses = scene.getObjectByName('glasses');
     if (this.glasses) this.glasses.visible = false;
   }
@@ -86,11 +84,6 @@ export class Head {
     if (!(lenses instanceof THREE.Mesh)) return;
     this.clear ??= lenses.material as THREE.Material;
     lenses.material = dark ? (this.dark ??= new THREE.MeshStandardMaterial({ color: '#10181a', roughness: 0.15, side: THREE.DoubleSide })) : this.clear;
-  }
-
-  /** Takes one earbud out. */
-  set listening(on: boolean) {
-    if (this.earbud) this.earbud.visible = !on;
   }
 
   /** Lets the curls swing: `uv.y` says how loose a point is, `uv.x` gives each curl its own rhythm. */
