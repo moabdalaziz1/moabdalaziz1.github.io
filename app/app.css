@@ -136,6 +136,42 @@
   }
 }
 
+/* Home below the drawers: he comes down in a lane on the right while you scroll (components/Ride.tsx).
+   The text stays out of it, unless there's room next to the page anyway. */
+.ride {
+  --lane: 5rem;
+
+  display: flow-root;
+  position: relative;
+
+  @media (width >= 40rem) {
+    --lane: 7.5rem;
+  }
+
+  @media (width >= 64rem) {
+    --lane: 11rem;
+  }
+
+  > .container-page {
+    padding-right: max(1.25rem, var(--lane) + 0.5rem - max(0px, (100% - 1200px) / 2));
+  }
+}
+
+.ride-lane {
+  position: absolute;
+  inset-block: 0;
+  right: max(0px, (100% - 1200px) / 2 - var(--lane));
+  width: var(--lane);
+  pointer-events: none;
+}
+
+.ride-view {
+  position: sticky;
+  top: 4rem;
+  height: calc(100svh - 4rem);
+  overflow: clip;
+}
+
 /* The top of every page but Home: a wall of the same room and the edge of a desk (components/RoomHeader.tsx). */
 .room-wall {
   position: relative;

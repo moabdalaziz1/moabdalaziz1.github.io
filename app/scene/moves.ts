@@ -96,10 +96,9 @@ const climb = (t: number) => {
   return f;
 };
 
-const pointLeft = point(-1);
 
 const moves = {
-  pointLeft,
+  pointLeft: point(-1),
   pointRight: point(1),
 
   climb,
@@ -291,15 +290,6 @@ const moves = {
     return f;
   },
 
-  /** Points at what's below him with one hand and holds something out to you with the other. */
-  offer(t) {
-    const f = pointLeft(t);
-    f.handR = [0.4, 0.02 + sin(t * 1.8) * 0.012, 0.3];
-    f.elbowR = [1, -0.6, 0];
-    f.face[0] = 1;
-    return f;
-  },
-
   /** Before coffee. Arms out, eyes half shut. */
   zombie(t) {
     const f = stand();
@@ -329,6 +319,19 @@ const moves = {
     return f;
   },
 
+  /** A cup of coffee that he's in no hurry to finish. */
+  coffee(t) {
+    const f = stand();
+    const c = t % 6.5;
+    const up = hold(c, 1.2, 1.9, 3, 3.7);
+    const happy = hold(c, 3.4, 3.8, 5.4, 6);
+    f.torso = [0, 0.03 - 0.1 * up + sin(t * 1.8) * 0.01, 0];
+    f.head = [0, -0.2 * up, 0];
+    f.handL = [-0.2 + 0.17 * up, -0.2 + 0.24 * up, 0.27 + 0.09 * up];
+    f.elbowL = [-1, -0.5, 0];
+    f.face = [happy, 0, max(up * 0.8, happy * 0.3), 0];
+    return f;
+  },
   /** Short proud steps. */
   walk(t) {
     const f = stand();
@@ -445,11 +448,6 @@ export class Performer {
     f.footR = [f.footR[0], to(f.footR[1], this.feet[0] - swing), to(f.footR[2], this.feet[1] - swing)];
     // His hands rest next to him, not in the seat
     for (const hand of [f.handL, f.handR]) hand[1] = to(hand[1], max(hand[1], -0.27));
-  }
-
-  /** How long he has been doing it. */
-  get seconds() {
-    return this.time;
   }
 
   /** Holds the movement still at one second. */

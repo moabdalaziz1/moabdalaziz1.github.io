@@ -296,12 +296,3 @@ export class Slice {
     });
   }
 }
-
-/** A slice for you. Nobody eats this one. */
-export function lastSlice() {
-  const mesh = new THREE.Mesh(slice(0), colored(0.6));
-  mesh.position.y = RADIUS - 0.03;
-  const group = new THREE.Group();
-  group.add(mesh);
-  return group;
-}

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { CUP } from './world';
 
 const SIZE = { width: 1.1, height: 1.75 };
 
@@ -33,9 +32,10 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** The steam above his cup. It's always fresh. */
+/** The steam above a cup. It's always fresh. The origin is where it starts. */
 export class Steam {
-  readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  readonly group = new THREE.Group();
+  private readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
   constructor() {
     const material = new THREE.ShaderMaterial({
@@ -46,7 +46,8 @@ export class Steam {
       depthWrite: false,
     });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIZE.width, SIZE.height), material);
-    this.mesh.position.set((CUP.left + CUP.right) / 2, CUP.top - 0.2 + SIZE.height / 2, 0);
+    this.mesh.position.y = SIZE.height / 2;
+    this.group.add(this.mesh);
   }
 
   setTheme(dark: boolean) {

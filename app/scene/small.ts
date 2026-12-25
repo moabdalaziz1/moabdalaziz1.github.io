@@ -11,6 +11,7 @@ export abstract class SmallScene {
   protected readonly camera = new THREE.PerspectiveCamera(20, 1, 0.1, 30);
   protected readonly doll = new Doll();
   protected readonly performer: Performer;
+  /** Straight at you. */
   protected readonly look = { yaw: 0, pitch: 0 };
   protected readonly container: HTMLElement;
   /** Reduced motion: he takes a pose and holds it. */
@@ -109,22 +110,17 @@ export abstract class SmallScene {
     this.sun.color.set(dark ? '#ffdcae' : '#fff4e0');
     this.sun.intensity = dark ? 2 : 2.4;
     this.sky.intensity = dark ? 1.1 : 1.7;
+    this.doll.wearSunglasses(!dark);
     this.onTheme?.(dark);
   }
 
   /** It got dark, or light. Also called once at the start. */
   protected onTheme?(dark: boolean): void;
+  protected onResize?(width: number, height: number): void;
   protected onArrive() {}
   protected onDress() {}
   /** Moves everything for one frame. */
   protected abstract update(dt: number, now: number): void;
-
-  /** Turns his head and eyes a little further towards something. */
-  protected turn(yaw: number, pitch: number, dt: number) {
-    const blend = this.still ? 1 : 1 - Math.exp(-dt * 7);
-    this.look.yaw += (yaw - this.look.yaw) * blend;
-    this.look.pitch += (pitch - this.look.pitch) * blend;
-  }
 
   protected start() {
     if (this.frame || !this.head || this.disposed) return;
@@ -149,6 +145,7 @@ export abstract class SmallScene {
       if (!clientWidth || !clientHeight) return;
       this.renderer.setSize(clientWidth, clientHeight);
       this.camera.aspect = clientWidth / clientHeight;
+      this.onResize?.(clientWidth, clientHeight);
       this.camera.updateProjectionMatrix();
     });
     resize.observe(this.container);
@@ -163,5 +160,3 @@ export abstract class SmallScene {
     this.renderer.render(this.scene, this.camera);
   };
 }
-
-export const clamp = (value: number, limit: number) => Math.min(Math.max(value, -limit), limit);

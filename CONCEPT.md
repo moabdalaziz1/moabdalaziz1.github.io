@@ -119,15 +119,14 @@ The card of an open drawer has the project's summary, a link to its case study, 
 - **On the other pages** he points at what he's standing on.
 - **With reduced motion** nothing shakes or walks: the first drawer is ajar, and he's already next to the one you open.
 
-## 8. The pizza
+## 8. Pizza and coffee
 
-One pizza lasts as long as a visit.
+Pizza belongs to Home, coffee to the pages about work.
 - **It comes the way he does:** down the rope and in through the window, a few seconds after he says hello. He fetches a slice, and the cheese doesn't let go.
-- **Every page costs a slice.** Work, Experience, About and each case study take one out of the box, and he arrives there with it in his hand. The box next to him shows what's left.
-- **The last slice is for you.** On Contact he holds it out of the screen. He never eats that one.
-- **Pizza at night, coffee in the morning,** when nobody does anything for a while.
+- **He rides along.** Below the drawers he comes down on a rope next to the page as you scroll, eating pizza, and goes up again when you do.
+- **Coffee at work.** On Work he sits on the rim of a giant cup, on Experience on his medical chair, always with a small cup in his hand.
 - **Work comes first.** If somebody opens a drawer while he eats, he drops everything and shows it.
-- **With reduced motion** the box is already there and nobody eats.
+- **With reduced motion** the box is already there, and he hangs still next to the page.
 
 ## 9. Page by page: the wrong doors
 
@@ -138,12 +137,12 @@ The top of each page is a wall of the room with the title on it, above the edge 
 | Page | Corner | How he arrives | The content |
 | --- | --- | --- | --- |
 | **Home** | On the desk | Through the window, on a rope | Name, role, headline, Work, CV and Contact first; then selected work, current role, tools |
-| **Work** | The desk drawers | Falls out of a drawer | All five projects, with the same filters |
+| **Work** | On the rim of a giant cup of coffee | Jumps out of the coffee | All five projects, with the same filters |
 | **Case study** | Inside one drawer | Slides in through the keyhole | The full existing case study, same text and structure |
 | **Experience** | The medical chair | Drops from the ceiling onto the seat, which sinks | Both roles and education |
 | **About** | Sitting on the windowsill, with coffee and Cairo behind him | Comes out from behind the curtain | Bio, portrait, skills, certificates, languages |
 | **Contact** | Inside the laptop screen | Walks into the biscuit tin, comes out on screen in a blazer | Email, links and the same form |
-| **404** | Next to a wall socket and an empty pizza box | Comes out of the socket, holding a plug | "No signal. I may have unplugged something." Links to Home and Work |
+| **404** | Next to a wall socket | Comes out of the socket, holding a plug | "No signal. I may have unplugged something." Links to Home and Work |
 
 ## 10. Small moments
 

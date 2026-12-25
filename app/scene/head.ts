@@ -76,14 +76,14 @@ export class Head {
     if (this.glasses) this.glasses.visible = false;
   }
 
-  /** Puts dark lenses in his glasses. Without them he only wears the glasses if they belong to his outfit. */
+  /** Puts dark lenses in his glasses (one of them is modelled inside out, so both sides are drawn). Without them he only wears the glasses if they belong to his outfit. */
   shade(dark: boolean, always: boolean) {
     if (!this.glasses) return;
     this.glasses.visible = dark || always;
     const lenses = this.glasses.getObjectByName('glassesLenses');
     if (!(lenses instanceof THREE.Mesh)) return;
     this.clear ??= lenses.material as THREE.Material;
-    lenses.material = dark ? (this.dark ??= new THREE.MeshStandardMaterial({ color: '#10181a', roughness: 0.15 })) : this.clear;
+    lenses.material = dark ? (this.dark ??= new THREE.MeshStandardMaterial({ color: '#10181a', roughness: 0.15, side: THREE.DoubleSide })) : this.clear;
   }
 
   /** Takes one earbud out. */

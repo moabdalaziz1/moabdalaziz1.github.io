@@ -13,8 +13,9 @@ export function Drawers({ projects, heading: Heading = 'h2' }: { projects: Proje
     <ul className="grid gap-1.5 rounded-b-lg bg-inside p-1.5 pt-0">
       {projects.map((project) => (
         <li key={project.slug} className="drawer relative rounded-md bg-inside">
-          <p className="absolute inset-x-0 top-0 flex h-10 items-center px-6 font-medium text-paper sm:px-8" aria-hidden>
-            {getDrawer(project.slug)?.line}
+          {/* Only a mouse opens the drawer far enough to read this. The summary on the front says it to everybody else */}
+          <p className="absolute inset-x-0 top-0 hidden h-10 items-center px-6 font-medium text-paper sm:px-8 [@media(hover:hover)]:flex" aria-hidden>
+            <span className="truncate">{getDrawer(project.slug)?.line}</span>
           </p>
           <Link
             to={`/work/${project.slug}`}
@@ -32,8 +33,6 @@ export function Drawers({ projects, heading: Heading = 'h2' }: { projects: Proje
             </div>
             <div>
               <p className="leading-relaxed">{project.summary}</p>
-              {/* Without a mouse the drawer can't be pointed at, so its line is always there */}
-              <p className="mt-2 font-medium [@media(hover:hover)]:sr-only">“{getDrawer(project.slug)?.line}”</p>
               <p className="mt-2 text-sm">
                 {project.stack.slice(0, 4).join(', ')}
                 {project.confidential && (

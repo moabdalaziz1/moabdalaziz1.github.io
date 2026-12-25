@@ -3,6 +3,7 @@ import type { Outfit } from './body';
 import type { Move } from './moves';
 import { cairo, liveBanner } from './paint';
 import { CHAIR_LIFT, box, coffee, cylinder, keyhole, paint, smallChair, tin } from './props';
+import { Steam } from './steam';
 
 export type DoorId = 'work' | 'case' | 'experience' | 'about' | 'contact' | 'lost';
 
@@ -23,12 +24,17 @@ export interface Door {
   /** The props hang on the wall, so that's where the shadows fall. */
   hangs?: boolean;
   theme?: (dark: boolean) => void;
+  /** He has a cup of coffee in his hand. */
+  cup?: boolean;
+  /** Whatever never stops moving. */
+  always?: (dt: number) => void;
   /** Whatever keeps moving afterwards. */
   after?: (him: THREE.Object3D, seconds: number) => void;
 }
 
-/** How high the windowsill on the About page is. */
+/** How high the windowsill on the About page is, and the rim of the cup on Work. */
 const SILL = 0.45;
+const RIM = 0.86;
 
 const { sin, PI, min, max } = Math;
 const lerp = THREE.MathUtils.lerp;
@@ -44,41 +50,48 @@ function hop(him: THREE.Object3D, t: number, from: THREE.Vector3, to: THREE.Vect
   him.scale.setScalar(lerp(small, size, ease(t)));
 }
 
-/** Work: he falls out of a drawer. */
-function drawer(): Door {
+/** Work: out of a cup of coffee, which is where he spends his working day anyway. He sits on its rim. */
+function bigCup(): Door {
   const props = new THREE.Group();
-  const white = paint('#ece8dc', 0.7);
-  const wooden = paint('#7d5636', 0.9);
-  const brass = paint('#c8a05a', 0.35, 0.6);
-  props.add(box(1.25, 0.1, 1, wooden, 0, 0.86, -0.3, 0.03), box(1.15, 0.72, 0.06, wooden, 0, 0.44, -0.72, 0));
-  for (const x of [-0.57, 0.57]) props.add(box(0.08, 0.82, 0.9, white, x, 0.41, -0.3, 0.02));
-  const slide = new THREE.Group();
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 12), brass);
-  knob.position.set(0, 0.45, 0.1);
-  slide.add(box(1.02, 0.6, 0.08, white, 0, 0.4, 0, 0.03), box(0.94, 0.05, 0.8, wooden, 0, 0.14, -0.42, 0), knob);
-  // At the very back: neatly folded, no name on it
-  const scarf = new THREE.Group();
-  const teal = paint('#2f7f86', 0.95);
-  const cream = paint('#efe3c2', 0.95);
-  for (let i = 0; i < 5; i++) scarf.add(box(0.11, 0.12, 0.3, i % 2 ? cream : teal, -0.22 + i * 0.11, 0.7, -0.24, 0.02));
-  slide.add(scarf);
-  props.add(slide);
-  props.position.set(-0.85, 0, -0.2);
-  const stand = new THREE.Vector3(0.4, 0, 0.3);
-  const from = new THREE.Vector3(-0.85, 0.3, -0.35);
+  const china = paint('#efe9da', 0.35);
+  const teal = paint('#2f7f86', 0.4);
+  china.side = THREE.DoubleSide;
+  // The outside, over the rim, and down the inside
+  const wall = [[0, 0], [0.62, 0], [0.7, 0.05], [0.8, RIM - 0.03], [0.77, RIM], [0.73, RIM - 0.03], [0.7, 0.4]].map(([x, y]) => new THREE.Vector2(x, y));
+  const cup = new THREE.Mesh(new THREE.LatheGeometry(wall, 56), china);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.792, 0.768, 0.16, 56, 1, true), teal);
+  band.position.y = 0.58;
+  const surface = cylinder(0.74, 0.74, 0.01, paint('#3b2417', 0.2), 0, RIM - 0.14, 0);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 14, 32), china);
+  handle.position.set(-0.84, 0, 0);
+  const saucer = cylinder(1.12, 0.8, 0.07, china, 0, 0.035, 0);
+  cup.position.y = 0.05;
+  handle.position.y = 0.55;
+  const steam = new Steam();
+  steam.group.position.set(-0.3, RIM - 0.1, -0.25);
+  steam.group.scale.set(1.1, 0.7, 1);
+  props.add(cup, band, surface, handle, saucer, steam.group);
+  props.position.set(0, 0, -0.45);
+  const stand = new THREE.Vector3(0.12, RIM + 0.04, 0.24);
   return {
     props,
     outfit: 'plaid',
     stand,
-    size: 1,
-    move: 'pointLeft',
+    size: 0.92,
+    // His knees are over the rim
+    seat: [-0.09, 0.28],
+    move: 'coffee',
+    cup: true,
     time: 0.95,
+    theme: (dark) => steam.setTheme(dark),
     enter(him, t) {
-      slide.position.z = ease(part(t, 0, 0.3)) * 0.55;
-      const fall = part(t, 0.22, 1);
-      hop(him, fall, from, stand, 0.2, 1, 0.75);
-      him.rotation.z = -(1 - ease(fall)) * PI * 2;
+      const out = part(t, 0.15, 1);
+      him.position.lerpVectors(new THREE.Vector3(0, 0.1, -0.45), stand, ease(out));
+      him.position.y += sin(out * PI) * 0.2;
+      him.scale.setScalar(lerp(0.45, 0.92, ease(part(t, 0.15, 0.6))));
+      him.rotation.y = (1 - ease(out)) * PI * 2;
     },
+    always: (dt) => steam.update(dt),
   };
 }
 
@@ -129,7 +142,8 @@ function chair(): Door {
     stand,
     size: 0.9,
     seat: [0.05, 0.42],
-    move: 'idle',
+    move: 'coffee',
+    cup: true,
     time: 0.6,
     enter(him, t) {
       him.position.set(stand.x, CHAIR_LIFT + (1 - t * t) * 2.6, stand.z);
@@ -212,7 +226,7 @@ function screen(): Door {
     outfit: 'blazer',
     stand,
     size: 0.8,
-    move: 'offer',
+    move: 'pointLeft',
     time: 0.7,
     enter(him, t) {
       // Switched on like an old television: a line first, then a picture
@@ -258,7 +272,7 @@ function socket(): Door {
   };
 }
 
-export const doors: Record<DoorId, () => Door> = { work: drawer, case: lock, experience: chair, about: curtain, contact: screen, lost: socket };
+export const doors: Record<DoorId, () => Door> = { work: bigCup, case: lock, experience: chair, about: curtain, contact: screen, lost: socket };
 
 /** What he pulled out, on a cable that leads nowhere useful. */
 export function plug() {

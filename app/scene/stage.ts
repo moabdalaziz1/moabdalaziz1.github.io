@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { FIRST, drawers, type Drawer } from '../data/drawers';
 import type { Moment } from '../lib/moments';
-import { deliver, eatAtDesk, isDelivered, isHungry, slicesLeft } from '../lib/pizza';
+import { deliver, eatSlice, isDelivered, slicesLeft } from '../lib/pizza';
 import { Actor } from './actor';
 import { Body } from './body';
 import { Doll } from './doll';
@@ -12,7 +12,7 @@ import { Room, drawerX } from './room';
 import { Rope } from './rope';
 import { Screen } from './screen';
 import { Steam } from './steam';
-import { HOME_X, LAPTOP } from './world';
+import { CUP, HOME_X, LAPTOP } from './world';
 
 export interface StageOptions {
   container: HTMLElement;
@@ -54,7 +54,7 @@ const SHEET_TIME = 5;
 /** How much further than his head his eyes turn. */
 const EYES = { yaw: 0.45, pitch: 0.4 };
 
-/** Draws the room, listens to the pointer and runs only while it is visible. */
+/** Draws the room, listens to the visitor and runs only while it is visible. */
 export class Stage {
   readonly actor: Actor;
   private readonly options: StageOptions;
@@ -77,10 +77,6 @@ export class Stage {
   /** From the window, so the chair isn't lost in the dark. */
   private readonly moon = new THREE.PointLight('#a9cbe8', 0, 14, 1.1);
 
-  private readonly raycaster = new THREE.Raycaster();
-  private readonly plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-  /** Where the pointer is in the room, once there is one. */
-  private pointer: { x: number; y: number } | null = null;
   private readonly look = { yaw: 0, pitch: 0 };
   private readonly vector = new THREE.Vector3();
   /** What the camera looks at; z is how far away it stands. */
@@ -124,7 +120,7 @@ export class Stage {
       onArrived: () => this.greet(),
       onSip: () => void (this.cups = this.room.stackCup()),
       onSlice: () => {
-        eatAtDesk();
+        eatSlice();
         this.pizza.box.count = slicesLeft();
       },
     });
@@ -140,8 +136,9 @@ export class Stage {
     this.lamp.position.set(-2.3, 3.3, 2.6);
     this.moon.position.set(6, 2.6, 4);
     this.mug.scale.setScalar(0.6);
+    this.steam.group.position.set((CUP.left + CUP.right) / 2, CUP.top - 0.2, 0);
     this.mug.visible = this.sheet.visible = false;
-    this.scene.add(this.rope.mesh, this.steam.mesh, this.screen.mesh, this.pizza.group, this.slice.group, this.mug, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
+    this.scene.add(this.rope.mesh, this.steam.group, this.screen.mesh, this.pizza.group, this.slice.group, this.mug, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
 
     if (isDelivered() || options.reducedMotion) this.pizza.start(true);
 
@@ -231,8 +228,6 @@ export class Stage {
     const { actor } = this;
     const free = actor.state === 'standing' && !this.drawer && !this.options.reducedMotion;
     this.quiet = 0;
-    if (moment === 'morning') this.doll.wearSunglasses(true);
-    if (moment === 'night') this.doll.wearSunglasses(false);
     if (moment === 'cv') this.sheetFor = SHEET_TIME;
     if (free) {
       actor.performer.play(moment === 'morning' ? 'squint' : moment === 'cv' ? 'show' : 'surprised');
@@ -263,21 +258,7 @@ export class Stage {
   private listen() {
     const { signal } = this.abort;
     const { container } = this.options;
-    const ndc = new THREE.Vector2();
-    for (const type of ['scroll', 'keydown', 'pointerdown']) window.addEventListener(type, () => (this.quiet = 0), { signal, passive: true });
-    window.addEventListener(
-      'pointermove',
-      ({ clientX, clientY }) => {
-        this.quiet = 0;
-        const rect = container.getBoundingClientRect();
-        ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, 1 - ((clientY - rect.top) / rect.height) * 2);
-        this.raycaster.setFromCamera(ndc, this.camera);
-        const hit = this.raycaster.ray.intersectPlane(this.plane, this.vector);
-        if (hit) this.pointer = { x: hit.x, y: hit.y };
-      },
-      { signal, passive: true },
-    );
-
+    for (const type of ['scroll', 'keydown', 'pointerdown', 'pointermove']) window.addEventListener(type, () => (this.quiet = 0), { signal, passive: true });
     document.addEventListener('visibilitychange', () => this.toggle(), { signal });
     const onScreen = new IntersectionObserver(([entry]) => {
       this.visible = entry.isIntersecting;
@@ -299,6 +280,7 @@ export class Stage {
     this.sky.intensity = dark ? 0.9 : 1.5;
     this.lamp.intensity = dark ? 20 : 0;
     this.moon.intensity = dark ? 13 : 0;
+    this.doll.wearSunglasses(!dark);
     this.room.setTheme(dark);
     this.steam.setTheme(dark);
   }
@@ -394,7 +376,7 @@ export class Stage {
     pizza.update(dt);
     if (pizza.isComing || !free || (this.sliceIn -= dt) > 0) return;
     this.sliceIn = Infinity;
-    actor.fetchPizza();
+    if (slicesLeft() > 0) actor.fetchPizza();
   }
 
   /** When nobody needs him he eats at night and drinks coffee in the morning. And the sheet of paper that is him, but flat. */
@@ -403,7 +385,7 @@ export class Stage {
     this.quiet += dt;
     if (this.quiet > COFFEE_AFTER && !this.drawer && this.invites <= 0) {
       this.quiet = 0;
-      if (this.dark && !this.pizza.isWaiting && isHungry()) actor.fetchPizza();
+      if (this.dark && !this.pizza.isWaiting && slicesLeft() > 0) actor.fetchPizza();
       else if (this.cups < CUPS) actor.fetchCoffee();
     }
     mug.visible = actor.isSipping;
@@ -441,11 +423,10 @@ export class Stage {
   }
 
   private updateLook(dt: number) {
-    const { actor, pointer } = this;
+    const { actor } = this;
     const { head } = actor.pose;
-    // On his way in, while he says hello and while he shows something, he looks at you. Otherwise he watches the pointer.
-    const shows = actor.performer.move === 'pointLeft' || actor.performer.move === 'pointRight';
-    const watched = this.pizza.isComing ? this.pizza.position : actor.state === 'standing' && !shows && this.helloFor <= 0 ? pointer : null;
+    // He looks at you, unless there's pizza coming in
+    const watched = this.pizza.isComing ? this.pizza.position : null;
     // You are where the camera is. His eyes add to the turn of his head (see updateFace), so the head goes only part of the way.
     const you = this.camera.position;
     const away = you.z - (head.z ?? 0);
