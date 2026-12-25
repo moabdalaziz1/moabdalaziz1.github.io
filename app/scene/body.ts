@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import blazer from '../assets/character/blazer.glb?url';
 import hoodie from '../assets/character/hoodie.glb?url';
 import plaid from '../assets/character/plaid.glb?url';
-import { STANDING, type Joint, type Point, type Pose } from './ragdoll';
+import { STANDING, type Joint, type Point, type Pose } from './pose';
 
 const FILES = { hoodie, plaid, blazer };
 export type Outfit = keyof typeof FILES;
@@ -12,7 +12,7 @@ export type Outfit = keyof typeof FILES;
 const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 
-/** The bones and the ragdoll joints they run between. Names match character/body.py. */
+/** The bones and the joints they run between. Names match character/body.py. */
 const LIMBS: [bone: string, from: Joint, to: Joint][] = (['L', 'R'] as const).flatMap(
   (side): [string, Joint, Joint][] => [
     [`upperArm${side}`, `shoulder${side}`, `elbow${side}`],
@@ -30,7 +30,7 @@ interface Bone {
   rest: THREE.Quaternion;
 }
 
-/** His body in one outfit. Every bone follows the ragdoll, so any pose of the ragdoll works. */
+/** His body in one outfit. Every bone follows the joints, so any pose works. */
 export class Body {
   readonly group = new THREE.Group();
   /** The hoodie's hood, resting on his back or over the curls. */

@@ -39,9 +39,9 @@
 }
 
 /* Still picture of the same scene: shown until he arrives, or instead of him. He stands at the
-   same share of the width as in 3D (ANCHOR in scene/stage.ts), so the switch isn't visible. */
+   same share of the width as in 3D (ROOM in scene/stage.ts), so the switch isn't visible. */
 .room-still {
-  background: url('./assets/still/stacked-morning.webp') 42% 0 / auto 100% no-repeat;
+  background: url('./assets/still/stacked-morning.webp') 30% 0 / auto 100% no-repeat;
 
   .dark & {
     background-image: url('./assets/still/stacked-night.webp');
@@ -49,7 +49,7 @@
 
   @media (width >= 64rem) {
     background-image: url('./assets/still/beside-morning.webp');
-    background-position-x: 60%;
+    background-position-x: 50%;
 
     .dark & {
       background-image: url('./assets/still/beside-night.webp');

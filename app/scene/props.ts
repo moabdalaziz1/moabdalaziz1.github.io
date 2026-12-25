@@ -59,26 +59,6 @@ export function smallChair() {
   return group;
 }
 
-/** A bottle cap, which is a helmet if you're small enough. No brand. */
-export function bottleCap() {
-  const metal = paint('#c26a45', 0.35, 0.5);
-  const group = new THREE.Group();
-  group.add(cylinder(0.27, 0.3, 0.12, metal, 0, 0, 0));
-  for (let i = 0; i < 21; i++) {
-    const angle = (i / 21) * Math.PI * 2;
-    group.add(cylinder(0.022, 0.034, 0.12, metal, Math.cos(angle) * 0.3, -0.01, Math.sin(angle) * 0.3));
-  }
-  return group;
-}
-
-/** An eraser. It has been a pillow for a while. */
-export function eraser() {
-  const group = new THREE.Group();
-  group.add(box(0.34, 0.16, 0.44, paint('#e9a6a0', 0.95), 0, 0.08, 0.12, 0.05), box(0.36, 0.17, 0.4, paint('#2f7f86', 0.8), 0, 0.085, -0.16, 0.02));
-  group.rotation.y = 0.35;
-  return group;
-}
-
 /** His CV as a sheet of paper, taller than he is. The origin is its bottom edge. */
 export function paperSheet() {
   const material = new THREE.MeshStandardMaterial({ map: cvSheet(), roughness: 0.9, side: THREE.DoubleSide });

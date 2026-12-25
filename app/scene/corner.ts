@@ -13,7 +13,6 @@ export interface CornerOptions {
 
 /** After this long without a visitor doing anything, he takes five minutes. */
 const NAP_AFTER = 40;
-const POKES = 4;
 /** Slower than this (in seconds per frame) and he holds still once he has arrived. */
 const SLOW = 1 / 24;
 
@@ -25,14 +24,12 @@ export class Corner extends SmallScene {
   private readonly held: THREE.Group | null;
   private readonly sheet = paperSheet();
   private readonly pointer = { x: 0, y: 0 };
-  private readonly raycaster = new THREE.Raycaster();
   private readonly abort = new AbortController();
   private time = 0;
   private sheetFor = 0;
   private busyFor = 0;
   private quiet = 0;
   private napped = false;
-  private pokes = 0;
   private frames = 0;
   private frameTime = 0;
 
@@ -107,10 +104,9 @@ export class Corner extends SmallScene {
     if (stares) this.turn(0, 0, dt);
     else this.turn(clamp((this.pointer.x - rect.left - rect.width / 2) / 500, 0.8), clamp((this.pointer.y - rect.top - rect.height / 2) / 700, 0.35), dt);
 
-    this.doll.update(pose, null, this.look, this.performer.frame);
+    this.doll.update(pose, this.look, this.performer.frame);
     this.held?.position.set(pose.handL.x, pose.handL.y + 0.06, (pose.handL.z ?? 0) + 0.05);
     if (this.head) {
-      this.head.listening = this.performer.move === 'listen' && this.busyFor > 0.5 && this.busyFor < 2.9;
       this.head.smile = this.sheetFor > 0 ? 1 : face[0];
       this.head.wow = face[1];
       this.head.gaze.yaw = this.look.yaw * 0.45 + gaze[0];
@@ -151,30 +147,8 @@ export class Corner extends SmallScene {
     sheet.position.set(door.stand.x - 0.55, (Math.max(up, 0) - 1) * 2.3, -0.12);
   }
 
-  private poke() {
-    if (this.time < this.door.time || this.busyFor > 0) return;
-    this.wake();
-    if (++this.pokes % POKES === 0) this.act('listen', 3.4);
-    else this.act('surprised', 0.7);
-  }
-
   private listen() {
     const { signal } = this.abort;
-    const canvas = this.renderer.domElement;
-    const ndc = new THREE.Vector2();
-    const hits = (event: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      ndc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((event.clientY - rect.top) / rect.height) * 2);
-      this.raycaster.setFromCamera(ndc, this.camera);
-      return this.raycaster.intersectObject(this.him, true).length > 0;
-    };
-    canvas.addEventListener(
-      'click',
-      (event) => {
-        if (this.head && hits(event)) this.poke();
-      },
-      { signal },
-    );
     window.addEventListener(
       'pointermove',
       (event) => {

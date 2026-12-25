@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { STANDING, type Joint, type Pose } from './ragdoll';
+import { STANDING, type Joint, type Pose } from './pose';
 
 export type Vec = [x: number, y: number, z: number];
 
@@ -72,9 +72,68 @@ const point = (side: -1 | 1) => (t: number) => {
   return f;
 };
 
+/** Down a rope with one hand, because the other one has to look relaxed. */
+const climb = (t: number) => {
+  const f = stand();
+  const sway = sin(t * 6);
+  f.torso = [-0.1 + sway * 0.04, 0, 0.1];
+  f.head = [0.08, 0.06, 0];
+  f.handL = [-0.4, 0.34, 0.1];
+  f.elbowL = [-1, 0.1, 0.2];
+  f.handR = [0.42, -0.24 + sway * 0.04, 0.12];
+  f.elbowR = [1, -0.4, -0.3];
+  f.footL = [-0.2, 0.2, 0.16];
+  f.footR = [0.08, 0.09 + sway * 0.03, 0.04];
+  f.face[0] = 1;
+  return f;
+};
+
 const moves = {
   pointLeft: point(-1),
   pointRight: point(1),
+
+  climb,
+
+  /** On the sill: a look around the room, then he bends his knees. */
+  perch(t) {
+    const f = climb(0);
+    const ready = ramp(t, 0.45, 0.85);
+    f.hips = [0, -0.03 - ready * 0.13, 0];
+    f.torso = [-0.06, 0.1 + ready * 0.16, 0];
+    f.head = [0, -0.06, -0.35 * hold(t, 0.1, 0.3, 0.5, 0.75)];
+    f.footL = [-0.14, 0.07, 0.04];
+    f.footR = [0.14, 0.07, 0];
+    return f;
+  },
+
+  /** Holds on with one hand and tucks his legs in. */
+  leap(t) {
+    const f = climb(0);
+    const open = ramp(t, 0.45, 0.85);
+    f.torso = [-0.28 + open * 0.2, -0.1, 0.15];
+    f.head = [0.12, 0, -0.1];
+    f.handR = [0.44, 0.12, 0.1];
+    f.elbowR = [1, 0, -0.2];
+    f.footL = [-0.22, 0.34 - open * 0.24, 0.24];
+    f.footR = [0.06, 0.24 - open * 0.15, 0.2 - open * 0.1];
+    f.face = [1 - open * 0.6, open, 0, 0];
+    return f;
+  },
+
+  /** Knees, arms, and then as if it was nothing. */
+  land(t) {
+    const f = stand();
+    const deep = hold(t, -0.1, 0.02, 0.12, 0.5);
+    f.hips = [0, -0.24 * deep, -0.05 * deep];
+    f.torso = [0, 0.38 * deep, 0];
+    f.head = [0, -0.2 * deep, 0];
+    f.handL = [-0.335 - 0.12 * deep, -0.43 + 0.3 * deep, 0.02];
+    f.handR = [0.335 + 0.12 * deep, -0.43 + 0.3 * deep, 0.02];
+    f.footL[0] -= 0.05 * deep;
+    f.footR[0] += 0.05 * deep;
+    f.face[0] = 1;
+    return f;
+  },
 
   /** Breathes, shifts his weight and looks around as if he forgot something. */
   idle(t) {

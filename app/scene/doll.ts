@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Body } from './body';
 import type { Head } from './head';
 import type { Frame } from './moves';
-import { STANDING, type Joint, type Point, type Pose } from './ragdoll';
+import { STANDING, type Joint, type Point, type Pose } from './pose';
 
 /** The same numbers as in character/body.py. */
 export const HEAD_SCALE = 0.33;
@@ -16,7 +16,6 @@ export class Doll {
   readonly head = new THREE.Group();
   private readonly limbs: { mesh: THREE.Mesh; a: Joint; b: Joint; z: number; length: number }[] = [];
   private readonly torso: THREE.Mesh;
-  private readonly lock: THREE.Mesh;
   private body: Body | null = null;
   private face: Head | null = null;
   private shaded = false;
@@ -75,11 +74,6 @@ export class Doll {
     this.head.add(curls);
     this.group.add(this.head);
 
-    // The lock of hair the visitor holds him by
-    this.lock = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.09, 1, 8), hair);
-    this.lock.visible = false;
-    this.group.add(this.lock);
-
     this.group.traverse((object) => {
       if (object instanceof THREE.Mesh) object.castShadow = object.receiveShadow = true;
     });
@@ -102,10 +96,10 @@ export class Doll {
     this.wearSunglasses(this.shaded);
   }
 
-  /** `frame` is the movement he is playing, if he is playing one. */
-  update(pose: Pose, grip: Point | null, look: { yaw: number; pitch: number }, frame?: Frame) {
-    this.body?.update(pose, Boolean(frame));
-    this.raiseHood(Boolean(frame && frame.face[3] > 0.5));
+  /** `frame` is the movement he is playing. In the air his feet follow his legs. */
+  update(pose: Pose, look: { yaw: number; pitch: number }, frame: Frame, inAir = false) {
+    this.body?.update(pose, !inAir);
+    this.raiseHood(frame.face[3] > 0.5);
     for (const { mesh, a, b, z, length } of this.limbs) this.stretch(mesh, pose[a], pose[b], z, length);
 
     const chest = { x: (pose.shoulderL.x + pose.shoulderR.x) / 2, y: (pose.shoulderL.y + pose.shoulderR.y) / 2 };
@@ -115,12 +109,9 @@ export class Doll {
 
     this.head.position.set(pose.head.x, pose.head.y, pose.head.z ?? 0);
     const roll = Math.atan2(chest.x - pose.head.x, pose.head.y - chest.y);
-    const nod = frame ? frame.torso[1] + frame.head[1] : 0;
-    const turn = frame ? frame.torso[2] + frame.head[2] : 0;
+    const nod = frame.torso[1] + frame.head[1];
+    const turn = frame.torso[2] + frame.head[2];
     this.head.rotation.set(look.pitch + nod, look.yaw + turn, roll, 'ZYX');
-
-    this.lock.visible = grip !== null;
-    if (grip) this.stretch(this.lock, { x: pose.head.x, y: pose.head.y + 0.25 }, grip, 0, 1);
   }
 
   /** Sunglasses: from his collar to his nose, or back. */

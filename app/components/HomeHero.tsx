@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import { FiArrowLeft, FiArrowRight, FiDownload, FiLock, FiX } from 'react-icons/fi';
 import { drawers, type Drawer } from '../data/drawers';
 import { roles } from '../data/experience';
-import { results } from '../data/lines';
 import { getProject } from '../data/projects';
 import { site } from '../data/site';
 import { canDraw, stopDrawing, whenIdle } from '../lib/draw';
@@ -13,17 +12,14 @@ import { ButtonLink } from './ButtonLink';
 
 const iconButton = 'inline-flex size-11 items-center justify-center rounded-md text-lg transition-colors hover:bg-ink/10';
 
-/** Whether he has been on this desk since the page loaded. */
-let beenHere = false;
-
 export function HomeHero() {
   const container = useRef<HTMLDivElement>(null);
   const tags = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState<Drawer['slug'] | null>(null);
-  const [result, setResult] = useState('');
   const currentRole = roles[0];
   const project = open ? getProject(open) : undefined;
 
@@ -51,15 +47,11 @@ export function HomeHero() {
             container: container.current,
             tags: tags.current,
             card: card.current,
+            words: words.current ?? undefined,
             reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-            // React Router counts the pages of a visit in `idx`. On the first one he waves
-            fromCup: beenHere || window.history.state?.idx > 0,
             onReady: () => setReady(true),
             onTooSlow: giveUp,
-            onShut: () => setOpen(null),
-            onHit: (target) => setResult(results[target]),
           });
-          beenHere = true;
           stopAnswering = onMoment((moment) => stage.current?.react(moment));
           if (import.meta.env.DEV) Object.assign(window, { lab: stage.current });
         })
@@ -76,7 +68,6 @@ export function HomeHero() {
   const position = drawers.findIndex((drawer) => drawer.slug === open);
   const show = (slug: Drawer['slug'] | null) => {
     setOpen(slug);
-    setResult('');
     stage.current?.openDrawer(slug);
   };
   const step = (by: number) => show(drawers[(position + by + drawers.length) % drawers.length].slug);
@@ -103,7 +94,7 @@ export function HomeHero() {
           <p className="mt-4 max-w-md text-base lg:max-xl:max-w-sm leading-relaxed sm:text-lg">
             Payment flows, analytics and secure releases with React Native, Expo and TypeScript.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
+          <div ref={words} className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
             <ButtonLink to="/work">
               My work <FiArrowRight aria-hidden />
             </ButtonLink>
@@ -126,18 +117,15 @@ export function HomeHero() {
             <button
               key={slug}
               type="button"
+              aria-label={getProject(slug)?.title}
               aria-expanded={open === slug}
               onClick={() => show(open === slug ? null : slug)}
               onPointerEnter={(event) => event.pointerType === 'mouse' && stage.current?.peek(slug)}
               onPointerLeave={() => stage.current?.peek(null)}
               onFocus={(event) => event.currentTarget.matches(':focus-visible') && stage.current?.peek(slug, true)}
               onBlur={() => stage.current?.peek(null)}
-              className="absolute top-0 left-0 flex cursor-pointer items-end justify-center rounded-md px-2 pb-2 focus-visible:-outline-offset-4 lg:pb-3"
-            >
-              <span className="rounded-sm bg-paper px-2 py-1 text-center font-display text-sm leading-tight sm:text-base text-balance text-ink shadow sm:px-3 lg:text-lg">
-                {getProject(slug)?.title}
-              </span>
-            </button>
+              className="absolute top-0 left-0 cursor-pointer rounded-md focus-visible:-outline-offset-4"
+            />
           ))}
         </div>
         <div
@@ -182,17 +170,7 @@ export function HomeHero() {
             </>
           )}
         </div>
-        {ready && (
-          <button
-            type="button"
-            onClick={() => stage.current?.throwNext()}
-            className={`absolute top-2 left-5 inline-flex min-h-11 items-center rounded-lg bg-[#0f2527] px-5 font-medium text-[#edebe2] ring-1 ring-[#edebe2]/40 transition-colors hover:bg-[#7a4300] sm:left-8 lg:top-6 lg:right-[max(2rem,calc(50%-568px))] lg:left-auto ${open ? 'max-lg:hidden' : ''}`}
-          >
-            Throw him
-          </button>
-        )}
         <p aria-live="polite" className="sr-only">
-          {result}
           {project && `Drawer open: ${project.title}. ${project.summary}`}
         </p>
       </div>

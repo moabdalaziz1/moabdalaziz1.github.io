@@ -129,7 +129,7 @@ export class HeadViewer {
     const blend = 1 - Math.exp(-dt * 5);
     look.yaw += (this.pointer.x * 0.7 * attention - look.yaw) * blend;
     look.pitch += (this.pointer.y * 0.35 * attention - look.pitch) * blend;
-    this.doll.update(pose, null, look, performer.frame);
+    this.doll.update(pose, look, performer.frame);
 
     head.smile = Math.max(face[0], Number(this.smile));
     head.wow = face[1];

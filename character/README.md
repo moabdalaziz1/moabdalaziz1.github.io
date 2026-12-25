@@ -15,7 +15,7 @@ npx gltfpack -i hoodie.glb -o app/assets/character/hoodie.glb -cc -kn -km -kv -v
 
 Keep those gltfpack flags: the site needs the node and bone names (`eyeL`, `upperArmL`…), the `smile` and `wow` shapes (in that order), and unscaled positions with float UVs for the curl movement.
 
-The bones match the joints in `app/scene/ragdoll.ts`, and `app/scene/body.ts` moves them.
+The bones match the joints in `app/scene/pose.ts`, and `app/scene/body.ts` moves them.
 
 ## Pictures of the room
 
@@ -23,5 +23,5 @@ The bones match the joints in `app/scene/ragdoll.ts`, and `app/scene/body.ts` mo
 show the open drawers in the case studies. Both are pictures of the real scene. After changing the furniture in `app/scene/room.ts`, take
 them again on the dev server with `window.lab`:
 
-- stills: 2200 × 846 (beside) and 1720 × 861 (stacked), with him idle at 60% and 42% of the width
-- drawers: open one (`lab.room.openDrawer(slug, true)`), render it close up and save it at 720 × 480
+- stills: 2200 × 846 (beside) and 1720 × 861 (stacked), with him idle at 50% and 30% of the width (`ROOM` in `stage.ts`, and `.room-still` in `app.css`). Wait until the rope hangs still
+- drawers: open one (`lab.room.openDrawer(slug, true)`), hide him, render it close up from above and save it at 720 × 480

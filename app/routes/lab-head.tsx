@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 import LabOutfits from '../components/LabOutfits';
 import type { HeadViewer } from '../scene/head-viewer';
 import type { Move } from '../scene/moves';
@@ -103,9 +102,6 @@ export default function LabHead() {
           <button type="button" className={button} onClick={() => viewer.current?.bounce()}>
             Bounce the curls
           </button>
-          <Link to="/lab" className="px-4 py-2 text-sm font-medium underline">
-            Throw him
-          </Link>
         </div>
       </div>
     </section>

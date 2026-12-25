@@ -36,13 +36,15 @@ export function wood() {
 
 /** The street across from his window. Invented: it's no real address. */
 export function cairo(night: boolean) {
-  return painted(516, 600, (c, random) => {
-    const sky = c.createLinearGradient(0, 0, 0, 600);
+  // Wider than the window: from the side you see more of the street
+  return painted(760, 880, (c, random) => {
+    const sky = c.createLinearGradient(0, 100, 0, 740);
     for (const [at, color] of night
       ? ([[0, '#0b1a2e'], [0.6, '#25405a'], [1, '#8a5a3c']] as const)
       : ([[0, '#8fcbe0'], [0.65, '#dcebe0'], [1, '#f6dcae']] as const)) sky.addColorStop(at, color);
     c.fillStyle = sky;
-    c.fillRect(0, 0, 516, 600);
+    c.fillRect(0, 0, 760, 880);
+    c.translate(122, 140);
 
     if (night) {
       c.fillStyle = '#f4ecd0';
@@ -53,14 +55,14 @@ export function cairo(night: boolean) {
     }
 
     const houses = night ? ['#1b2c3c', '#22364a', '#182633'] : ['#d8b98f', '#c9a37a', '#e2c9a4'];
-    let x = -20;
-    for (let i = 0; x < 516; i++) {
+    let x = -130;
+    for (let i = 0; x < 640; i++) {
       const width = 95 + random() * 60;
       const top = 250 + random() * 130;
       c.fillStyle = houses[i % 3];
-      c.fillRect(x, top, width, 600);
+      c.fillRect(x, top, width, 740);
       // Windows, some of them awake
-      for (let wy = top + 24; wy < 590; wy += 42) {
+      for (let wy = top + 24; wy < 730; wy += 42) {
         for (let wx = x + 14; wx < x + width - 22; wx += 32) {
           c.fillStyle = night ? (random() > 0.55 ? '#ffc977' : '#0f1d29') : '#7b6a58';
           c.fillRect(wx, wy, 16, 22);
@@ -107,6 +109,78 @@ export function liveBanner() {
     c.font = '500 36px system-ui, sans-serif';
     c.fillText('1 watching. It’s you.', 200, 43);
   });
+}
+
+/** A name cut into the front of a drawer, `width` by `height` scene units. Everything around the letters is see-through. */
+export function engraving(text: string, width: number, height: number) {
+  const W = 1024;
+  const H = Math.round((W * height) / width);
+  const words = text.split(' ');
+  const splits = words.map((_, i) => [words.slice(0, i).join(' '), words.slice(i).join(' ')].filter(Boolean));
+
+  const draw = (c: CanvasRenderingContext2D) => {
+    // The biggest letters that fit, on one line or on two
+    let size = 150;
+    let lines = splits[0];
+    const fits = (option: string[]) => option.every((line) => c.measureText(line).width < W * 0.95);
+    for (; size > 60; size -= 4) {
+      c.font = `600 ${size}px 'Rubik Variable', sans-serif`;
+      const best = [...splits.filter(fits)].sort((a, b) => a.length - b.length || Math.abs(c.measureText(a[0]).width - c.measureText(a.at(-1)!).width) - Math.abs(c.measureText(b[0]).width - c.measureText(b.at(-1)!).width))[0];
+      if (!best) continue;
+      lines = best;
+      break;
+    }
+    const write = (context: CanvasRenderingContext2D, color: string, dy = 0) => {
+      context.font = c.font;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillStyle = context.strokeStyle = color;
+      // A round tool leaves round corners
+      context.lineWidth = 7;
+      context.lineJoin = context.lineCap = 'round';
+      lines.forEach((line, i) => {
+        const y = H / 2 + (i - (lines.length - 1) / 2) * size * 1.05 + dy;
+        context.fillText(line, W / 2, y);
+        context.strokeText(line, W / 2, y);
+      });
+    };
+    const layer = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      return canvas.getContext('2d')!;
+    };
+    // Everything except the letters, which throws its shadow into them
+    const front = layer();
+    front.fillRect(0, 0, W, H);
+    front.globalCompositeOperation = 'destination-out';
+    write(front, '#000');
+    const groove = layer();
+    write(groove, '#4f4737');
+    groove.globalCompositeOperation = 'source-atop';
+    groove.shadowColor = 'rgb(14 9 3 / 1)';
+    groove.shadowBlur = 12;
+    groove.shadowOffsetY = 8;
+    groove.drawImage(front.canvas, 0, 0);
+
+    c.clearRect(0, 0, W, H);
+    // The light comes from above, so it catches the lower edge
+    c.filter = 'blur(2px)';
+    write(c, '#fff', 5);
+    write(c, 'rgb(20 14 6 / 0.35)', -3);
+    c.filter = 'none';
+    c.drawImage(groove.canvas, 0, 0);
+  };
+
+  const texture = painted(W, H, draw);
+  texture.anisotropy = 8;
+  // The font may still be on its way
+  void document.fonts.load("600 100px 'Rubik Variable'", text).then(() => {
+    const c = (texture.image as HTMLCanvasElement).getContext('2d');
+    if (c) draw(c);
+    texture.needsUpdate = true;
+  });
+  return texture;
 }
 
 /** The board in the classroom drawer. */
