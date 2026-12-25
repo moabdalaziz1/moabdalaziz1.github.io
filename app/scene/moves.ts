@@ -72,6 +72,14 @@ const point = (side: -1 | 1) => (t: number) => {
   return f;
 };
 
+/** When he bites, in seconds. After the last one there is nothing left. */
+export const BITES = [0.9, 3.5, 5, 6.3];
+/** How long the cheese holds on after each bite. */
+export const SNAP = [1.25, 0.6, 0.4];
+export const EATEN = BITES[BITES.length - 1];
+/** A moment to enjoy it, and he's done. */
+export const MEAL = EATEN + 1.6;
+
 /** Down a rope with one hand, because the other one has to look relaxed. */
 const climb = (t: number) => {
   const f = stand();
@@ -88,8 +96,10 @@ const climb = (t: number) => {
   return f;
 };
 
+const pointLeft = point(-1);
+
 const moves = {
-  pointLeft: point(-1),
+  pointLeft,
   pointRight: point(1),
 
   climb,
@@ -237,6 +247,59 @@ const moves = {
     return f;
   },
 
+  /** Pizza, with everything it needs: the bite, the cheese that comes along, and the look afterwards. */
+  eat(t) {
+    const f = stand();
+    // How much is left between his hand and his mouth
+    const left = 0.44 - 0.11 * BITES.reduce((sum, bite) => sum + ramp(t, bite, bite + 0.1), 0);
+    const near = max(...BITES.map((bite) => hold(t, bite - 0.45, bite - 0.05, bite + 0.08, bite + 0.5)));
+    const pull = BITES.slice(0, 3).reduce((sum, bite, i) => sum + hold(t, bite + 0.1, bite + SNAP[i], bite + SNAP[i] + 0.1, bite + SNAP[i] + 0.5), 0);
+    const chewing = BITES.reduce((sum, bite) => sum + hold(t, bite + 0.3, bite + 0.5, bite + 1.1, bite + 1.4), 0);
+    const chew = sin(t * 13) * min(chewing, 1);
+    const happy = ramp(t, EATEN + 0.2, EATEN + 0.5);
+    const done = ramp(t, EATEN + 0.25, EATEN + 0.8);
+    f.hips = [0, -0.01 - near * 0.015, 0];
+    f.torso = [-0.03 * pull, 0.05 * near - 0.1 * pull, 0];
+    f.head = [0.05 * pull + chew * 0.02, 0.1 * near - 0.22 * pull + chew * 0.03, 0.1 * near];
+    const x = -0.03 - left * 0.8;
+    const y = 0.14 - left * 0.3;
+    f.handL = [
+      (x - 0.1 * (1 - near) - 0.2 * pull) * (1 - done) - 0.335 * done,
+      (y - 0.12 * (1 - near) - 0.2 * pull) * (1 - done) - 0.43 * done,
+      (0.36 + 0.06 * pull) * (1 - done) + 0.02 * done,
+    ];
+    f.elbowL = [-1, -0.7, 0];
+    // The other hand catches what falls
+    const under = 1 - done;
+    f.handR = [0.335 - 0.3 * under, -0.43 + 0.24 * under, 0.02 + 0.28 * under];
+    f.elbowR = [1, -0.5, 0];
+    const open = max(...BITES.map((bite) => hold(t, bite - 0.35, bite - 0.12, bite - 0.02, bite + 0.06)));
+    f.face = [happy, max(open, 0.25 * pull), max(0.5 * min(chewing, 1), happy * 0.5), 0];
+    f.gaze = [-0.2 * near, 0.2 * pull];
+    return f;
+  },
+
+  /** Leans in and takes a slice. */
+  grab(t) {
+    const f = stand();
+    const down = hold(t, 0, 0.35, 0.5, 0.9);
+    f.torso = [0.1 * down, 0.2 * down, -0.2 * down];
+    f.head = [0, 0.15 * down, 0.2 * down];
+    f.handL = [-0.335 + 0.4 * down, -0.43 + 0.3 * down, 0.02 + 0.38 * down];
+    f.elbowL = [-1, -0.4, 0];
+    f.face[0] = 1;
+    return f;
+  },
+
+  /** Points at what's below him with one hand and holds something out to you with the other. */
+  offer(t) {
+    const f = pointLeft(t);
+    f.handR = [0.4, 0.02 + sin(t * 1.8) * 0.012, 0.3];
+    f.elbowR = [1, -0.6, 0];
+    f.face[0] = 1;
+    return f;
+  },
+
   /** Before coffee. Arms out, eyes half shut. */
   zombie(t) {
     const f = stand();
@@ -363,6 +426,11 @@ export class Performer {
     this.move = move;
     this.from = this.frame;
     this.time = 0;
+  }
+
+  /** How long he has been doing it. */
+  get seconds() {
+    return this.time;
   }
 
   /** Holds the movement still at one second. */

@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { FIRST, drawers, type Drawer } from '../data/drawers';
 import type { Moment } from '../lib/moments';
+import { deliver, eatAtDesk, isDelivered, isHungry, slicesLeft } from '../lib/pizza';
 import { Actor } from './actor';
 import { Body } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
+import { Delivery, Slice } from './pizza';
 import { coffee, paperSheet } from './props';
 import { Room, drawerX } from './room';
 import { Rope } from './rope';
@@ -45,6 +47,9 @@ const SLOW = 1 / 32;
 /** Seconds without a visitor doing anything before he needs coffee. */
 const COFFEE_AFTER = 25;
 const CUPS = 4;
+/** Seconds between his hello and the pizza, and between the pizza and his first slice. */
+const PIZZA_AFTER = 4.5;
+const SLICE_AFTER = 0.6;
 const SHEET_TIME = 5;
 /** How much further than his head his eyes turn. */
 const EYES = { yaw: 0.45, pitch: 0.4 };
@@ -61,6 +66,11 @@ export class Stage {
   private readonly rope = new Rope();
   private readonly steam = new Steam();
   private readonly screen = new Screen();
+  private readonly pizza = new Delivery(slicesLeft());
+  private readonly slice = new Slice();
+  private pizzaIn = PIZZA_AFTER;
+  /** Seconds until he goes and gets a slice of the pizza that has just come in. */
+  private sliceIn = Infinity;
   private readonly sun = new THREE.DirectionalLight('#fff4e0', 2.6);
   private readonly sky = new THREE.HemisphereLight('#e8fbff', '#8d8068', 1.5);
   private readonly lamp = new THREE.PointLight('#ffc48a', 0, 11, 1.2);
@@ -84,6 +94,7 @@ export class Stage {
   private inviteIn = 1;
   private helloFor = 0;
   private quiet = 0;
+  private dark = true;
   private cups = 0;
   private sheetFor = 0;
   private readonly sheet = paperSheet();
@@ -112,6 +123,10 @@ export class Stage {
     this.actor = new Actor(options.reducedMotion, {
       onArrived: () => this.greet(),
       onSip: () => void (this.cups = this.room.stackCup()),
+      onSlice: () => {
+        eatAtDesk();
+        this.pizza.box.count = slicesLeft();
+      },
     });
     if (options.reducedMotion) this.room.leaveAjar(FIRST, true);
 
@@ -126,7 +141,9 @@ export class Stage {
     this.moon.position.set(6, 2.6, 4);
     this.mug.scale.setScalar(0.6);
     this.mug.visible = this.sheet.visible = false;
-    this.scene.add(this.rope.mesh, this.steam.mesh, this.screen.mesh, this.mug, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
+    this.scene.add(this.rope.mesh, this.steam.mesh, this.screen.mesh, this.pizza.group, this.slice.group, this.mug, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
+
+    if (isDelivered() || options.reducedMotion) this.pizza.start(true);
 
     // Until he arrives, or if he never does, the grey doll does the job
     Promise.all([Head.load(options.container.clientWidth < 768), Body.load('hoodie')]).then(
@@ -275,7 +292,7 @@ export class Stage {
   }
 
   private applyTheme() {
-    const dark = document.documentElement.classList.contains('dark');
+    const dark = (this.dark = document.documentElement.classList.contains('dark'));
     this.scene.background = new THREE.Color(dark ? '#0f2527' : '#bfe3e1');
     this.sun.color.set(dark ? '#8fb8d8' : '#fff4e0');
     this.sun.intensity = dark ? 0.7 : 2.6;
@@ -331,10 +348,12 @@ export class Stage {
       this.actor.rest(this.resting);
     }
     this.updateProps(dt);
+    this.updatePizza(dt);
     this.updateLook(dt);
-    this.rope.update(this.options.reducedMotion ? 0 : dt, this.actor.rope);
+    this.rope.update(this.options.reducedMotion ? 0 : dt, this.actor.rope ?? this.pizza.rope);
     this.steam.update(this.options.reducedMotion ? 0 : dt);
     this.doll.update(this.actor.pose, this.look, this.actor.performer.frame, this.actor.isInAir);
+    this.slice.update(dt, this.actor.slice, this.actor.pose.handL, this.doll.head);
     this.updateFace(dt);
     this.updateCamera(dt);
     this.screen.update(dt, this.renderer, this.scene, this.filmRate);
@@ -351,7 +370,7 @@ export class Stage {
 
   /** The first drawer shakes now and then, until somebody opens one. If nobody does, it stays ajar. */
   private updateInvite(dt: number) {
-    if (this.invites <= 0 || !this.head || this.options.reducedMotion || this.actor.state !== 'standing') return;
+    if (this.invites <= 0 || !this.head || this.options.reducedMotion || (this.actor.state !== 'standing' && this.actor.state !== 'snacking')) return;
     this.inviteIn -= dt;
     if (this.inviteIn > 0) return;
     this.inviteIn = INVITE.every;
@@ -361,13 +380,31 @@ export class Stage {
     this.actor.rest('idle');
   }
 
-  /** Coffee when nobody needs him, and the sheet of paper that is him, but flat. */
+  /** The pizza comes in on the rope once he has said hello, and he can't leave it alone. */
+  private updatePizza(dt: number) {
+    const { actor, pizza } = this;
+    const free = actor.state === 'standing' && !this.drawer && this.helloFor <= 0 && this.head;
+    if (pizza.isWaiting) {
+      if (!free || (this.pizzaIn -= dt) > 0) return;
+      pizza.start();
+      actor.performer.play('surprised');
+      this.sliceIn = SLICE_AFTER;
+      deliver();
+    }
+    pizza.update(dt);
+    if (pizza.isComing || !free || (this.sliceIn -= dt) > 0) return;
+    this.sliceIn = Infinity;
+    actor.fetchPizza();
+  }
+
+  /** When nobody needs him he eats at night and drinks coffee in the morning. And the sheet of paper that is him, but flat. */
   private updateProps(dt: number) {
     const { actor, mug, sheet } = this;
     this.quiet += dt;
-    if (this.quiet > COFFEE_AFTER && this.cups < CUPS && !this.drawer && this.invites <= 0) {
+    if (this.quiet > COFFEE_AFTER && !this.drawer && this.invites <= 0) {
       this.quiet = 0;
-      actor.fetchCoffee();
+      if (this.dark && !this.pizza.isWaiting && isHungry()) actor.fetchPizza();
+      else if (this.cups < CUPS) actor.fetchCoffee();
     }
     mug.visible = actor.isSipping;
     const { handL } = actor.pose;
@@ -408,7 +445,7 @@ export class Stage {
     const { head } = actor.pose;
     // On his way in, while he says hello and while he shows something, he looks at you. Otherwise he watches the pointer.
     const shows = actor.performer.move === 'pointLeft' || actor.performer.move === 'pointRight';
-    const watched = actor.state === 'standing' && !shows && this.helloFor <= 0 ? pointer : null;
+    const watched = this.pizza.isComing ? this.pizza.position : actor.state === 'standing' && !shows && this.helloFor <= 0 ? pointer : null;
     // You are where the camera is. His eyes add to the turn of his head (see updateFace), so the head goes only part of the way.
     const you = this.camera.position;
     const away = you.z - (head.z ?? 0);

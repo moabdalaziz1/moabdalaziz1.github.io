@@ -119,7 +119,17 @@ The card of an open drawer has the project's summary, a link to its case study, 
 - **On the other pages** he points at what he's standing on.
 - **With reduced motion** nothing shakes or walks: the first drawer is ajar, and he's already next to the one you open.
 
-## 8. Page by page: the wrong doors
+## 8. The pizza
+
+One pizza lasts as long as a visit.
+- **It comes the way he does:** down the rope and in through the window, a few seconds after he says hello. He fetches a slice, and the cheese doesn't let go.
+- **Every page costs a slice.** Work, Experience, About and each case study take one out of the box, and he arrives there with it in his hand. The box next to him shows what's left.
+- **The last slice is for you.** On Contact he holds it out of the screen. He never eats that one.
+- **Pizza at night, coffee in the morning,** when nobody does anything for a while.
+- **Work comes first.** If somebody opens a drawer while he eats, he drops everything and shows it.
+- **With reduced motion** the box is already there and nobody eats.
+
+## 9. Page by page: the wrong doors
 
 Every page is another corner of the same room, and he never arrives the normal way. He leaves through the nearest opening and comes out somewhere impossible. It takes under a second, and the page never waits for him. URLs stay the same.
 
@@ -133,7 +143,7 @@ Every page is another corner of the same room, and he never arrives the normal w
 | **Contact** | Inside the laptop screen | Walks into the biscuit tin, comes out on screen in a blazer | Email, links and the same form |
 | **404** | Behind the desk, in the cables | Comes out of a wall socket, holding a plug | "No signal. I may have unplugged something." Links to Home and Work |
 
-## 9. Small moments
+## 10. Small moments
 
 | When | What happens |
 | --- | --- |
@@ -148,7 +158,7 @@ Every page is another corner of the same room, and he never arrives the normal w
 | Languages on About | "Under pressure: Arabic." |
 | Hidden football | A small folded scarf at the back of a drawer. No team name or crest |
 
-## 10. How it's built
+## 11. How it's built
 
 - **One scene for the whole site.** It lives above the routes, so he survives page changes. Each page gives it a place to appear, and it pauses when off screen or in a hidden tab.
 - **The page comes first.** Prerendered HTML stays the real content. The 3D loads afterwards, on top of a still image of the same scene.
@@ -173,7 +183,7 @@ Every page is another corner of the same room, and he never arrives the normal w
 
 **Must not break:** URLs, page titles and descriptions, sitemap, structured data, the Search Console tag, the CV link, the skip link, focus order, and both themes. The social preview image gets a new picture at the same address.
 
-## 11. Build plan
+## 12. Build plan
 
 Every step ends with something you can try locally and your feedback. All work happens on a branch called `on-air`. Nothing is deployed until you say so.
 
@@ -187,14 +197,14 @@ Every step ends with something you can try locally and your feedback. All work h
 | **6. The new look everywhere** | Colors, type and layout on every page | Work, CV and Contact are reachable within seconds, on desktop and mobile |
 | **7. Drawers** | Work page and case studies, including the NDA gag | You've checked every NDA line |
 | **8. The guide** | He points and walks to the drawers (this replaced the phone hunt) | Every drawer opens with mouse, touch and keyboard |
-| **9. Small moments** | Section 9, the wrong doors, plus Experience, About, Contact and 404 | Each one is funny once and not annoying twice |
+| **9. Small moments** | Section 10, the pizza, the wrong doors, plus Experience, About, Contact and 404 | Each one is funny once and not annoying twice |
 | **10. Polish and launch** | Real-phone testing, accessibility pass, new preview image, clip | You say "deploy" |
 
 **Earliest launch:** after step 6. Steps 7 to 9 can go live one at a time.
 
 **Checked at every step:** lint, typecheck, build, desktop and mobile sizes, both themes, keyboard, reduced motion, and no console errors.
 
-## 12. Risks
+## 13. Risks
 
 | Risk | Answer |
 | --- | --- |
@@ -205,7 +215,7 @@ Every step ends with something you can try locally and your feedback. All work h
 | The room looks cluttered | Few objects, all useful to a joke or a page. Anything else goes |
 | An NDA joke goes too far | Rule 3, and your approval of every line in step 7 |
 
-## 13. What I need from you
+## 14. What I need from you
 
 1. **Feedback after every step.**
 2. **The Android model** you'll test on, by step 5.

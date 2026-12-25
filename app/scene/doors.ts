@@ -187,7 +187,7 @@ function screen(): Door {
     outfit: 'blazer',
     stand,
     size: 0.8,
-    move: 'pointLeft',
+    move: 'offer',
     time: 0.7,
     enter(him, t) {
       // Switched on like an old television: a line first, then a picture

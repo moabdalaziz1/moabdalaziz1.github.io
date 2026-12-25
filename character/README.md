@@ -23,5 +23,5 @@ The bones match the joints in `app/scene/pose.ts`, and `app/scene/body.ts` moves
 show the open drawers in the case studies. Both are pictures of the real scene. After changing the furniture in `app/scene/room.ts`, take
 them again on the dev server with `window.lab`:
 
-- stills: 2200 × 846 (beside) and 1720 × 861 (stacked), with him idle at 50% and 30% of the width (`ROOM` in `stage.ts`, and `.room-still` in `app.css`). Wait until the rope hangs still and call `lab.screen.update` a few times, so his laptop shows the room
+- stills: 2200 × 846 (beside) and 1720 × 861 (stacked), with him idle at 50% and 30% of the width (`ROOM` in `stage.ts`, and `.room-still` in `app.css`). Set `lab.pizzaIn = Infinity` so the pizza hasn't come yet, wait until the rope hangs still and call `lab.screen.update` a few times, so his laptop shows the room
 - drawers: open one (`lab.room.openDrawer(slug, true)`), hide him, render it close up from above and save it at 720 × 480

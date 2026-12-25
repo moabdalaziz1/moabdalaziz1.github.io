@@ -1,14 +1,16 @@
-import { Performer, type Move } from './moves';
+import { MEAL, Performer, type Move } from './moves';
 import { JOINTS, STANDING, type Point, type Pose } from './pose';
 import { HOME_X, SILL } from './world';
 
-export type ActorState = 'away' | 'entering' | 'standing' | 'strolling' | 'fetching';
+export type ActorState = 'away' | 'entering' | 'standing' | 'strolling' | 'fetching' | 'snacking';
 
 export interface ActorEvents {
   /** He let go of the rope and stands on his desk. */
   onArrived?: () => void;
   /** He finished a cup of coffee. */
   onSip?: () => void;
+  /** He took a slice out of the box. */
+  onSlice?: () => void;
 }
 
 /** Where he stands to show something, and how he shows it. */
@@ -22,6 +24,8 @@ const ENTRANCE = { slide: 1.25, step: 0.32, look: 0.6, leap: 0.85, land: 0.55 };
 const OUTSIDE = { y: 8.6, z: -4.25 };
 /** The coffee run: there, the sip, and back. */
 const FETCH = { there: 3, sip: 2.1, back: 1.1, x: HOME_X - 0.72 };
+/** Next to the pizza, and how long he needs to choose. */
+const PIZZA = { x: 2.75, choose: 0.9, take: 0.45 };
 /** The front of the desk, clear of the cup and the laptop. He walks there. */
 const LANE = 1.5;
 const PACE = 4.2;
@@ -42,6 +46,7 @@ export class Actor {
   private spot: Spot | null = null;
   private resting: Move = 'idle';
   private time = 0;
+  private snack: 'going' | 'taking' | 'carrying' | 'eating' = 'going';
 
   constructor(still: boolean, events: ActorEvents = {}) {
     this.still = still;
@@ -73,13 +78,27 @@ export class Actor {
     this.spot = spot;
     if (this.state === 'away') return;
     if (this.still) this.goTo(spot?.x ?? HOME_X, 0, spot ? LANE : 0);
-    else if (spot && this.state === 'fetching') this.enter('strolling');
+    else if (spot && (this.state === 'fetching' || this.state === 'snacking')) this.enter('strolling');
   }
 
   /** Shuffles to the big cup, has a sip and comes back as a person. */
   fetchCoffee() {
     if (this.state !== 'standing' || this.still || this.spot || this.root.z > 0) return;
     this.enter('fetching');
+  }
+
+  /** Walks over to the pizza, takes a slice home and eats it there. */
+  fetchPizza() {
+    if (this.state !== 'standing' || this.still || this.spot || this.root.z > 0) return;
+    this.snack = 'going';
+    this.enter('snacking');
+  }
+
+  /** How long he has been eating the slice in his hand: 0 while he carries it, null without one. */
+  get slice() {
+    if (this.state !== 'snacking' || this.snack === 'going') return null;
+    if (this.snack === 'taking') return this.time > PIZZA.take ? 0 : null;
+    return this.snack === 'eating' ? this.time : 0;
   }
 
   get isSipping() {
@@ -103,6 +122,7 @@ export class Actor {
     if (this.state === 'entering') this.updateEntering();
     else if (this.state === 'strolling') this.updateStrolling(dt);
     else if (this.state === 'fetching') this.updateFetching();
+    else if (this.state === 'snacking') this.updateSnacking(dt);
     else if (this.state === 'standing') this.updateStanding();
     this.place(this.still ? 1 : dt);
     if (this.still) this.performer.rewind();
@@ -164,18 +184,44 @@ export class Actor {
   }
 
   private updateStrolling(dt: number) {
-    const { root, spot } = this;
-    const goal = { x: spot?.x ?? HOME_X, z: spot ? LANE : 0 };
+    const { spot } = this;
+    if (!this.walk(spot?.x ?? HOME_X, spot ? LANE : 0, dt)) return;
+    this.enter('standing');
+    this.play(spot?.move ?? this.resting);
+  }
+
+  /** One step along the front of the desk. True once he is there. */
+  private walk(x: number, z: number, dt: number) {
+    const { root } = this;
+    const goal = { x, z };
     const step = PACE * dt;
     this.play('walk');
     // He gets out from between the cup and the laptop before he walks past them
-    const clear = !spot || root.z > LANE * 0.6;
+    const clear = !z || root.z > LANE * 0.6;
     root.x += clamp(goal.x - root.x, -step, step) * (clear ? 1 : 0.25);
-    if (spot || Math.abs(goal.x - root.x) < 0.5) root.z += clamp(goal.z - root.z, -step, step);
-    if (Math.abs(goal.x - root.x) > 0.01 || Math.abs(goal.z - root.z) > 0.01) return;
+    if (z || Math.abs(goal.x - root.x) < 0.5) root.z += clamp(goal.z - root.z, -step, step);
+    if (Math.abs(goal.x - root.x) > 0.01 || Math.abs(goal.z - root.z) > 0.01) return false;
     this.goTo(goal.x, 0, goal.z);
-    this.enter('standing');
-    this.play(spot?.move ?? this.resting);
+    return true;
+  }
+
+  private updateSnacking(dt: number) {
+    const next = (snack: typeof this.snack, move: Move) => {
+      this.snack = snack;
+      this.time = 0;
+      this.play(move);
+    };
+    if (this.snack === 'going') {
+      if (this.walk(PIZZA.x, LANE, dt)) next('taking', 'grab');
+    } else if (this.snack === 'taking') {
+      if (this.time - dt <= PIZZA.take && this.time > PIZZA.take) this.events.onSlice?.();
+      if (this.time > PIZZA.choose) next('carrying', 'walk');
+    } else if (this.snack === 'carrying') {
+      if (this.walk(HOME_X, 0, dt)) next('eating', 'eat');
+    } else if (this.time > MEAL) {
+      this.enter('standing');
+      this.play(this.resting);
+    }
   }
 
   private updateFetching() {
