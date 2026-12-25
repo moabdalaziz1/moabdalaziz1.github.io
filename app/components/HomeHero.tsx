@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
-import { FiArrowLeft, FiArrowRight, FiDownload, FiLock, FiX } from 'react-icons/fi';
+import { FiArrowLeft, FiArrowRight, FiFileText, FiLock, FiX } from 'react-icons/fi';
 import { drawers, type Drawer } from '../data/drawers';
 import { roles } from '../data/experience';
 import { getProject } from '../data/projects';
@@ -100,7 +100,7 @@ export function HomeHero() {
               My work <FiArrowRight aria-hidden />
             </ButtonLink>
             <ButtonLink to={site.resumeUrl} variant="secondary" download>
-              <FiDownload aria-hidden /> CV
+              <FiFileText aria-hidden /> CV
             </ButtonLink>
             <ButtonLink to="/contact" variant="ghost">
               Contact

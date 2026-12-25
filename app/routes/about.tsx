@@ -1,4 +1,4 @@
-import { FiArrowUpRight, FiDownload } from 'react-icons/fi';
+import { FiArrowUpRight, FiFileText } from 'react-icons/fi';
 import profile from '../assets/images/profile.jpg';
 import { ButtonLink } from '../components/ButtonLink';
 import { RoomHeader } from '../components/RoomHeader';
@@ -29,7 +29,7 @@ export default function About() {
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <ButtonLink to={site.resumeUrl} download>
-            <FiDownload aria-hidden /> Download CV
+            <FiFileText aria-hidden /> View CV
           </ButtonLink>
           <ButtonLink to="/contact" variant="secondary">
             Get in touch

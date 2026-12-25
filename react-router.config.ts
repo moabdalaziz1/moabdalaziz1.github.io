@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Config } from '@react-router/dev/config';
+import cv from './app/data/cv.json';
 import { projects } from './app/data/projects';
 import { site } from './app/data/site';
 
@@ -35,6 +36,13 @@ async function assertNoPrivatePhotos(outputDir: string) {
   }
 }
 
+/** The curtain shows pictures of the CV, so they have to be of the same CV as the one people download. */
+async function assertCvPictures() {
+  if ((await sha256(path.join('public', site.resumeUrl))) !== cv.sha256) {
+    throw new Error('The CV has changed, but its pictures have not. Run `python scripts/cv.py` (see the top of that file).');
+  }
+}
+
 export default {
   // Static site for GitHub Pages: no server, every page prerendered to HTML.
   ssr: false,
@@ -42,6 +50,7 @@ export default {
   async buildEnd({ reactRouterConfig }) {
     const client = path.join(reactRouterConfig.buildDirectory, 'client');
 
+    await assertCvPictures();
     await assertNoPrivatePhotos(reactRouterConfig.buildDirectory);
 
     // GitHub Pages serves 404.html for unknown URLs. The SPA fallback boots the

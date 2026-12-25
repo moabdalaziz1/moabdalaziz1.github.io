@@ -30,7 +30,7 @@ All content lives in `app/data/`:
 | `certificates.ts` | Certifications |
 
 - **New project:** add an entry to `projects.ts`. Put its screenshot in `public/projects/` and set `image: '/projects/<file>'`. Leave `image` out for confidential work to get the styled placeholder instead.
-- **New CV:** replace `public/Mohamed-Abdulaziz-CV.pdf`, keeping the file name.
+- **New CV:** replace `public/Mohamed-Abdulaziz-CV.pdf`, keeping the file name. Then run `python scripts/cv.py` (it says at the top what it needs), which makes the pictures of it that the site shows. The build fails if you forget.
 
 ## Deployment
 

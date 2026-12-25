@@ -36,7 +36,8 @@ There is no test suite.
 - Opening a project zooms into its drawer: a view transition (`enterDrawer()` in `app/lib/enter.ts`, `into-drawer` in `app.css`) over the page that is already there. Off with reduced motion.
 - The pizza is only on Home. `app/lib/pizza.ts` counts the slices of one visit (session storage). `app/scene/pizza.ts` has the box, the delivery on the rope, the slice in his hand and its cheese; the `eat` move in `moves.ts` owns the timing (`BITES`, `SNAP`). Below the drawers, `<Ride>` keeps a lane free on the right (`.ride` in `app.css`), where `app/scene/ride.ts` lets him down on a rope as the visitor scrolls, eating.
 - Coffee: on Work he sits on the rim of a big cup, on Experience on his chair, with a small cup in his hand (`coffee` move, `cup` in `doors.ts`). `drink()` in `moves.ts` works out where his hand has to be so that the rim touches his lips, and `Mug` (`mug.ts`) hangs the cup on that hand by its handle: change `CUP_IN_HAND`, not the poses.
-- Small moments: `app/lib/moments.ts` passes on what visitors do (theme, CV) to whichever scene is on the page, and he reacts without words. `app/data/lines.ts` has the text for screen readers and the contact form.
+- The CV: every link to `site.resumeUrl` lets a roller blind down with the CV on it instead of downloading (`CvLinks.tsx` catches the clicks, `CvCurtain.tsx` is the `<dialog>`, `.cv` in `app.css`). Its sheets turn like paper, and the download button is on its bar. The links stay real links to the file. The pictures (`app/assets/cv/`) and text (`app/data/cv.json`) are made from the PDF by `scripts/cv.py`: run it after every change to the PDF, or the build fails.
+- Small moments: `app/lib/moments.ts` passes on what visitors do (theme, closing the CV) to whichever scene is on the page, and he reacts without words. `app/data/lines.ts` has the text for screen readers and the contact form.
 - Animation: nothing fades in on scroll or load. Motion belongs to the 3D character and to drawers sliding open on hover, and stays behind `prefers-reduced-motion`. Don't hide content with JS-driven initial `opacity: 0`.
 - Contact form (`app/components/ContactForm.tsx`): React Hook Form + Yup, sent with `emailjs.send`. The EmailJS template variables are `name`, `email` and `message`; the IDs are public by design.
 
@@ -45,7 +46,7 @@ There is no test suite.
 When you update a case study, job title, skills list, experience entry or domain list, make the same change everywhere it appears:
 
 - the site: `app/data/*` and any route copy in `app/routes/*` that repeats it (the home, about and experience pages restate the summary and domain list)
-- the CV: `public/Mohamed-Abdulaziz-CV.pdf`
+- the CV: `public/Mohamed-Abdulaziz-CV.pdf`, then `python scripts/cv.py`
 - LinkedIn: write a ready-to-paste draft of the affected sections
 
 Finish by listing every file and surface you changed. Don't try to read LinkedIn automatically, because it blocks scraping. Ask the owner to paste in their current LinkedIn text instead.

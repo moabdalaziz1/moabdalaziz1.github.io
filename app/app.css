@@ -20,6 +20,7 @@
   --front: #ece8dc;
   --front-edge: #b9b3a2;
   --inside: #6b4529;
+  --blind: #d3b88f;
   color-scheme: light;
 }
 
@@ -37,6 +38,7 @@
   --front: #9ba5a2;
   --front-edge: #5f6a69;
   --inside: #4a2f1c;
+  --blind: #6f5b41;
   color-scheme: dark;
 }
 
@@ -220,6 +222,137 @@
   .dark & {
     background-color: #6f6560;
     background-blend-mode: multiply;
+  }
+}
+
+/* The CV on a roller blind (components/CvCurtain.tsx). It comes down over the page, wooden bar first. */
+html:has(.cv[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.cv {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: clip;
+  background: none;
+
+  &::backdrop {
+    background: none;
+  }
+}
+
+.cv-blind {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--blind);
+  /* A bit of extra cloth, for when it swings past the edge */
+  box-shadow: 0 -20vh 0 var(--blind);
+  transform: translateY(-101%);
+  transition: transform 0.55s cubic-bezier(0.6, 0, 0.8, 0.5);
+
+  [data-down] > & {
+    transform: none;
+    transition: transform 0.85s cubic-bezier(0.25, 1.12, 0.45, 1);
+  }
+}
+
+.cv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+.cv-stage {
+  --page: min(100vw - 1.5rem, 52rem);
+
+  /* A sheet comes towards you while it turns, and must not make the page scroll */
+  overflow: clip;
+  min-height: 100%;
+  padding-block: 1.25rem 2rem;
+
+  &[data-near] {
+    --page: 46rem;
+
+    width: max-content;
+    padding: 0.75rem;
+  }
+}
+
+.cv-sheets {
+  display: grid;
+  width: var(--page);
+  margin-inline: auto;
+  perspective: calc(var(--page) * 2.2);
+  perspective-origin: 50% 40vh;
+  touch-action: pan-y pinch-zoom;
+
+  [data-near] > & {
+    touch-action: auto;
+  }
+}
+
+/* A sheet turns until you see it exactly from the side (atan(2.2 / 0.5)). There it's gone, without fading. */
+.cv-sheet {
+  position: relative;
+  grid-area: 1 / 1;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.35);
+  transform: rotateY(calc(var(--turn) * -77.2deg));
+  transform-origin: 0 50%;
+  visibility: hidden;
+  transition:
+    transform 0.7s cubic-bezier(0.45, 0, 0.75, 0.7),
+    visibility 0s 0.7s;
+
+  &:not([inert]) {
+    visibility: visible;
+    transition:
+      transform 0.7s cubic-bezier(0.25, 0.3, 0.55, 1),
+      visibility 0s;
+  }
+}
+
+/* Too small for a finger until the page is close: a tap there brings it closer instead */
+@media (width < 48rem) {
+  .cv-stage:not([data-near]) .cv-sheet a {
+    display: none;
+  }
+}
+
+/* While a finger holds a sheet, it follows the finger */
+.cv-sheets[data-held] .cv-sheet {
+  visibility: visible;
+  transition: none;
+}
+
+.cv-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem max(0.75rem, (100% - 52rem) / 2) max(0.625rem, env(safe-area-inset-bottom));
+  background: #7d6558 url('./assets/still/desk.webp') 0 0 / 64rem 100%;
+  background-blend-mode: multiply;
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv .cv-blind,
+  .cv .cv-sheet {
+    transition: none;
   }
 }
 

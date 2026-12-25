@@ -153,7 +153,7 @@ The top of each page is a wall of the room with the title on it, above the edge 
 | Visitor goes idle on Home | He shuffles like a zombie towards the coffee. One sip and he's human |
 | Coffee | Four cups at most, and the empty ones stay on the desk |
 | Reading for a while on another page | He naps with the hood up |
-| Downloading the CV | He drags out a sheet of paper bigger than he is |
+| Opening the CV | A roller blind comes down with the CV on it, and its pages turn like paper. When it goes up again, he's holding a copy that is bigger than he is |
 | Contact form sent | "Breaking news: someone wrote to me." |
 | Contact form failed | "Technical difficulties." The email address is shown right there |
 | Languages on About | "Under pressure: Arabic." |

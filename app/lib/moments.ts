@@ -12,7 +12,7 @@ export function onMoment(answer: (moment: Moment) => void) {
   };
 }
 
-/** He reacts to each one once per visit, except the CV: people who download it twice deserve it. */
+/** He reacts to each one once per visit, except the CV: people who look at it twice deserve it. */
 export function happen(moment: Moment) {
   if (!host || told.has(moment)) return;
   if (moment !== 'cv') told.add(moment);

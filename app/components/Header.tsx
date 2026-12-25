@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router';
-import { FiDownload, FiMenu, FiX } from 'react-icons/fi';
+import { FiFileText, FiMenu, FiX } from 'react-icons/fi';
 import { Logo } from './Logo';
 import { navLinks, site } from '../data/site';
 import { ThemeToggle } from './ThemeToggle';
@@ -65,7 +65,7 @@ export function Header() {
               download
               className="hidden min-h-10 items-center gap-2 rounded-lg bg-accent px-4 font-medium text-on-accent transition-colors hover:bg-fg hover:text-bg sm:inline-flex"
             >
-              <FiDownload aria-hidden /> CV
+              <FiFileText aria-hidden /> CV
             </a>
             <button
               type="button"
@@ -107,7 +107,7 @@ export function Header() {
             onClick={closeMenu}
             className="mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3.5 font-medium text-on-accent"
           >
-            <FiDownload aria-hidden /> Download CV
+            <FiFileText aria-hidden /> View CV
           </a>
         </nav>
       )}
