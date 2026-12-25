@@ -494,13 +494,6 @@ export class Performer {
     this.time = 0;
   }
 
-  /** Goes on with a movement that had already begun, without blending into it. */
-  resume(move: Move, time: number) {
-    this.move = move;
-    this.time = time;
-    this.from = this.frame = moves[move](time);
-  }
-
   /** The same movement, sitting down. */
   private sit(f: Frame, dt: number) {
     if (this.seat) this.feet = this.seat;

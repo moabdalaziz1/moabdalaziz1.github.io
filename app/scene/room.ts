@@ -42,7 +42,7 @@ export class Room {
   private open: Drawer['slug'] | null = null;
   /** The drawer somebody is pointing at, and one that stays a little open. */
   private peeking: Drawer['slug'] | null = null;
-  ajar: Drawer['slug'] | null = null;
+  private ajar: Drawer['slug'] | null = null;
   private readonly names: THREE.Texture[] = [];
   private empties = 0;
 
@@ -294,8 +294,7 @@ export class Room {
     return slug === this.open ? 1 : slug === this.peeking || slug === this.ajar ? PEEK : 0;
   }
 
-  /** Puts every drawer where it belongs, without sliding. */
-  settleDrawers() {
+  private settleDrawers() {
     for (const [slug, slot] of this.slots) {
       slot.speed = 0;
       slot.open = this.goal(slug);

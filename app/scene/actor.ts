@@ -13,18 +13,6 @@ export interface ActorEvents {
   onSlice?: () => void;
 }
 
-type Snack = 'going' | 'taking' | 'carrying' | 'eating';
-
-/** Where he was and what he was doing. */
-export interface ActorMemory {
-  state: ActorState;
-  root: { x: number; y: number; z: number };
-  time: number;
-  snack: Snack;
-  move: Move;
-  moveTime: number;
-}
-
 /** Where he stands to show something, and how he shows it. */
 export interface Spot {
   x: number;
@@ -58,7 +46,7 @@ export class Actor {
   private spot: Spot | null = null;
   private resting: Move = 'idle';
   private time = 0;
-  private snack: Snack = 'going';
+  private snack: 'going' | 'taking' | 'carrying' | 'eating' = 'going';
 
   constructor(still: boolean, events: ActorEvents = {}) {
     this.still = still;
@@ -77,27 +65,6 @@ export class Actor {
       this.performer.play('climb');
       this.enter('entering');
     }
-  }
-
-  /** What to remember about him, once he has been here. */
-  get memory(): ActorMemory | null {
-    const { state, root, time, snack, performer } = this;
-    if (state === 'away') return null;
-    // Whoever saw him on the rope doesn't need to see it again
-    if (state === 'entering') return { state: 'standing', root: { x: HOME_X, y: 0, z: 0 }, time: 0, snack, move: this.resting, moveTime: 0 };
-    // A wave or a surprise is over by the time somebody comes back
-    const move = state === 'standing' ? (this.spot?.move ?? this.resting) : performer.move;
-    return { state, root: { ...root }, time, snack, move, moveTime: move === performer.move ? performer.time : 0 };
-  }
-
-  /** Goes on where he was, without coming in again. */
-  resume({ state, root, time, snack, move, moveTime }: ActorMemory) {
-    if (this.state !== 'away') return;
-    this.goTo(root.x, root.y, root.z);
-    this.enter(state);
-    this.time = time;
-    this.snack = snack;
-    this.performer.resume(move, moveTime);
   }
 
   /** What he does while he stands around. */
@@ -239,7 +206,7 @@ export class Actor {
   }
 
   private updateSnacking(dt: number) {
-    const next = (snack: Snack, move: Move) => {
+    const next = (snack: typeof this.snack, move: Move) => {
       this.snack = snack;
       this.time = 0;
       this.play(move);
