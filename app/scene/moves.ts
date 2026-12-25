@@ -155,6 +155,26 @@ const eat = (t: number) => {
   return f;
 };
 
+/** Waves with his left hand, from wherever that is: `up` raises the arm, `waving` moves it, `t` counts from the first swing. */
+function greet(f: Frame, up: number, waving: number, t: number) {
+  const beat = t * 11.5;
+  // His elbow stays where it is, and his arm swings around it like a wiper
+  const elbow = [0.42, 0.005 + 0.012 * sin(beat) * waving, 0.12];
+  const angle = 0.16 + 0.4 * sin(beat) * waving;
+  const goal = [elbow[0] + FOREARM * 0.98 * sin(angle), elbow[1] + FOREARM * 0.98 * cos(angle), elbow[2] + FOREARM * 0.2];
+  f.handR = f.handR.map((from, i) => from + (goal[i] - from) * up) as Vec;
+  // The elbow points away from the line between shoulder and hand
+  const out = [elbow[0] - (0.215 + goal[0]) / 2, elbow[1] - goal[1] / 2, elbow[2] - goal[2] / 2];
+  const size = Math.hypot(...out);
+  f.elbowR = f.elbowR.map((from, i) => from + (out[i] / size - from) * up) as Vec;
+  // The hand comes a little later than the arm
+  f.open = [ramp(up, 0.25, 0.85), 0.34 * sin(beat - 1) * waving];
+  f.torso[0] += 0.03 * up + 0.008 * sin(beat) * waving;
+  f.head[0] += 0.1 * up;
+  f.head[1] += 0.06 * hold(t, 0, 0.25, 0.35, 0.65);
+  f.face[0] = max(f.face[0], up * (1 - f.face[1]));
+}
+
 const treat = (t: number) => {
   const f = eat(t);
   f.handR = [...ON_ROPE];
@@ -244,15 +264,8 @@ const moves = {
 
   wave(t) {
     const f = stand();
-    const c = t % 3.4;
-    const up = hold(c, 0, 0.35, 2.3, 2.8);
-    const swing = sin(c * 11) * up;
-    f.hips = [0.015 * up, -0.012, 0];
-    f.torso = [0.06 * up, 0, -0.08 * up];
-    f.head = [-0.12 * up, 0, 0];
-    f.handL = [-0.335 - 0.135 * up + swing * 0.07, -0.43 + 0.62 * up, 0.02 + 0.08 * up];
-    f.elbowL = [-1, -0.2 - 0.6 * up, -0.5 * (1 - up)];
-    f.face[0] = up;
+    const c = t % 4;
+    greet(f, hold(c, 0, 0.5, 2.3, 2.95), hold(c, 0.35, 0.6, 1.95, 2.4), c - 0.45);
     return f;
   },
 
@@ -336,24 +349,7 @@ const moves = {
   /** The same on his way down. Once he's there he stops eating, lets go of the rope and waves, one time. */
   hello(t) {
     const f = treat(mealTime('hello', t));
-    const up = hold(t, 1.75, 2.3, 4.15, 4.8);
-    const waving = hold(t, 2.1, 2.4, 3.8, 4.25);
-    const beat = (t - 2.2) * 11.5;
-    // His elbow stays where it is, and his arm swings around it like a wiper
-    const elbow = [0.42, 0.005 + 0.012 * sin(beat) * waving, 0.12];
-    const angle = 0.16 + 0.4 * sin(beat) * waving;
-    const goal = [elbow[0] + FOREARM * 0.98 * sin(angle), elbow[1] + FOREARM * 0.98 * cos(angle), elbow[2] + FOREARM * 0.2];
-    f.handR = ON_ROPE.map((from, i) => from + (goal[i] - from) * up) as Vec;
-    // The elbow points away from the line between shoulder and hand
-    const out = [elbow[0] - (0.215 + goal[0]) / 2, elbow[1] - goal[1] / 2, elbow[2] - goal[2] / 2];
-    const size = Math.hypot(...out);
-    f.elbowR = [1, -0.9, -0.1].map((from, i) => from + (out[i] / size - from) * up) as Vec;
-    // The hand comes a little later than the arm
-    f.open = [ramp(up, 0.25, 0.85), 0.34 * sin(beat - 1) * waving];
-    f.torso[0] += 0.03 * up + 0.008 * sin(beat) * waving;
-    f.head[0] += 0.1 * up;
-    f.head[1] += 0.06 * hold(t, 2.2, 2.45, 2.55, 2.85);
-    f.face[0] = max(f.face[0], up * (1 - f.face[1]));
+    greet(f, hold(t, 1.75, 2.3, 4.15, 4.8), hold(t, 2.1, 2.4, 3.8, 4.25), t - 2.2);
     return f;
   },
 

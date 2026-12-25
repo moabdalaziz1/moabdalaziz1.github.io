@@ -7,6 +7,7 @@ import { Body } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
 import { Delivery, Slice } from './pizza';
+import { OpenHand } from './hand';
 import { Mug } from './mug';
 import { paperSheet } from './props';
 import { Room, drawerX } from './room';
@@ -96,6 +97,7 @@ export class Stage {
   private sheetFor = 0;
   private readonly sheet = paperSheet();
   private readonly mug = new Mug();
+  private readonly palm = new OpenHand();
   private quality = 2;
   private frames = 0;
   private frameTime = 0;
@@ -138,7 +140,7 @@ export class Stage {
     this.moon.position.set(6, 2.6, 4);
     this.steam.group.position.set((CUP.left + CUP.right) / 2, CUP.top - 0.2, 0);
     this.mug.group.visible = this.sheet.visible = false;
-    this.scene.add(this.rope.mesh, this.steam.group, this.screen.mesh, this.pizza.group, this.slice.group, this.mug.group, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
+    this.scene.add(this.rope.mesh, this.steam.group, this.screen.mesh, this.pizza.group, this.slice.group, this.mug.group, this.palm.group, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
 
     if (isDelivered() || options.reducedMotion) this.pizza.start(true);
 
@@ -148,6 +150,7 @@ export class Stage {
         if (this.disposed) return;
         this.head = head;
         this.doll.wear(head, body);
+        this.palm.replace(body);
         this.arrive();
       },
       () => !this.disposed && this.arrive(),
@@ -335,6 +338,7 @@ export class Stage {
     this.rope.update(this.options.reducedMotion ? 0 : dt, this.actor.rope ?? this.pizza.rope);
     this.steam.update(this.options.reducedMotion ? 0 : dt);
     this.doll.update(this.actor.pose, this.look, this.actor.performer.frame, this.actor.isInAir);
+    this.palm.update(this.actor.pose, this.actor.performer.frame.open);
     this.slice.update(dt, this.actor.slice, this.actor.pose.handL, this.doll.head);
     this.updateFace(dt);
     this.updateCamera(dt);
