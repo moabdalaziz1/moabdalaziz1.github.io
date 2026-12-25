@@ -122,6 +122,9 @@ export class Stage {
 
   /** Null if the visitor left before it was built. */
   static async build(options: StageOptions, cancelled: () => boolean) {
+    // He's on his way while the room is being built
+    const him = Promise.all([Head.load(options.container.clientWidth < 768), Body.load('hoodie')]);
+    him.catch(() => {});
     const room = await Room.build();
     const pizza = new Delivery(slicesLeft());
     await breathe();
@@ -131,10 +134,10 @@ export class Stage {
       room.dispose();
       return null;
     }
-    return new Stage(options, room, pizza, slice);
+    return new Stage(options, room, pizza, slice, him);
   }
 
-  private constructor(options: StageOptions, room: Room, pizza: Delivery, slice: Slice) {
+  private constructor(options: StageOptions, room: Room, pizza: Delivery, slice: Slice, him: Promise<[Head, Body]>) {
     this.options = options;
     this.room = room;
     this.pizza = pizza;
@@ -176,7 +179,7 @@ export class Stage {
     if (isDelivered() || options.reducedMotion) this.pizza.start(true);
 
     // Until he arrives, or if he never does, the grey doll does the job
-    void Promise.all([Head.load(this.small), Body.load('hoodie')])
+    void him
       .then(
         ([head, body]) => {
           if (this.disposed) return;

@@ -1,5 +1,5 @@
 import { FiArrowUpRight, FiFileText } from 'react-icons/fi';
-import profile from '../assets/images/profile.jpg';
+import profile from '../assets/images/profile.webp';
 import { ButtonLink } from '../components/ButtonLink';
 import { RoomHeader } from '../components/RoomHeader';
 import { Row } from '../components/Row';
@@ -55,8 +55,8 @@ export default function About() {
           <img
             src={profile}
             alt={`Portrait of ${site.name}`}
-            width={1200}
-            height={1600}
+            width={900}
+            height={1200}
             className="mx-auto aspect-[4/5] w-full max-w-xs rotate-2 rounded-sm border-[12px] border-b-[3rem] border-paper object-cover object-top shadow-lg lg:max-w-none"
           />
         </section>

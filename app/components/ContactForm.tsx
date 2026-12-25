@@ -76,10 +76,11 @@ export function ContactForm() {
             placeholder="Your full name"
             aria-required="true"
             aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? "name-error" : undefined}
             className={`${fieldClass} ${border(!!errors.name)}`}
           />
           {errors.name && (
-            <span className="text-sm text-error">{errors.name.message}</span>
+            <span id="name-error" className="text-sm text-error">{errors.name.message}</span>
           )}
         </label>
         <label className="grid gap-2 font-medium">
@@ -93,10 +94,11 @@ export function ContactForm() {
             placeholder="you@company.com"
             aria-required="true"
             aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "email-error" : undefined}
             className={`${fieldClass} ${border(!!errors.email)}`}
           />
           {errors.email && (
-            <span className="text-sm text-error">{errors.email.message}</span>
+            <span id="email-error" className="text-sm text-error">{errors.email.message}</span>
           )}
         </label>
       </div>
@@ -110,10 +112,11 @@ export function ContactForm() {
           placeholder="Tell me about the role or project…"
           aria-required="true"
           aria-invalid={!!errors.message}
+          aria-describedby={errors.message ? "message-error" : undefined}
           className={`${fieldClass} resize-y ${border(!!errors.message)}`}
         />
         {errors.message && (
-          <span className="text-sm text-error">{errors.message.message}</span>
+          <span id="message-error" className="text-sm text-error">{errors.message.message}</span>
         )}
       </label>
 

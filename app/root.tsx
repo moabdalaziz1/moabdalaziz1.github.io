@@ -6,9 +6,13 @@ import { Footer } from './components/Footer';
 import { CvLinks } from './components/CvLinks';
 import { NotFoundContent } from './components/NotFoundContent';
 import { site } from './data/site';
+import lalezar from '@fontsource/lalezar/files/lalezar-latin-400-normal.woff2?url';
+import rubik from '@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2?url';
 import './app.css';
 
 export const links: Route.LinksFunction = () => [
+  { rel: 'preload', href: lalezar, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+  { rel: 'preload', href: rubik, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
   { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
   { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
