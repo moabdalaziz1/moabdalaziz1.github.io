@@ -147,6 +147,8 @@
   z-index: 1;
   /* Any narrower and the pizza is cut off */
   aspect-ratio: 1.57;
+  /* Otherwise the old picture keeps it tall when it gets narrower */
+  min-height: 0;
   max-width: 24rem;
   margin: 1.5rem auto -1.1rem;
 

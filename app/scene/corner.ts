@@ -15,6 +15,8 @@ export interface CornerOptions {
 
 /** After this long without a visitor doing anything, he takes five minutes. */
 const NAP_AFTER = 40;
+/** The wall behind the things that hang on it, and where it meets the desk in the picture (`.room-desk`). */
+const WALL = { z: -0.36, bottom: -0.08, desk: 0 };
 /** Slower than this (in seconds per frame) and he holds still once he has arrived. */
 const SLOW = 1 / 24;
 
@@ -59,16 +61,26 @@ export class Corner extends SmallScene {
       // Whoever ends up on the 404 page is too late
       const box = new PizzaBox(page === 'lost' ? 0 : slicesLeft());
       box.group.scale.setScalar(0.62);
-      box.group.position.set(1.42, 0.16, page === 'about' ? 0.25 : 0.15);
+      box.group.position.set(1.36, 0.16, 0.15);
       box.group.rotation.set(0.62, -0.12, 0);
       this.scene.add(box.group);
+      box.group.name = 'pizza';
     }
     this.hungry = takeSlice() && !still;
     this.scene.traverse((object) => {
       // The gift floats in front of the screen, and light doesn't stop at a screen
       if (object instanceof THREE.Mesh && !(object.material instanceof THREE.MeshBasicMaterial) && !(object.material instanceof THREE.ShadowMaterial)) object.castShadow = true;
     });
-    if (door.hangs) door.props.traverse((object) => (object.castShadow = false));
+    if (door.hangs) {
+      // His shadow falls on the wall behind him, and the desk begins in front of it
+      const wall = new THREE.Mesh(this.desk.geometry, this.desk.material);
+      wall.position.set(0, 2 + WALL.bottom, WALL.z);
+      wall.receiveShadow = true;
+      this.scene.add(wall);
+      this.desk.position.z = 2 + WALL.desk;
+      // The box stands at the edge of the picture, which would cut its shadow on the wall in half
+      this.scene.getObjectByName('pizza')?.traverse((object) => (object.castShadow = false));
+    }
     door.enter(this.him, 0);
     this.listen();
   }

@@ -20,7 +20,7 @@ export interface Door {
   enter: (him: THREE.Object3D, t: number) => void;
   /** He sits there. Where his feet are: see `seat` in moves.ts. */
   seat?: [y: number, z: number];
-  /** The props hang on the wall, so they leave no shadow on the desk. */
+  /** The props hang on the wall, so that's where the shadows fall. */
   hangs?: boolean;
   theme?: (dark: boolean) => void;
   /** Whatever keeps moving afterwards. */
@@ -151,7 +151,7 @@ function curtain(): Door {
     map.repeat.set(1, 0.9);
     map.offset.set(0, 0.1);
   }
-  props.add(view, box(1.95, 0.1, 0.8, white, 0.1, SILL - 0.05, 0.07, 0.03), box(1.9, 0.12, 0.14, white, 0.15, 2.22, -0.26, 0.03));
+  props.add(view, box(1.95, 0.1, 0.72, white, 0.1, SILL - 0.05, 0.02, 0.03), box(1.9, 0.12, 0.14, white, 0.15, 2.22, -0.26, 0.03));
   for (const x of [-0.72, 0.15, 1.02]) props.add(box(x === 0.15 ? 0.06 : 0.12, 1.75, 0.12, white, x, 1.36, -0.26, 0.02));
   const cloth = new THREE.PlaneGeometry(0.85, 1.9, 30, 1);
   const points = cloth.attributes.position;
@@ -160,21 +160,22 @@ function curtain(): Door {
   const fabric = paint('#d9b98a', 0.95);
   fabric.side = THREE.DoubleSide;
   const sheet = new THREE.Mesh(cloth, fabric);
-  sheet.position.set(-0.8, 1.33, 0.4);
+  sheet.position.set(-0.8, 1.33, 0.46);
   const cup = coffee();
   cup.scale.setScalar(0.75);
   cup.position.set(0.85, SILL, 0);
   props.add(sheet, cup);
   props.position.x = -0.16;
-  const stand = new THREE.Vector3(0.04, SILL, 0.1);
+  const stand = new THREE.Vector3(0.04, SILL, 0.3);
   return {
     props,
     outfit: 'hoodie',
     stand,
     size: 0.95,
-    seat: [-0.2, 0.3],
+    // His knees are over the edge
+    seat: [-0.09, 0.28],
     hangs: true,
-    move: 'pointLeft',
+    move: 'idle',
     time: 1,
     theme(dark) {
       view.material.map = dark ? views.night : views.morning;

@@ -439,7 +439,7 @@ export class Performer {
     const s = ease(this.seated);
     if (!s) return;
     const to = (from: number, goal: number) => from + (goal - from) * s;
-    f.hips = [f.hips[0] * (1 - s * 0.5), to(f.hips[1], -0.42 + f.hips[1] * 0.2), to(f.hips[2], -0.05)];
+    f.hips = [f.hips[0] * (1 - s * 0.5), to(f.hips[1], -0.4 + f.hips[1] * 0.2), to(f.hips[2], 0)];
     const swing = sin(this.time * 1.7) * 0.03;
     f.footL = [f.footL[0], to(f.footL[1], this.feet[0] + swing), to(f.footL[2], this.feet[1] + swing)];
     f.footR = [f.footR[0], to(f.footR[1], this.feet[0] - swing), to(f.footR[2], this.feet[1] - swing)];

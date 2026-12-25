@@ -19,6 +19,8 @@ export abstract class SmallScene {
   protected disposed = false;
   private readonly sun = new THREE.DirectionalLight('#fff4e0', 2.4);
   private readonly sky = new THREE.HemisphereLight('#e8fbff', '#8d8068', 1.7);
+  /** Shows only the shadows that fall on it. */
+  protected readonly desk = new THREE.Mesh(new THREE.PlaneGeometry(9, 4), new THREE.ShadowMaterial({ opacity: 0.32 }));
   private outfit: Outfit;
   private frame = 0;
   private last = 0;
@@ -46,7 +48,7 @@ export abstract class SmallScene {
     Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.8, bottom: -1.6, near: 1, far: 14 });
     this.renderer.shadowMap.enabled = true;
     // The desk is part of the page, so only the shadow on it is drawn
-    const desk = new THREE.Mesh(new THREE.PlaneGeometry(9, 4), new THREE.ShadowMaterial({ opacity: 0.32 }));
+    const { desk } = this;
     desk.rotation.x = -Math.PI / 2;
     desk.receiveShadow = true;
     this.scene.add(this.sky, sun, desk, this.doll.group);
