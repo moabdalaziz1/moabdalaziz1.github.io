@@ -121,7 +121,7 @@ The card of an open drawer has the project's summary, a link to its case study, 
 
 ## 8. Pizza and coffee
 
-Pizza belongs to Home, coffee to the pages about work.
+Pizza belongs to Home and the case studies, coffee to Work and Experience.
 - **It comes the way he does:** down the rope and in through the window, a few seconds after he says hello. He fetches a slice, and the cheese doesn't let go.
 - **He rides along.** Below the drawers he comes down on a rope next to the page as you scroll, eating pizza, and goes up again when you do.
 - **Coffee at work.** On Work he sits on the rim of a giant cup, on Experience on his medical chair, always with a small cup in his hand.
@@ -138,7 +138,7 @@ The top of each page is a wall of the room with the title on it, above the edge 
 | --- | --- | --- | --- |
 | **Home** | On the desk | Through the window, on a rope | Name, role, headline, Work, CV and Contact first; then selected work, current role, tools |
 | **Work** | On the rim of a giant cup of coffee | Jumps out of the coffee | All five projects, with the same filters |
-| **Case study** | Inside one drawer | Slides in through the keyhole | The full existing case study, same text and structure |
+| **Case study** | On a swing next to the title | Comes down on a rope, eating pizza with one hand and waving with the other. The same on every project | The full existing case study, same text and structure |
 | **Experience** | The medical chair | Drops from the ceiling onto the seat, which sinks | Both roles and education |
 | **About** | Sitting on the windowsill, with coffee and Cairo behind him | Comes out from behind the curtain | Bio, portrait, skills, certificates, languages |
 | **Contact** | Inside the laptop screen | Walks into the biscuit tin, comes out on screen in a blazer | Email, links and the same form |

@@ -113,6 +113,38 @@ export const EATEN = BITES[BITES.length - 1];
 /** A moment to enjoy it, and he's done. */
 export const MEAL = EATEN + 1.6;
 
+/** Pizza, with everything it needs: the bite, the cheese that comes along, and the look afterwards. */
+const eat = (t: number) => {
+  const f = stand();
+  // How much is left between his hand and his mouth
+  const left = 0.44 - 0.11 * BITES.reduce((sum, bite) => sum + ramp(t, bite, bite + 0.1), 0);
+  const near = max(...BITES.map((bite) => hold(t, bite - 0.45, bite - 0.05, bite + 0.08, bite + 0.5)));
+  const pull = BITES.slice(0, 3).reduce((sum, bite, i) => sum + hold(t, bite + 0.1, bite + SNAP[i], bite + SNAP[i] + 0.1, bite + SNAP[i] + 0.5), 0);
+  const chewing = BITES.reduce((sum, bite) => sum + hold(t, bite + 0.3, bite + 0.5, bite + 1.1, bite + 1.4), 0);
+  const chew = sin(t * 13) * min(chewing, 1);
+  const happy = ramp(t, EATEN + 0.2, EATEN + 0.5);
+  const done = ramp(t, EATEN + 0.25, EATEN + 0.8);
+  f.hips = [0, -0.01 - near * 0.015, 0];
+  f.torso = [-0.03 * pull, 0.05 * near - 0.1 * pull, 0];
+  f.head = [0.05 * pull + chew * 0.02, 0.1 * near - 0.22 * pull + chew * 0.03, 0.1 * near];
+  const x = -0.03 - left * 0.8;
+  const y = 0.14 - left * 0.3;
+  f.handL = [
+    (x - 0.1 * (1 - near) - 0.2 * pull) * (1 - done) - 0.335 * done,
+    (y - 0.12 * (1 - near) - 0.2 * pull) * (1 - done) - 0.43 * done,
+    (0.36 + 0.06 * pull) * (1 - done) + 0.02 * done,
+  ];
+  f.elbowL = [-1, -0.7, 0];
+  // The other hand catches what falls
+  const under = 1 - done;
+  f.handR = [0.335 - 0.3 * under, -0.43 + 0.24 * under, 0.02 + 0.28 * under];
+  f.elbowR = [1, -0.5, 0];
+  const open = max(...BITES.map((bite) => hold(t, bite - 0.35, bite - 0.12, bite - 0.02, bite + 0.06)));
+  f.face = [happy, max(open, 0.25 * pull), max(0.5 * min(chewing, 1), happy * 0.5), 0];
+  f.gaze = [-0.2 * near, 0.2 * pull];
+  return f;
+};
+
 /** Down a rope with one hand, because the other one has to look relaxed. */
 const climb = (t: number) => {
   const f = stand();
@@ -279,35 +311,17 @@ const moves = {
     return f;
   },
 
-  /** Pizza, with everything it needs: the bite, the cheese that comes along, and the look afterwards. */
-  eat(t) {
-    const f = stand();
-    // How much is left between his hand and his mouth
-    const left = 0.44 - 0.11 * BITES.reduce((sum, bite) => sum + ramp(t, bite, bite + 0.1), 0);
-    const near = max(...BITES.map((bite) => hold(t, bite - 0.45, bite - 0.05, bite + 0.08, bite + 0.5)));
-    const pull = BITES.slice(0, 3).reduce((sum, bite, i) => sum + hold(t, bite + 0.1, bite + SNAP[i], bite + SNAP[i] + 0.1, bite + SNAP[i] + 0.5), 0);
-    const chewing = BITES.reduce((sum, bite) => sum + hold(t, bite + 0.3, bite + 0.5, bite + 1.1, bite + 1.4), 0);
-    const chew = sin(t * 13) * min(chewing, 1);
-    const happy = ramp(t, EATEN + 0.2, EATEN + 0.5);
-    const done = ramp(t, EATEN + 0.25, EATEN + 0.8);
-    f.hips = [0, -0.01 - near * 0.015, 0];
-    f.torso = [-0.03 * pull, 0.05 * near - 0.1 * pull, 0];
-    f.head = [0.05 * pull + chew * 0.02, 0.1 * near - 0.22 * pull + chew * 0.03, 0.1 * near];
-    const x = -0.03 - left * 0.8;
-    const y = 0.14 - left * 0.3;
-    f.handL = [
-      (x - 0.1 * (1 - near) - 0.2 * pull) * (1 - done) - 0.335 * done,
-      (y - 0.12 * (1 - near) - 0.2 * pull) * (1 - done) - 0.43 * done,
-      (0.36 + 0.06 * pull) * (1 - done) + 0.02 * done,
-    ];
-    f.elbowL = [-1, -0.7, 0];
-    // The other hand catches what falls
-    const under = 1 - done;
-    f.handR = [0.335 - 0.3 * under, -0.43 + 0.24 * under, 0.02 + 0.28 * under];
-    f.elbowR = [1, -0.5, 0];
-    const open = max(...BITES.map((bite) => hold(t, bite - 0.35, bite - 0.12, bite - 0.02, bite + 0.06)));
-    f.face = [happy, max(open, 0.25 * pull), max(0.5 * min(chewing, 1), happy * 0.5), 0];
-    f.gaze = [-0.2 * near, 0.2 * pull];
+  eat,
+
+  /** Pizza in one hand, hello with the other. In between that one holds on to the rope of his swing. */
+  treat(t) {
+    const f = eat(t);
+    const up = max(1 - ramp(t, 3, 3.5), hold(t, 5.3, 5.8, 7.4, 7.9));
+    const shake = sin(t * 10) * up;
+    f.handR = [0.5 + 0.1 * up + shake * 0.06, -0.06 + 0.28 * up, 0.02 + 0.1 * up];
+    f.elbowR = [1, -0.9, -0.1];
+    f.torso[0] -= 0.04 * up;
+    f.face[0] = max(f.face[0], up * (1 - f.face[1]) * 0.8);
     return f;
   },
 
@@ -446,8 +460,9 @@ export class Performer {
   readonly pose: Pose = structuredClone(STANDING);
   /** Where his feet are when he sits: how high above the seat, and how far in front of him. Null while he stands. */
   seat: [y: number, z: number] | null = null;
+  /** How long he has been doing this. */
+  time = 0;
   private from: Frame;
-  private time = 0;
   private seated = 0;
   private feet: [y: number, z: number] = [0, 0];
 

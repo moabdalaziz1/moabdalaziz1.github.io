@@ -204,6 +204,14 @@
   }
 }
 
+/* On a case study he comes down on a rope, which starts at the top of the wall. */
+.room-corner-tall {
+  @media (width >= 64rem) {
+    top: 0;
+    aspect-ratio: auto;
+  }
+}
+
 /* The top of the desk, seen from a little above, and its front edge. */
 .room-desk {
   position: relative;

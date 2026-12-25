@@ -18,7 +18,7 @@ export abstract class SmallScene {
   protected readonly still: boolean;
   protected head: Head | null = null;
   protected disposed = false;
-  private readonly sun = new THREE.DirectionalLight('#fff4e0', 2.4);
+  protected readonly sun = new THREE.DirectionalLight('#fff4e0', 2.4);
   private readonly sky = new THREE.HemisphereLight('#e8fbff', '#8d8068', 1.7);
   /** Shows only the shadows that fall on it. */
   protected readonly desk = new THREE.Mesh(new THREE.PlaneGeometry(9, 4), new THREE.ShadowMaterial({ opacity: 0.32 }));

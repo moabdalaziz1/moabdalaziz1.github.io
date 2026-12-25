@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { onMoment, type Moment } from '../lib/moments';
 import { doors, plug, type Door, type DoorId } from './doors';
-import type { Move } from './moves';
+import { MEAL, type Move } from './moves';
 import { Mug } from './mug';
+import { Slice } from './pizza';
 import { paperSheet } from './props';
 import { SmallScene } from './small';
+import { swing } from './swing';
 
 export interface CornerOptions {
   container: HTMLElement;
@@ -16,6 +18,10 @@ export interface CornerOptions {
 const NAP_AFTER = 40;
 /** The wall behind the things that hang on it, and where it meets the desk in the picture (`.room-desk`). */
 const WALL = { z: -0.36, bottom: -0.08, desk: 0 };
+/** The shape of his picture. When there's more room above it, he keeps his size and you see more wall. */
+const SHAPE = 1.57;
+/** A moment between two slices. */
+const PAUSE = 0.7;
 /** Slower than this (in seconds per frame) and he holds still once he has arrived. */
 const SLOW = 1 / 24;
 
@@ -27,6 +33,7 @@ export class Corner extends SmallScene {
   private readonly held: THREE.Group | null;
   private readonly sheet = paperSheet();
   private readonly mug: Mug | null;
+  private readonly slice: Slice | null;
   private readonly abort = new AbortController();
   private time = 0;
   private sheetFor = 0;
@@ -49,9 +56,15 @@ export class Corner extends SmallScene {
     if (this.held) this.him.add(this.held);
     this.mug = door.cup ? new Mug() : null;
     if (this.mug) this.him.add(this.mug.group);
+    this.slice = door.pizza ? new Slice() : null;
+    if (this.slice) {
+      this.him.add(this.slice.group, swing());
+      // The shadow of the rope goes all the way up as well
+      this.sun.shadow.camera.top = 5.4;
+    }
     this.scene.add(this.him, door.props, this.sheet);
     this.scene.traverse((object) => {
-      if (object instanceof THREE.Mesh && !(object.material instanceof THREE.MeshBasicMaterial) && !(object.material instanceof THREE.ShadowMaterial) && !(object.material instanceof THREE.ShaderMaterial)) object.castShadow = true;
+      if (object instanceof THREE.Mesh && !(object.material instanceof THREE.MeshBasicMaterial) && !(object.material instanceof THREE.ShadowMaterial) && !(object.material instanceof THREE.ShaderMaterial) && !object.userData.noShadow) object.castShadow = true;
     });
     if (door.hangs) {
       // His shadow falls on the wall behind him, and the desk begins in front of it
@@ -61,8 +74,8 @@ export class Corner extends SmallScene {
       this.scene.add(wall);
       this.desk.position.z = 2 + WALL.desk;
     }
-    // With a cup he's already sitting when he comes in
-    if (door.cup) this.performer.seat = door.seat ?? null;
+    // With a cup or on a swing he's already sitting when he comes in
+    if (door.cup || door.pizza) this.performer.seat = door.seat ?? null;
     door.enter(this.him, 0);
     this.listen();
   }
@@ -91,10 +104,19 @@ export class Corner extends SmallScene {
     this.door.theme?.(dark);
   }
 
+  protected onResize(width: number, height: number) {
+    const usual = width / SHAPE;
+    const more = height - usual;
+    this.door.fit?.(more > usual * 0.1);
+    this.camera.aspect = SHAPE;
+    this.camera.setViewOffset(width, usual, 0, -more, width, height);
+  }
+
   protected onArrive() {
     // The door opens once he has loaded. With reduced motion he's already in
     this.time = this.still ? this.door.time : 0;
-    if (this.still) this.performer.play(this.door.move);
+    // The pizza can't wait until he's down
+    if (this.still || this.door.pizza) this.performer.play(this.door.move);
   }
 
   protected update(dt: number) {
@@ -110,19 +132,21 @@ export class Corner extends SmallScene {
         him.scale.set(door.size, door.size, this.page === 'contact' ? 0.1 : door.size);
         him.rotation.set(0, 0, 0);
         this.performer.seat = door.seat ?? null;
-        if (!this.still) this.performer.play(door.move);
+        if (!this.still && !door.pizza) this.performer.play(door.move);
       }
     } else door.after?.(him, this.time - door.time);
 
     door.always?.(this.still ? 0 : dt);
     this.updateMood(dt);
+    if (this.slice && this.performer.move === door.move && this.performer.time > MEAL + PAUSE) this.performer.play(door.move);
     const pose = this.performer.update(this.still ? 1 : dt);
     if (this.still) this.performer.rewind();
     const { face, gaze } = this.performer.frame;
 
-    this.doll.update(pose, this.look, this.performer.frame);
+    this.doll.update(pose, this.look, this.performer.frame, !!door.pizza);
     this.held?.position.set(pose.handL.x, pose.handL.y + 0.06, (pose.handL.z ?? 0) + 0.05);
     this.updateMug();
+    this.updateSlice(dt);
     if (this.head) {
       this.head.smile = this.sheetFor > 0 ? 1 : face[0];
       this.head.wow = face[1];
@@ -152,11 +176,18 @@ export class Corner extends SmallScene {
     mug.follow(performer.pose, performer.frame);
   }
 
+  private updateSlice(dt: number) {
+    const { slice, performer, still } = this;
+    if (!slice) return;
+    const eating = performer.move !== this.door.move || performer.time > MEAL ? null : still ? 1 : performer.time;
+    slice.update(still ? 1 : dt, eating, performer.pose.handL, this.doll.head);
+  }
+
   private updateMood(dt: number) {
     if (this.busyFor > 0 && (this.busyFor -= dt) <= 0) this.performer.play(this.door.move);
     this.quiet += dt;
-    // On air and on the chair he has to stay awake
-    if (this.napped || this.still || this.quiet < NAP_AFTER || this.page === 'contact' || this.page === 'experience') return;
+    // On air, on the chair and on a swing he has to stay awake
+    if (this.napped || this.door.pizza || this.still || this.quiet < NAP_AFTER || this.page === 'contact' || this.page === 'experience') return;
     this.napped = true;
     this.performer.play('sleep');
   }

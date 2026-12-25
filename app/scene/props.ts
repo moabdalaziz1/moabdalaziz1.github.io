@@ -21,16 +21,6 @@ export function cylinder(top: number, bottom: number, height: number, material: 
   return mesh;
 }
 
-export function keyhole(brass: THREE.Material) {
-  const group = new THREE.Group();
-  const black = paint('#1b1410', 1);
-  const plate = cylinder(0.15, 0.15, 0.03, brass, 0, 0, 0.08);
-  const hole = cylinder(0.045, 0.045, 0.03, black, 0, 0.03, 0.09);
-  plate.rotation.x = hole.rotation.x = Math.PI / 2;
-  group.add(plate, hole, box(0.04, 0.11, 0.03, black, 0, -0.03, 0.09, 0));
-  return group;
-}
-
 export function coffee() {
   const group = new THREE.Group();
   const china = paint('#efe9da', 0.35);

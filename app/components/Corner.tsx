@@ -19,5 +19,5 @@ export function Corner({ page }: { page: DoorId }) {
   );
 
   // Wide screens: next to the words. Phones: below them. Either way his feet are on the desk that comes next
-  return <div ref={container} className="room-corner" />;
+  return <div ref={container} className={`room-corner ${page === 'case' ? 'room-corner-tall' : ''}`} />;
 }

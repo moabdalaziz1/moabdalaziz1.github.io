@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Outfit } from './body';
 import type { Move } from './moves';
 import { cairo, liveBanner } from './paint';
-import { CHAIR_LIFT, box, coffee, cylinder, keyhole, paint, smallChair, tin } from './props';
+import { CHAIR_LIFT, box, coffee, cylinder, paint, smallChair, tin } from './props';
 import { Steam } from './steam';
 
 export type DoorId = 'work' | 'case' | 'experience' | 'about' | 'contact' | 'lost';
@@ -26,6 +26,10 @@ export interface Door {
   theme?: (dark: boolean) => void;
   /** He has a cup of coffee in his hand. */
   cup?: boolean;
+  /** He eats pizza there, slice after slice. */
+  pizza?: boolean;
+  /** Whether his picture goes up to the top of the wall (`.room-corner-tall`), or ends below the words. */
+  fit?: (room: boolean) => void;
   /** Whatever never stops moving. */
   always?: (dt: number) => void;
   /** Whatever keeps moving afterwards. */
@@ -95,29 +99,37 @@ function bigCup(): Door {
   };
 }
 
-/** Case study: through the keyhole, which is a tight fit. */
-function lock(): Door {
+/** Every case study: down on a swing, with a slice of pizza, saying hello. */
+function rope(): Door {
   const props = new THREE.Group();
-  const plate = keyhole(paint('#c8a05a', 0.35, 0.6));
-  plate.scale.set(2.6, 2.6, 1);
-  plate.position.set(0, 0.78, 0);
-  props.add(box(0.95, 1.7, 0.12, paint('#ece8dc', 0.7), 0, 0.85, 0, 0.05), plate);
-  props.position.set(-0.95, 0, -0.3);
-  const stand = new THREE.Vector3(0.35, 0, 0.3);
-  const from = new THREE.Vector3(-0.95, 0.72, 0);
+  // On a phone his picture ends below the words. There he comes out from behind a beam
+  const beam = box(3.3, 0.24, 0.2, paint('#a86a3c', 0.7), 0, 2.2, 0.75, 0.03);
+  beam.userData.noShadow = true;
+  props.add(beam);
+  const stand = new THREE.Vector3(0, 0.52, 0.12);
+  const above = 4.2;
+  // He swings around a point far above him
+  const sway = (him: THREE.Object3D, angle: number) => {
+    him.rotation.z = angle;
+    him.position.x = stand.x + sin(angle) * above;
+  };
   return {
     props,
     outfit: 'plaid',
     stand,
-    size: 1,
-    move: 'pointLeft',
-    time: 0.95,
+    size: 0.9,
+    seat: [-0.09, 0.28],
+    move: 'treat',
+    pizza: true,
+    hangs: true,
+    time: 1.9,
     enter(him, t) {
-      const out = ease(part(t, 0.05, 0.75));
-      him.position.lerpVectors(from, stand, out);
-      // Long and thin until he's through
-      him.scale.set(lerp(0.04, 1, spring(part(t, 0.2, 1))), lerp(0.12, 1, out), lerp(0.04, 1, out));
+      him.position.set(stand.x, stand.y + above * (1 - t) ** 2.2, stand.z);
+      him.scale.setScalar(0.9);
+      sway(him, sin(t * PI * 2) * (1 - t) * 0.05);
     },
+    after: (him, seconds) => sway(him, sin(seconds * 1.5) * 0.02),
+    fit: (room) => (beam.visible = !room),
   };
 }
 
@@ -272,7 +284,7 @@ function socket(): Door {
   };
 }
 
-export const doors: Record<DoorId, () => Door> = { work: bigCup, case: lock, experience: chair, about: curtain, contact: screen, lost: socket };
+export const doors: Record<DoorId, () => Door> = { work: bigCup, case: rope, experience: chair, about: curtain, contact: screen, lost: socket };
 
 /** What he pulled out, on a cable that leads nowhere useful. */
 export function plug() {
