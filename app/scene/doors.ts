@@ -15,8 +15,8 @@ export interface Door {
   stand: THREE.Vector3;
   size: number;
   move: Move;
-  /** What he does on the way in, before that. */
-  first?: Move;
+  /** He waves once when he has arrived, before anything else. */
+  waves?: boolean;
   /** Seconds until he has arrived. */
   time: number;
   /** Places him while he arrives; `t` goes from 0 to 1. */
@@ -101,7 +101,7 @@ function bigCup(): Door {
   };
 }
 
-/** Every case study: down on a swing, with a slice of pizza, saying hello. */
+/** Every case study: down on a swing, with a slice of pizza in one hand and the rope in the other. */
 function rope(): Door {
   const props = new THREE.Group();
   // On a phone his picture ends below the words. There he comes out from behind a beam
@@ -121,7 +121,6 @@ function rope(): Door {
     stand,
     size: 0.9,
     seat: [-0.09, 0.28],
-    first: 'hello',
     move: 'treat',
     pizza: true,
     hangs: true,
@@ -205,6 +204,7 @@ function curtain(): Door {
     seat: [-0.09, 0.28],
     hangs: true,
     move: 'idle',
+    waves: true,
     time: 1,
     theme(dark) {
       view.material.map = dark ? views.night : views.morning;

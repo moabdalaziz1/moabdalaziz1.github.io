@@ -115,11 +115,6 @@ export const SNAP = [1.25, 0.6, 0.4];
 export const EATEN = BITES[BITES.length - 1];
 /** A moment to enjoy it, and he's done. */
 export const MEAL = EATEN + 1.6;
-
-/** While he says hello he doesn't eat: from when, and until when. */
-const HELLO = [2.65, 4.75];
-/** How far he is with his slice. */
-export const mealTime = (move: 'treat' | 'hello', t: number) => (move === 'hello' ? min(t, HELLO[0]) + max(t - HELLO[1], 0) : t);
 /** Where he holds the rope of a swing. */
 const ON_ROPE: Vec = [0.5, -0.06, 0.02];
 
@@ -346,13 +341,6 @@ const moves = {
   /** Pizza in one hand, the rope of his swing in the other. */
   treat,
 
-  /** The same on his way down. Once he's there he stops eating, lets go of the rope and waves, one time. */
-  hello(t) {
-    const f = treat(mealTime('hello', t));
-    greet(f, hold(t, 1.75, 2.3, 4.15, 4.8), hold(t, 2.1, 2.4, 3.8, 4.25), t - 2.2);
-    return f;
-  },
-
   /** Leans in and takes a slice. */
   grab(t) {
     const f = stand();
@@ -504,6 +492,13 @@ export class Performer {
     this.move = move;
     this.from = this.frame;
     this.time = 0;
+  }
+
+  /** Goes on with a movement that had already begun, without blending into it. */
+  resume(move: Move, time: number) {
+    this.move = move;
+    this.time = time;
+    this.from = this.frame = moves[move](time);
   }
 
   /** The same movement, sitting down. */

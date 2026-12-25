@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { onMoment, type Moment } from '../lib/moments';
 import { doors, plug, type Door, type DoorId } from './doors';
-import { MEAL, mealTime, type Move } from './moves';
+import { MEAL, type Move } from './moves';
 import { OpenHand } from './hand';
 import { Mug } from './mug';
 import { Slice } from './pizza';
@@ -21,6 +21,8 @@ const NAP_AFTER = 40;
 const WALL = { z: -0.36, bottom: -0.08, desk: 0 };
 /** The shape of his picture. When there's more room above it, he keeps his size and you see more wall. */
 const SHAPE = 1.57;
+/** How long he waves, in seconds. */
+const WAVE = 3;
 /** A moment between two slices. */
 const PAUSE = 0.7;
 /** Slower than this (in seconds per frame) and he holds still once he has arrived. */
@@ -52,7 +54,7 @@ export class Corner extends SmallScene {
     this.door = door;
     this.camera.position.set(0, 1.5, 7.1);
     this.camera.lookAt(0, 1.1, 0);
-    this.him.add(this.doll.group);
+    this.him.add(this.doll.group, this.palm.group);
     this.sheet.visible = false;
     this.held = page === 'lost' ? plug() : null;
     if (this.held) this.him.add(this.held);
@@ -60,7 +62,7 @@ export class Corner extends SmallScene {
     if (this.mug) this.him.add(this.mug.group);
     this.slice = door.pizza ? new Slice() : null;
     if (this.slice) {
-      this.him.add(this.slice.group, this.palm.group, swing());
+      this.him.add(this.slice.group, swing());
       // The shadow of the rope goes all the way up as well
       this.sun.shadow.camera.top = 5.4;
     }
@@ -118,8 +120,7 @@ export class Corner extends SmallScene {
     // The door opens once he has loaded. With reduced motion he's already in
     this.time = this.still ? this.door.time : 0;
     // The pizza can't wait until he's down
-    if (this.still) this.performer.play(this.door.move);
-    else if (this.door.first) this.performer.play(this.door.first);
+    if (this.still || this.door.pizza) this.performer.play(this.door.move);
     if (this.body) this.palm.replace(this.body);
   }
 
@@ -136,7 +137,8 @@ export class Corner extends SmallScene {
         him.scale.set(door.size, door.size, this.page === 'contact' ? 0.1 : door.size);
         him.rotation.set(0, 0, 0);
         this.performer.seat = door.seat ?? null;
-        if (!this.still && !door.first) this.performer.play(door.move);
+        if (door.waves) this.act('wave', WAVE);
+        else if (!this.still && !door.pizza) this.performer.play(door.move);
       }
     } else door.after?.(him, this.time - door.time);
 
@@ -149,6 +151,7 @@ export class Corner extends SmallScene {
 
     this.doll.update(pose, this.look, this.performer.frame, !!door.pizza);
     this.held?.position.set(pose.handL.x, pose.handL.y + 0.06, (pose.handL.z ?? 0) + 0.05);
+    this.palm.update(pose, this.performer.frame.open);
     this.updateMug();
     this.updateSlice(dt);
     if (this.head) {
@@ -183,7 +186,7 @@ export class Corner extends SmallScene {
   /** How far he is with his slice of pizza. Null while he does something else. */
   private get eaten() {
     const { move, time } = this.performer;
-    return this.slice && (move === 'treat' || move === 'hello') ? mealTime(move, time) : null;
+    return this.slice && move === 'treat' ? time : null;
   }
 
   private updateSlice(dt: number) {
@@ -191,7 +194,6 @@ export class Corner extends SmallScene {
     if (!slice) return;
     const { eaten } = this;
     const eating = eaten === null || eaten > MEAL ? null : still ? 1 : eaten;
-    this.palm.update(performer.pose, performer.frame.open);
     slice.update(still ? 1 : dt, eating, performer.pose.handL, this.doll.head);
   }
 

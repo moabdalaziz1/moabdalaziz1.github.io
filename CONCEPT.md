@@ -136,11 +136,11 @@ The top of each page is a wall of the room with the title on it, above the edge 
 
 | Page | Corner | How he arrives | The content |
 | --- | --- | --- | --- |
-| **Home** | On the desk | Through the window, on a rope | Name, role, headline, Work, CV and Contact first; then selected work, current role, tools |
+| **Home** | On the desk | Through the window, on a rope. Once per visit: after that he is where you left him | Name, role, headline, Work, CV and Contact first; then selected work, current role, tools |
 | **Work** | On the rim of a giant cup of coffee | Jumps out of the coffee | All five projects, with the same filters |
-| **Case study** | On a swing next to the title | Comes down on a rope, eating pizza with one hand and waving with the other. The same on every project | The full existing case study, same text and structure |
+| **Case study** | On a swing next to the title | Comes down on a rope, eating pizza with one hand and holding on with the other. The same on every project | The full existing case study, same text and structure |
 | **Experience** | The medical chair | Drops from the ceiling onto the seat, which sinks | Both roles and education |
-| **About** | Sitting on the windowsill, with coffee and Cairo behind him | Comes out from behind the curtain | Bio, portrait, skills, certificates, languages |
+| **About** | Sitting on the windowsill, with coffee and Cairo behind him | Comes out from behind the curtain, sits down and waves | Bio, portrait, skills, certificates, languages |
 | **Contact** | Inside the laptop screen | Walks into the biscuit tin, comes out on screen in a blazer | Email, links and the same form |
 | **404** | Next to a wall socket | Comes out of the socket, holding a plug | "No signal. I may have unplugged something." Links to Home and Work |
 

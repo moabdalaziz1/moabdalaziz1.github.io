@@ -50,7 +50,11 @@ export function HomeHero() {
             card: card.current,
             words: words.current ?? undefined,
             reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-            onReady: () => setReady(true),
+            onReady: () => {
+              setReady(true);
+              // The one that was open when the visitor left
+              setOpen(stage.current?.opened ?? null);
+            },
             onTooSlow: giveUp,
           });
           stopAnswering = onMoment((moment) => stage.current?.react(moment));

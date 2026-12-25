@@ -8,6 +8,7 @@ import { Doll } from './doll';
 import { Head } from './head';
 import { Delivery, Slice } from './pizza';
 import { OpenHand } from './hand';
+import { recall, remember } from './memory';
 import { Mug } from './mug';
 import { paperSheet } from './props';
 import { Room, drawerX } from './room';
@@ -96,6 +97,8 @@ export class Stage {
   private quiet = 0;
   private dark = true;
   private cups = 0;
+  /** How the visitor left the room, earlier in this visit. */
+  private readonly before = recall();
   private sheetFor = 0;
   private readonly sheet = paperSheet();
   private readonly mug = new Mug();
@@ -161,11 +164,38 @@ export class Stage {
     this.listen();
     this.applyTheme();
     this.resize();
+    this.restore();
     this.updateCamera(100);
     this.start();
   }
 
+  /** The room as the visitor left it. He's back in it as soon as he has loaded, see `arrive`. */
+  private restore() {
+    const { before, room } = this;
+    if (!before) return;
+    this.invites = before.invites;
+    this.pizzaIn = before.pizzaIn;
+    this.sliceIn = before.sliceIn ?? Infinity;
+    while (this.cups < before.cups) this.cups = room.stackCup();
+    if (before.drawer) this.openDrawer(before.drawer);
+    else if (before.ajar) room.leaveAjar(before.ajar);
+    room.settleDrawers();
+  }
+
+  private remember() {
+    const { memory } = this.actor;
+    if (!memory) return;
+    const { drawer, room, invites, cups, pizzaIn, sliceIn } = this;
+    remember({ actor: memory, drawer: drawer?.slug ?? null, ajar: room.ajar, invites, cups, pizzaIn, sliceIn: Number.isFinite(sliceIn) ? sliceIn : null });
+  }
+
+  /** The drawer that is open. */
+  get opened() {
+    return this.drawer?.slug ?? null;
+  }
+
   dispose() {
+    this.remember();
     this.disposed = true;
     this.stop();
     this.abort.abort();
@@ -240,11 +270,12 @@ export class Stage {
     }
   }
 
-  /** Loaded: he comes in, unless a visitor was faster and waits at a drawer. */
+  /** Loaded: he comes in, but only the first time in a visit. After that he goes on where he was. */
   private arrive() {
     this.options.onReady?.();
     this.actor.rest(this.resting);
-    this.actor.arrive();
+    if (this.before && !this.options.reducedMotion) this.actor.resume(this.before.actor);
+    else this.actor.arrive();
   }
 
   /** He waves once, and then shows you where to start. */
@@ -265,6 +296,7 @@ export class Stage {
     const { container } = this.options;
     for (const type of ['scroll', 'keydown', 'pointerdown', 'pointermove']) window.addEventListener(type, () => (this.quiet = 0), { signal, passive: true });
     document.addEventListener('visibilitychange', () => this.toggle(), { signal });
+    window.addEventListener('pagehide', () => this.remember(), { signal });
     const onScreen = new IntersectionObserver(([entry]) => {
       this.visible = entry.isIntersecting;
       this.toggle();
