@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { onMoment, type Moment } from '../lib/moments';
 import { doors, plug, type Door, type DoorId } from './doors';
-import { MEAL, type Move } from './moves';
+import { MEAL, mealTime, type Move } from './moves';
+import { OpenHand } from './hand';
 import { Mug } from './mug';
 import { Slice } from './pizza';
 import { paperSheet } from './props';
@@ -34,6 +35,7 @@ export class Corner extends SmallScene {
   private readonly sheet = paperSheet();
   private readonly mug: Mug | null;
   private readonly slice: Slice | null;
+  private readonly palm = new OpenHand();
   private readonly abort = new AbortController();
   private time = 0;
   private sheetFor = 0;
@@ -58,7 +60,7 @@ export class Corner extends SmallScene {
     if (this.mug) this.him.add(this.mug.group);
     this.slice = door.pizza ? new Slice() : null;
     if (this.slice) {
-      this.him.add(this.slice.group, swing());
+      this.him.add(this.slice.group, this.palm.group, swing());
       // The shadow of the rope goes all the way up as well
       this.sun.shadow.camera.top = 5.4;
     }
@@ -116,7 +118,9 @@ export class Corner extends SmallScene {
     // The door opens once he has loaded. With reduced motion he's already in
     this.time = this.still ? this.door.time : 0;
     // The pizza can't wait until he's down
-    if (this.still || this.door.pizza) this.performer.play(this.door.move);
+    if (this.still) this.performer.play(this.door.move);
+    else if (this.door.first) this.performer.play(this.door.first);
+    if (this.body) this.palm.replace(this.body);
   }
 
   protected update(dt: number) {
@@ -132,13 +136,13 @@ export class Corner extends SmallScene {
         him.scale.set(door.size, door.size, this.page === 'contact' ? 0.1 : door.size);
         him.rotation.set(0, 0, 0);
         this.performer.seat = door.seat ?? null;
-        if (!this.still && !door.pizza) this.performer.play(door.move);
+        if (!this.still && !door.first) this.performer.play(door.move);
       }
     } else door.after?.(him, this.time - door.time);
 
     door.always?.(this.still ? 0 : dt);
     this.updateMood(dt);
-    if (this.slice && this.performer.move === door.move && this.performer.time > MEAL + PAUSE) this.performer.play(door.move);
+    if ((this.eaten ?? 0) > MEAL + PAUSE) this.performer.play(door.move);
     const pose = this.performer.update(this.still ? 1 : dt);
     if (this.still) this.performer.rewind();
     const { face, gaze } = this.performer.frame;
@@ -176,10 +180,18 @@ export class Corner extends SmallScene {
     mug.follow(performer.pose, performer.frame);
   }
 
+  /** How far he is with his slice of pizza. Null while he does something else. */
+  private get eaten() {
+    const { move, time } = this.performer;
+    return this.slice && (move === 'treat' || move === 'hello') ? mealTime(move, time) : null;
+  }
+
   private updateSlice(dt: number) {
     const { slice, performer, still } = this;
     if (!slice) return;
-    const eating = performer.move !== this.door.move || performer.time > MEAL ? null : still ? 1 : performer.time;
+    const { eaten } = this;
+    const eating = eaten === null || eaten > MEAL ? null : still ? 1 : eaten;
+    this.palm.update(performer.pose, performer.frame.open);
     slice.update(still ? 1 : dt, eating, performer.pose.handL, this.doll.head);
   }
 

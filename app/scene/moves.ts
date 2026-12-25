@@ -26,6 +26,8 @@ export interface Frame {
   gaze: [yaw: number, pitch: number];
   /** How far the cup in his left hand tips towards his mouth. */
   cup: [tip: number];
+  /** His left hand: from closed to open, and how far it bends sideways. */
+  open: [open: number, bend: number];
 }
 
 const TORSO = STANDING.shoulderR.y - STANDING.hipR.y;
@@ -56,6 +58,7 @@ const stand = (): Frame => ({
   face: [0, 0, 0, 0],
   gaze: [0, 0],
   cup: [0],
+  open: [0, 0],
 });
 
 /** His cup: how big it is, where his hand holds it (out from its middle, and up), and how far the handle points back at him. */
@@ -113,6 +116,13 @@ export const EATEN = BITES[BITES.length - 1];
 /** A moment to enjoy it, and he's done. */
 export const MEAL = EATEN + 1.6;
 
+/** While he says hello he doesn't eat: from when, and until when. */
+const HELLO = [2.65, 4.75];
+/** How far he is with his slice. */
+export const mealTime = (move: 'treat' | 'hello', t: number) => (move === 'hello' ? min(t, HELLO[0]) + max(t - HELLO[1], 0) : t);
+/** Where he holds the rope of a swing. */
+const ON_ROPE: Vec = [0.5, -0.06, 0.02];
+
 /** Pizza, with everything it needs: the bite, the cheese that comes along, and the look afterwards. */
 const eat = (t: number) => {
   const f = stand();
@@ -142,6 +152,13 @@ const eat = (t: number) => {
   const open = max(...BITES.map((bite) => hold(t, bite - 0.35, bite - 0.12, bite - 0.02, bite + 0.06)));
   f.face = [happy, max(open, 0.25 * pull), max(0.5 * min(chewing, 1), happy * 0.5), 0];
   f.gaze = [-0.2 * near, 0.2 * pull];
+  return f;
+};
+
+const treat = (t: number) => {
+  const f = eat(t);
+  f.handR = [...ON_ROPE];
+  f.elbowR = [1, -0.9, -0.1];
   return f;
 };
 
@@ -313,15 +330,30 @@ const moves = {
 
   eat,
 
-  /** Pizza in one hand, hello with the other. In between that one holds on to the rope of his swing. */
-  treat(t) {
-    const f = eat(t);
-    const up = max(1 - ramp(t, 3, 3.5), hold(t, 5.3, 5.8, 7.4, 7.9));
-    const shake = sin(t * 10) * up;
-    f.handR = [0.5 + 0.1 * up + shake * 0.06, -0.06 + 0.28 * up, 0.02 + 0.1 * up];
-    f.elbowR = [1, -0.9, -0.1];
-    f.torso[0] -= 0.04 * up;
-    f.face[0] = max(f.face[0], up * (1 - f.face[1]) * 0.8);
+  /** Pizza in one hand, the rope of his swing in the other. */
+  treat,
+
+  /** The same on his way down. Once he's there he stops eating, lets go of the rope and waves, one time. */
+  hello(t) {
+    const f = treat(mealTime('hello', t));
+    const up = hold(t, 1.75, 2.3, 4.15, 4.8);
+    const waving = hold(t, 2.1, 2.4, 3.8, 4.25);
+    const beat = (t - 2.2) * 11.5;
+    // His elbow stays where it is, and his arm swings around it like a wiper
+    const elbow = [0.42, 0.005 + 0.012 * sin(beat) * waving, 0.12];
+    const angle = 0.16 + 0.4 * sin(beat) * waving;
+    const goal = [elbow[0] + FOREARM * 0.98 * sin(angle), elbow[1] + FOREARM * 0.98 * cos(angle), elbow[2] + FOREARM * 0.2];
+    f.handR = ON_ROPE.map((from, i) => from + (goal[i] - from) * up) as Vec;
+    // The elbow points away from the line between shoulder and hand
+    const out = [elbow[0] - (0.215 + goal[0]) / 2, elbow[1] - goal[1] / 2, elbow[2] - goal[2] / 2];
+    const size = Math.hypot(...out);
+    f.elbowR = [1, -0.9, -0.1].map((from, i) => from + (out[i] / size - from) * up) as Vec;
+    // The hand comes a little later than the arm
+    f.open = [ramp(up, 0.25, 0.85), 0.34 * sin(beat - 1) * waving];
+    f.torso[0] += 0.03 * up + 0.008 * sin(beat) * waving;
+    f.head[0] += 0.1 * up;
+    f.head[1] += 0.06 * hold(t, 2.2, 2.45, 2.55, 2.85);
+    f.face[0] = max(f.face[0], up * (1 - f.face[1]));
     return f;
   },
 

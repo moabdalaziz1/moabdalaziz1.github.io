@@ -17,6 +17,7 @@ export abstract class SmallScene {
   /** Reduced motion: he takes a pose and holds it. */
   protected readonly still: boolean;
   protected head: Head | null = null;
+  protected body: Body | null = null;
   protected disposed = false;
   protected readonly sun = new THREE.DirectionalLight('#fff4e0', 2.4);
   private readonly sky = new THREE.HemisphereLight('#e8fbff', '#8d8068', 1.7);
@@ -62,6 +63,7 @@ export abstract class SmallScene {
       ([head, body]) => {
         if (this.disposed) return body.dispose();
         this.head = head;
+        this.body = body;
         this.doll.wear(head, body);
         this.doll.group.visible = true;
         this.watch();
@@ -82,6 +84,7 @@ export abstract class SmallScene {
     const body = await Body.load(outfit).catch(() => null);
     if (!body) return;
     if (this.disposed || this.outfit !== outfit) return body.dispose();
+    this.body = body;
     this.doll.wear(this.head, body);
     this.onDress();
   }

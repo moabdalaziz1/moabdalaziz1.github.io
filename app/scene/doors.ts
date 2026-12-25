@@ -15,6 +15,8 @@ export interface Door {
   stand: THREE.Vector3;
   size: number;
   move: Move;
+  /** What he does on the way in, before that. */
+  first?: Move;
   /** Seconds until he has arrived. */
   time: number;
   /** Places him while he arrives; `t` goes from 0 to 1. */
@@ -119,6 +121,7 @@ function rope(): Door {
     stand,
     size: 0.9,
     seat: [-0.09, 0.28],
+    first: 'hello',
     move: 'treat',
     pizza: true,
     hangs: true,
