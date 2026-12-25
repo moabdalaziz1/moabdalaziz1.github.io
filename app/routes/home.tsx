@@ -18,7 +18,7 @@ export function meta() {
   });
 }
 
-const tools = ['React Native', 'Expo', 'TypeScript', 'React', 'Next.js', 'Vue.js', 'Redux Toolkit', 'Tailwind CSS'];
+const tools = ['Claude Code', 'React Native', 'Expo', 'TypeScript', 'React', 'Next.js', 'Vue.js', 'Redux Toolkit', 'Tailwind CSS'];
 
 export default function Home() {
   const featured = projects.filter((p) => p.featured);

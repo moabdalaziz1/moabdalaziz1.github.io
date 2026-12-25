@@ -8,6 +8,8 @@ const BLINK_ANGLE = 0.78;
 /** The smile lifts his heavy lids, so he looks happy and not sleepy. */
 const SMILE_LID = 0.24;
 const WOW_LID = 0.5;
+/** How much of the modelled grin he uses. All of it is too wide for his face. */
+const GRIN = 0.45;
 
 /** Only the big shapes cast shadows. Drawing every curl twice would cost more than the rest of him. */
 const SHADOWS = new Set(['face', 'hairCap']);
@@ -15,7 +17,7 @@ const SHADOWS = new Set(['face', 'hairCap']);
 /** His head: expressions, eyes that follow you, and curls with a life of their own. */
 export class Head {
   readonly group = new THREE.Group();
-  /** 0 = deadpan, 1 = the big smile. */
+  /** 0 = deadpan, 1 = smiling. */
   smile = 0;
   /** 1 = surprised: brows up, round mouth. */
   wow = 0;
@@ -120,7 +122,7 @@ export class Head {
     this.currentSmile += (this.smile - this.currentSmile) * blend;
     this.currentWow += (this.wow - this.currentWow) * (1 - Math.exp(-dt * 24));
     for (const { morphTargetInfluences } of this.morphs) {
-      morphTargetInfluences![0] = this.currentSmile * (1 - this.currentWow);
+      morphTargetInfluences![0] = GRIN * this.currentSmile * (1 - this.currentWow);
       morphTargetInfluences![1] = this.currentWow;
     }
 
