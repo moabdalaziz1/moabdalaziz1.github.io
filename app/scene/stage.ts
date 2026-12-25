@@ -171,7 +171,6 @@ export class Stage {
     this.drawer = drawers.find((drawer) => drawer.slug === slug) ?? null;
     this.quiet = 0;
     this.room.openDrawer(slug, reducedMotion);
-    this.screen.show(slug, reducedMotion);
     if (!this.drawer) {
       this.actor.guide(null);
       return;

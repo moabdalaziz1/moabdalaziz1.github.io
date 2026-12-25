@@ -110,8 +110,6 @@ Each project is a desk drawer with a tiny world inside, and its name engraved on
 
 The worlds inside the NDA drawers are generic props, never hints about the real products, and their card says "Under NDA". The jokes on the Work page and in the case studies (`app/data/drawers.ts`) were approved word for word.
 
-While a drawer is open, his laptop shows that project: the real public pictures, or only a padlock for the NDA ones.
-
 The card of an open drawer has the project's summary, a link to its case study, and buttons for the next and previous drawer.
 
 ## 7. The guide
