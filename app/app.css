@@ -45,9 +45,11 @@
 /* Still picture of the same scene: shown until he arrives, or instead of him. He stands at the
    same share of the width as in 3D (ROOM in scene/stage.ts), so the switch isn't visible. */
 .room-still {
-  background: url('./assets/still/stacked-morning.webp') 30% 0 / auto 100% no-repeat;
+  /* The wall of the picture goes on next to it, on very wide screens */
+  background: #91b5a9 url('./assets/still/stacked-morning.webp') 30% 0 / auto 100% no-repeat;
 
   .dark & {
+    background-color: #1d414d;
     background-image: url('./assets/still/stacked-night.webp');
   }
 
@@ -84,7 +86,10 @@
 }
 
 @layer base {
+  /* On a big screen (or zoomed out) everything grows with the window, so the page isn't a small column in the
+     middle. Sizes in rem follow by themselves. Up to 1536px wide this is the size the visitor chose. */
   html {
+    font-size: max(100%, min(100vw / 96, 100vh / 52));
     scroll-behavior: smooth;
   }
 
@@ -120,7 +125,7 @@
 
 @layer components {
   .container-page {
-    @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8;
+    @apply mx-auto w-full max-w-[75rem] px-5 sm:px-8;
   }
 
   .card {
@@ -155,14 +160,14 @@
   }
 
   > .container-page {
-    padding-right: max(1.25rem, var(--lane) + 0.5rem - max(0px, (100% - 1200px) / 2));
+    padding-right: max(1.25rem, var(--lane) + 0.5rem - max(0px, (100% - 75rem) / 2));
   }
 }
 
 .ride-lane {
   position: absolute;
   inset-block: 0;
-  right: max(0px, (100% - 1200px) / 2 - var(--lane));
+  right: max(0px, (100% - 75rem) / 2 - var(--lane));
   width: var(--lane);
   pointer-events: none;
 }
@@ -283,7 +288,8 @@ html:has(.cv[open]) {
 }
 
 .cv-stage {
-  --page: min(100vw - 1.5rem, 52rem);
+  /* Wider than its pictures it would only get blurry */
+  --page: min(100vw - 1.5rem, 52rem, 1600px);
 
   /* A sheet comes towards you while it turns, and must not make the page scroll */
   overflow: clip;

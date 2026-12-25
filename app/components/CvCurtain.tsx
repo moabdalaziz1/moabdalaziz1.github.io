@@ -134,7 +134,7 @@ export default function CvCurtain({ onClosed }: { onClosed: () => void }) {
                   <img
                     src={page.large}
                     srcSet={`${page.small} 800w, ${page.large} 1600w`}
-                    sizes="(width >= 56rem) 52rem, 100vw"
+                    sizes="(width >= 56rem) max(52rem, 54vw), 100vw"
                     alt=""
                     draggable={false}
                     className="h-full w-full"

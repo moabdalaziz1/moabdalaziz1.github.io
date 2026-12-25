@@ -44,6 +44,8 @@ const ROOM = { beside: { half: 5.4, at: 0.5, y: 2.45 }, stacked: { half: 5.3, at
 const CLOSE = { beside: { half: 5.45, at: 0.5, y: 1.95 }, stacked: { half: 3.4, at: 0.5, y: -1.15 } };
 /** Seconds between the times the first drawer moves, and how often it tries. */
 const INVITE = { every: 4, times: 8 };
+/** The most pixels to draw, at the best quality and at the simpler ones: on a 4K screen every pixel is too much work. */
+const PIXELS = { best: 3.2e6, simpler: 1.3e6 };
 /** A frame slower than this (in seconds) makes the picture simpler. */
 const SLOW = 1 / 32;
 /** Seconds without a visitor doing anything before he needs coffee. */
@@ -294,7 +296,8 @@ export class Stage {
     this.size = { width: clientWidth, height: clientHeight };
     this.beside = window.matchMedia(BESIDE).matches;
     const sharpest = clientWidth < 768 ? 1.5 : 2;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality === 2 ? sharpest : 1));
+    const most = Math.sqrt((this.quality === 2 ? PIXELS.best : PIXELS.simpler) / (clientWidth * clientHeight));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality === 2 ? sharpest : 1, most));
     this.renderer.setSize(clientWidth, clientHeight);
     this.camera.aspect = clientWidth / clientHeight;
     this.camera.updateProjectionMatrix();
@@ -411,8 +414,9 @@ export class Stage {
     // The first frames compile shaders
     if (this.frames < 20) return;
     this.frameTime += seconds;
-    if (this.frames < 80) return;
-    const slow = this.frameTime / 60 > SLOW;
+    // Sixty frames, or three seconds when they come slower than that
+    if (this.frames < 80 && this.frameTime < 3) return;
+    const slow = this.frameTime / (this.frames - 19) > SLOW;
     this.frames = 0;
     this.frameTime = 0;
     if (!slow) return;

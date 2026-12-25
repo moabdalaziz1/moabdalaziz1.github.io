@@ -82,7 +82,7 @@ export function HomeHero() {
   };
 
   return (
-    <section className="relative isolate overflow-clip bg-bg text-fg lg:h-[calc(100svh-4rem)] lg:max-h-[1000px] lg:min-h-[640px]">
+    <section className="relative isolate overflow-clip bg-bg text-fg lg:h-[calc(100svh-4rem)] lg:max-h-[62.5rem] lg:min-h-[640px]">
       <div className="container-page pointer-events-none relative z-10 pt-8 pb-6 sm:pt-12 lg:pt-[7vh]">
         <div className="pointer-events-auto max-w-xl lg:w-[46%] lg:max-w-[34rem]">
           <p className="font-display text-2xl leading-tight sm:text-3xl">{site.name}</p>
@@ -92,7 +92,7 @@ export function HomeHero() {
           <h1 className="mt-4 text-[3rem] leading-[0.95] sm:text-7xl lg:text-[clamp(3.25rem,5vw,5rem)]">
             Building mobile &amp; web apps used by 1M+ people.
           </h1>
-          <p className="mt-4 max-w-md text-base lg:max-xl:max-w-sm leading-relaxed sm:text-lg">
+          <p className="mt-4 max-w-md text-base lg:max-w-sm leading-relaxed sm:text-lg">
             Payment flows, analytics and secure releases with React Native, Expo and TypeScript.
           </p>
           <div ref={words} className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
