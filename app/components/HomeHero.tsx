@@ -43,16 +43,23 @@ export function HomeHero() {
       if (!canDraw()) return;
       import('../scene/stage')
         .then(({ Stage }) => {
-          if (cancelled || !container.current || !tags.current || !card.current) return;
-          stage.current = new Stage({
-            container: container.current,
-            tags: tags.current,
-            card: card.current,
-            words: words.current ?? undefined,
-            reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-            onReady: () => setReady(true),
-            onTooSlow: giveUp,
-          });
+          if (cancelled || !container.current || !tags.current || !card.current) return null;
+          return Stage.build(
+            {
+              container: container.current,
+              tags: tags.current,
+              card: card.current,
+              words: words.current ?? undefined,
+              reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+              onReady: () => setReady(true),
+              onTooSlow: giveUp,
+            },
+            () => cancelled,
+          );
+        })
+        .then((built) => {
+          if (!built) return;
+          stage.current = built;
           stopAnswering = onMoment((moment) => stage.current?.react(moment));
           if (import.meta.env.DEV) Object.assign(window, { lab: stage.current });
         })

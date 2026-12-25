@@ -4,6 +4,7 @@ import { drawers, type Drawer } from '../data/drawers';
 import { getProject } from '../data/projects';
 import { cairo, chalkboard, engraving, wood } from './paint';
 import { box, coffee, cylinder, paint } from './props';
+import { breathe } from './warm';
 import { CHAIR, CUP, LAPTOP, WALL_Z, WINDOW } from './world';
 import landingPage from '../assets/images/ar-landing-page-small.webp';
 
@@ -36,8 +37,8 @@ export class Room {
   private readonly wall = paint('#9fcac7', 1);
   private readonly white = paint('#ece8dc', 0.7);
   private readonly bulb = new THREE.MeshBasicMaterial();
-  private readonly view: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  private readonly views = { night: cairo(true), morning: cairo(false) };
+  private readonly view = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 8.57), new THREE.MeshBasicMaterial());
+  private readonly views: { night?: THREE.Texture; morning?: THREE.Texture } = {};
   private readonly slots = new Map<Drawer['slug'], Slot>();
   private open: Drawer['slug'] | null = null;
   /** The drawer somebody is pointing at, and one that stays a little open. */
@@ -46,7 +47,19 @@ export class Room {
   private readonly names: THREE.Texture[] = [];
   private empties = 0;
 
-  constructor() {
+  /** Builds it in small steps, so the page can still scroll in between. */
+  static async build() {
+    const room = new Room();
+    for (const step of room.steps()) {
+      void step;
+      await breathe();
+    }
+    return room;
+  }
+
+  private constructor() {}
+
+  private *steps() {
     const outline = new THREE.Shape([[-40, -16], [40, -16], [40, 24], [-40, 24]].map(([x, y]) => new THREE.Vector2(x, y)));
     const { left, right, bottom, top } = WINDOW;
     outline.holes.push(new THREE.Path([[left, bottom], [left, top], [right, top], [right, bottom]].map(([x, y]) => new THREE.Vector2(x, y))));
@@ -54,13 +67,12 @@ export class Room {
     back.position.z = WALL_Z;
     this.group.add(back);
 
-    this.view = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 8.57), new THREE.MeshBasicMaterial());
-    this.addWindow();
-    this.addDesk();
+    yield this.addWindow();
+    yield* this.addDesk();
     this.addLamp();
-    this.addCup();
-    this.addLaptop();
-    this.addChair();
+    yield this.addCup();
+    yield this.addLaptop();
+    yield this.addChair();
 
     this.group.traverse((object) => {
       if (object instanceof THREE.Mesh && !(object.material instanceof THREE.MeshBasicMaterial)) {
@@ -68,12 +80,12 @@ export class Room {
         object.receiveShadow = true;
       }
     });
-    this.settle();
+    yield* this.settle();
     this.update(0);
   }
 
   /** Everything that never moves becomes one mesh per material, which is much faster to draw. */
-  private settle() {
+  private *settle() {
     const moving: THREE.Object3D[] = [this.view, ...[...this.slots.values()].map((d) => d.group)];
     const byMaterial = new Map<THREE.Material, THREE.Mesh[]>();
     const collect = (object: THREE.Object3D) => {
@@ -97,7 +109,7 @@ export class Room {
         mesh.removeFromParent();
       }
       for (const part of parts) part.dispose();
-      this.group.add(merged);
+      yield this.group.add(merged);
     }
   }
 
@@ -124,7 +136,7 @@ export class Room {
     this.group.add(window);
   }
 
-  private addDesk() {
+  private *addDesk() {
     const top = paint('#ffffff', 0.62);
     top.map = wood();
     this.group.add(box(17.4, 0.42, 5.5, top, -4.2, -0.21, -0.6, 0.1));
@@ -164,6 +176,7 @@ export class Room {
       group.add(world);
       this.group.add(group);
       this.slots.set(slug, { group, world, x, open: 0, speed: 0, shaking: 0 });
+      yield;
     }
   }
 
@@ -263,7 +276,7 @@ export class Room {
 
   setTheme(dark: boolean) {
     this.wall.color.set(dark ? '#3d7d8c' : '#a8d6d3');
-    this.view.material.map = dark ? this.views.night : this.views.morning;
+    this.view.material.map = dark ? (this.views.night ??= cairo(true)) : (this.views.morning ??= cairo(false));
     this.view.material.needsUpdate = true;
     this.bulb.color.set(dark ? '#ffdf9e' : '#f3ead6');
   }

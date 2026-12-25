@@ -15,6 +15,7 @@ Save plan files in this repo's `docs/plans/` (`plansDirectory` in `.claude/setti
 - `npm run dev` — dev server on http://localhost:5173
 - `npm run build` — `react-router build`; prerenders every page into `build/client/`
 - `npm run preview` — serve `build/client/`
+- `npm run phone` — serve `build/client/` to phones on the same network, with a speed meter that reports back to the terminal (`scripts/phone.mjs`; build first)
 - `npm run lint` — ESLint flat config
 - `npm run typecheck` — `react-router typegen && tsc` (generates `./+types/*` route types first)
 
@@ -43,6 +44,7 @@ There is no test suite.
 - Small moments: `app/lib/moments.ts` passes on what visitors do (theme, closing the CV) to whichever scene is on the page, and he reacts without words. `app/data/lines.ts` has the text for screen readers and the contact form.
 - Big screens: from 1536px wide the root font size in `app.css` grows with the window (like zooming out), so the whole page grows instead of leaving empty sides. Give sizes in rem, not px. `PIXELS` in `stage.ts` limits how much of a 4K screen is drawn.
 - The logo (`Logo.tsx`) is Zizo's head as a sticker. His sunglasses are on in the light theme and up in his hair at night, and hovering moves them (`.logo-shades`). `public/favicon.svg`, `favicon-32.png` and `apple-touch-icon.png` are the same drawing. The name next to it (`Wordmark.tsx`) is Shrikhand as outlines, with "ziz" in the accent color.
+- Speed on phones: nothing may freeze the page. `Stage.build()` builds the room in steps, `warmUp()` (`warm.ts`) compiles every shader and uploads every texture before the first frame, so things that show up later must already be in the scene. The laptop's film uses the same shaders as the page (see `screen.ts`). Below 768px the film is smaller and slower, shadows are drawn every other frame, and the room holds still when only a strip of it is in view.
 - Animation: nothing fades in on scroll or load. Motion belongs to the 3D character and to drawers sliding open on hover, and stays behind `prefers-reduced-motion`. Don't hide content with JS-driven initial `opacity: 0`.
 - Contact form (`app/components/ContactForm.tsx`): React Hook Form + Yup, sent with `emailjs.send`. The EmailJS template variables are `name`, `email` and `message`; the IDs are public by design.
 

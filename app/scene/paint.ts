@@ -113,30 +113,39 @@ export function liveBanner() {
 
 /** A name cut into the front of a drawer, `width` by `height` scene units. Everything around the letters is see-through. */
 export function engraving(text: string, width: number, height: number) {
-  const W = 1024;
+  // On a phone a drawer is narrower than a hundred pixels
+  const W = window.innerWidth < 768 ? 512 : 1024;
+  const unit = W / 1024;
   const H = Math.round((W * height) / width);
   const words = text.split(' ');
   const splits = words.map((_, i) => [words.slice(0, i).join(' '), words.slice(i).join(' ')].filter(Boolean));
 
   const draw = (c: CanvasRenderingContext2D) => {
     // The biggest letters that fit, on one line or on two
-    let size = 150;
-    let lines = splits[0];
-    const fits = (option: string[]) => option.every((line) => c.measureText(line).width < W * 0.95);
-    for (; size > 60; size -= 4) {
-      c.font = `600 ${size}px 'Rubik Variable', sans-serif`;
-      const best = [...splits.filter(fits)].sort((a, b) => a.length - b.length || Math.abs(c.measureText(a[0]).width - c.measureText(a.at(-1)!).width) - Math.abs(c.measureText(b[0]).width - c.measureText(b.at(-1)!).width))[0];
-      if (!best) continue;
-      lines = best;
+    // Measuring is slow, so only once: twice the size is twice as wide.
+    c.font = "600 100px 'Rubik Variable', sans-serif";
+    const options = splits.map((option) => {
+      const widths = option.map((line) => c.measureText(line).width / 100);
+      return { lines: option, width: Math.max(...widths), uneven: Math.abs(widths[0] - widths.at(-1)!) };
+    });
+    options.sort((a, b) => a.lines.length - b.lines.length || a.uneven - b.uneven);
+    let size = 150 * unit;
+    let best = options[0];
+    for (; size > 60 * unit; size -= 4 * unit) {
+      const fitting = options.find(({ width }) => width * size < W * 0.95);
+      if (!fitting) continue;
+      best = fitting;
       break;
     }
+    const { lines } = best;
+    c.font = `600 ${size}px 'Rubik Variable', sans-serif`;
     const write = (context: CanvasRenderingContext2D, color: string, dy = 0) => {
       context.font = c.font;
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.fillStyle = context.strokeStyle = color;
       // A round tool leaves round corners
-      context.lineWidth = 7;
+      context.lineWidth = 7 * unit;
       context.lineJoin = context.lineCap = 'round';
       lines.forEach((line, i) => {
         const y = H / 2 + (i - (lines.length - 1) / 2) * size * 1.05 + dy;
@@ -159,23 +168,26 @@ export function engraving(text: string, width: number, height: number) {
     write(groove, '#4f4737');
     groove.globalCompositeOperation = 'source-atop';
     groove.shadowColor = 'rgb(14 9 3 / 1)';
-    groove.shadowBlur = 12;
-    groove.shadowOffsetY = 8;
+    groove.shadowBlur = 12 * unit;
+    groove.shadowOffsetY = 8 * unit;
     groove.drawImage(front.canvas, 0, 0);
 
     c.clearRect(0, 0, W, H);
     // The light comes from above, so it catches the lower edge
-    c.filter = 'blur(2px)';
-    write(c, '#fff', 5);
-    write(c, 'rgb(20 14 6 / 0.35)', -3);
+    c.filter = `blur(${2 * unit}px)`;
+    write(c, '#fff', 5 * unit);
+    write(c, 'rgb(20 14 6 / 0.35)', -3 * unit);
     c.filter = 'none';
     c.drawImage(groove.canvas, 0, 0);
   };
 
-  const texture = painted(W, H, draw);
+  const font = "600 100px 'Rubik Variable'";
+  const here = document.fonts.check(font, text);
+  const texture = painted(W, H, here ? draw : () => {});
   texture.anisotropy = 8;
-  // The font may still be on its way
-  void document.fonts.load("600 100px 'Rubik Variable'", text).then(() => {
+  if (here) return texture;
+  // The font is still on its way
+  void document.fonts.load(font, text).then(() => {
     const c = (texture.image as HTMLCanvasElement).getContext('2d');
     if (c) draw(c);
     texture.needsUpdate = true;

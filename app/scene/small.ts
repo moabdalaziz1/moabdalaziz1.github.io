@@ -3,6 +3,7 @@ import { Body, type Outfit } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
 import { Performer, type Move } from './moves';
+import { warmUp } from './warm';
 
 /** A small, transparent picture of him on top of a page. Draws only while somebody can see it. */
 export abstract class SmallScene {
@@ -39,6 +40,7 @@ export abstract class SmallScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.domElement.setAttribute('aria-hidden', 'true');
     this.renderer.domElement.style.display = 'block';
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     container.append(this.renderer.domElement);
 
     const { sun } = this;
@@ -60,14 +62,16 @@ export abstract class SmallScene {
     this.doll.group.visible = false;
 
     Promise.all([Head.load(true), Body.load(outfit)]).then(
-      ([head, body]) => {
+      async ([head, body]) => {
         if (this.disposed) return body.dispose();
         this.head = head;
         this.body = body;
         this.doll.wear(head, body);
         this.doll.group.visible = true;
-        this.watch();
         this.applyTheme();
+        await warmUp(this.renderer, this.scene, this.camera, () => this.disposed);
+        if (this.disposed) return;
+        this.watch();
         this.onArrive();
         // He may have moved to another page while this was loading
         if (this.outfit !== outfit) void this.dress(this.outfit);

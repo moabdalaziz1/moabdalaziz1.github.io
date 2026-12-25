@@ -9,6 +9,7 @@ import { Head } from './head';
 import { Delivery, Slice } from './pizza';
 import { OpenHand } from './hand';
 import { Mug } from './mug';
+import { breathe, warmUp } from './warm';
 import { paperSheet } from './props';
 import { Room, drawerX } from './room';
 import { Rope } from './rope';
@@ -55,6 +56,8 @@ const CUPS = 4;
 const PIZZA_AFTER = 4.5;
 const SLICE_AFTER = 0.6;
 const SHEET_TIME = 5;
+/** When less of the room than this is still in view, it holds still. */
+const STRIP = 0.35;
 /** How much further than his head his eyes turn. */
 const EYES = { yaw: 0.45, pitch: 0.4 };
 
@@ -66,12 +69,14 @@ export class Stage {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
   private readonly doll = new Doll();
-  private readonly room = new Room();
+  private readonly room: Room;
   private readonly rope = new Rope();
   private readonly steam = new Steam();
-  private readonly screen = new Screen();
-  private readonly pizza = new Delivery(slicesLeft());
-  private readonly slice = new Slice();
+  /** On a phone his laptop is small, and there's less to draw with. */
+  private readonly small: boolean;
+  private readonly screen: Screen;
+  private readonly pizza: Delivery;
+  private readonly slice: Slice;
   private pizzaIn = PIZZA_AFTER;
   /** Seconds until he goes and gets a slice of the pizza that has just come in. */
   private sliceIn = Infinity;
@@ -101,9 +106,12 @@ export class Stage {
   private readonly mug = new Mug();
   private readonly palm = new OpenHand();
   private quality = 2;
+  private shadowsOld = false;
   private frames = 0;
   private frameTime = 0;
   private disposed = false;
+  /** Ready to be drawn. */
+  private loaded = false;
   private frame = 0;
   private last = 0;
   private visible = true;
@@ -112,10 +120,31 @@ export class Stage {
   private readonly abort = new AbortController();
   private readonly observers: { disconnect(): void }[] = [];
 
-  constructor(options: StageOptions) {
+  /** Null if the visitor left before it was built. */
+  static async build(options: StageOptions, cancelled: () => boolean) {
+    const room = await Room.build();
+    const pizza = new Delivery(slicesLeft());
+    await breathe();
+    const slice = new Slice();
+    await breathe();
+    if (cancelled()) {
+      room.dispose();
+      return null;
+    }
+    return new Stage(options, room, pizza, slice);
+  }
+
+  private constructor(options: StageOptions, room: Room, pizza: Delivery, slice: Slice) {
     this.options = options;
+    this.room = room;
+    this.pizza = pizza;
+    this.slice = slice;
+    this.small = options.container.clientWidth < 768;
+    this.screen = new Screen(this.small ? 256 : 640);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
+    // Asking for errors makes the page wait for the graphics card
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     const canvas = this.renderer.domElement;
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.display = 'block';
@@ -147,22 +176,24 @@ export class Stage {
     if (isDelivered() || options.reducedMotion) this.pizza.start(true);
 
     // Until he arrives, or if he never does, the grey doll does the job
-    Promise.all([Head.load(options.container.clientWidth < 768), Body.load('hoodie')]).then(
-      ([head, body]) => {
-        if (this.disposed) return;
-        this.head = head;
-        this.doll.wear(head, body);
-        this.palm.replace(body);
-        this.arrive();
-      },
-      () => !this.disposed && this.arrive(),
-    );
+    void Promise.all([Head.load(this.small), Body.load('hoodie')])
+      .then(
+        ([head, body]) => {
+          if (this.disposed) return;
+          this.head = head;
+          this.doll.wear(head, body);
+          this.palm.replace(body);
+          this.applyTheme();
+        },
+        () => {},
+      )
+      .then(() => warmUp(this.renderer, this.scene, this.camera, () => this.disposed))
+      .then(() => !this.disposed && this.arrive());
 
     this.listen();
     this.applyTheme();
     this.resize();
     this.updateCamera(100);
-    this.start();
   }
 
   dispose() {
@@ -242,6 +273,8 @@ export class Stage {
 
   /** Loaded: he comes in, unless a visitor was faster and waits at a drawer. */
   private arrive() {
+    this.loaded = true;
+    this.toggle();
     this.options.onReady?.();
     this.actor.rest(this.resting);
     this.actor.arrive();
@@ -265,10 +298,14 @@ export class Stage {
     const { container } = this.options;
     for (const type of ['scroll', 'keydown', 'pointerdown', 'pointermove']) window.addEventListener(type, () => (this.quiet = 0), { signal, passive: true });
     document.addEventListener('visibilitychange', () => this.toggle(), { signal });
-    const onScreen = new IntersectionObserver(([entry]) => {
-      this.visible = entry.isIntersecting;
-      this.toggle();
-    });
+    const onScreen = new IntersectionObserver(
+      ([{ isIntersecting, intersectionRatio, boundingClientRect }]) => {
+        // On a phone the last strip above the page is only drawers, and further down he's on his swing
+        this.visible = isIntersecting && !(this.small && boundingClientRect.top < 0 && intersectionRatio < STRIP);
+        this.toggle();
+      },
+      { threshold: [0, STRIP] },
+    );
     onScreen.observe(container);
     const resize = new ResizeObserver(() => this.resize());
     resize.observe(container);
@@ -311,7 +348,7 @@ export class Stage {
   }
 
   private start() {
-    if (this.frame) return;
+    if (this.frame || !this.loaded) return;
     this.last = performance.now();
     this.frame = requestAnimationFrame(this.tick);
   }
@@ -345,7 +382,14 @@ export class Stage {
     this.slice.update(dt, this.actor.slice, this.actor.pose.handL, this.doll.head);
     this.updateFace(dt);
     this.updateCamera(dt);
-    this.screen.update(dt, this.renderer, this.scene, this.filmRate);
+    const filmed = this.screen.update(dt, this.renderer, this.scene, this.filmRate);
+    if (this.small) {
+      // Shadows only every other frame, and never in one that has a film to draw as well
+      const { shadowMap } = this.renderer;
+      shadowMap.autoUpdate = false;
+      this.shadowsOld = !this.shadowsOld;
+      if (!filmed && this.shadowsOld) shadowMap.needsUpdate = true;
+    }
     this.renderer.render(this.scene, this.camera);
     this.updateTags();
     this.updateCard();
@@ -354,7 +398,8 @@ export class Stage {
   /** The room on his laptop is a second picture to draw, so it's the first thing to slow down. */
   private get filmRate() {
     if (this.quality < 1) return 0;
-    return this.quality < 2 || this.size.width < 768 ? 15 : 30;
+    if (this.small) return 8;
+    return this.quality < 2 ? 15 : 30;
   }
 
   /** The first drawer shakes now and then, until somebody opens one. If nobody does, it stays ajar. */
