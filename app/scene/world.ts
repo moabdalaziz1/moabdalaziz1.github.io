@@ -17,6 +17,8 @@ export interface Box {
 }
 
 export const HOME_X = -1.7;
+/** Where the invisible wall on the left is, so no throw ends behind the text. */
+export const WALL_X = -5.4;
 export const CEILING = 9;
 export const CHAIR_TOP = -2.4;
 /** How far the medical chair sinks when he lands on it. */
@@ -27,6 +29,7 @@ export interface World {
   keyboard: Box;
   cup: Box;
   seat: Box;
+  wall: Box;
 }
 
 export function createWorld(): World {
@@ -42,7 +45,10 @@ export function createWorld(): World {
     grip: 0.05,
   };
 
+  const wall: Box = { name: 'wall', left: -14, right: WALL_X, bottom: -8, top: 30, bounce: 0.5, grip: 0.01 };
+
   return {
+    wall,
     keyboard,
     cup,
     seat,
@@ -54,7 +60,7 @@ export function createWorld(): World {
       // Backrest on the right and wall on the left. Both go up past the ceiling,
       // so no throw can leave the room.
       { name: 'chair', left: 9.2, right: 14, bottom: -8, top: 30, bounce: 0.4, grip: 0.02 },
-      { name: 'wall', left: -14, right: -5.4, bottom: -8, top: 30, bounce: 0.5, grip: 0.01 },
+      wall,
       // Safety net under the seat; nothing should ever reach it.
       { name: 'chair', left: -14, right: 14, bottom: -12, top: -5.5, bounce: 0.2, grip: 0.1 },
     ],

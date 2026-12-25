@@ -4,8 +4,6 @@ import { Doll, HEAD_HEIGHT, HEAD_SCALE } from './doll';
 import { Head } from './head';
 import { Performer, type Move } from './moves';
 
-/** The phone under his arm like a surfboard: the arm goes over it. */
-const CARRYING = { elbowL: { x: -0.385, y: 0.66 }, handL: { x: -0.4, y: 0.44 } };
 
 /** Local tool: him alone, to spin and judge the likeness. Not part of the site. */
 export class HeadViewer {
@@ -19,8 +17,6 @@ export class HeadViewer {
   private body: Body | null = null;
   private readonly doll = new Doll();
   private readonly look = { yaw: 0, pitch: 0 };
-  private phone = false;
-  private carrying = 0;
   private zoom = 1;
   private outfit: Outfit = 'hoodie';
   private readonly renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -128,15 +124,6 @@ export class HeadViewer {
     const pose = performer.update(dt);
     const { face, gaze } = performer.frame;
 
-    body.phone.visible = this.phone && performer.move === 'idle';
-    this.carrying += (Number(body.phone.visible) - this.carrying) * (1 - Math.exp(-dt * 9));
-    for (const joint of ['elbowL', 'handL'] as const) {
-      const at = pose[joint];
-      at.x += (CARRYING[joint].x - at.x) * this.carrying;
-      at.y += (CARRYING[joint].y - at.y) * this.carrying;
-      at.z = (at.z ?? 0) * (1 - this.carrying);
-    }
-
     // He only follows the pointer when he has nothing better to do
     const attention = watching && performer.move === 'idle' ? 1 : 0;
     const blend = 1 - Math.exp(-dt * 5);
@@ -156,8 +143,6 @@ export class HeadViewer {
     // The face stays at the center of the picture, at its own size
     this.doll.group.scale.setScalar(1 / HEAD_SCALE);
     this.doll.group.position.y = -HEAD_HEIGHT / HEAD_SCALE;
-    body.phone.position.set(-0.27, 0.36, 0.02);
-    body.phone.rotation.set(0, -Math.PI / 2, Math.PI / 2, 'YXZ');
     if (this.head) this.doll.wear(this.head, body);
   }
 
@@ -167,11 +152,6 @@ export class HeadViewer {
     if (!body) return;
     if (this.abort.signal.aborted || !this.head || this.outfit !== outfit) body.dispose();
     else this.wear(body);
-  }
-
-  carry(phone: boolean) {
-    this.phone = phone;
-    if (phone) this.play('idle');
   }
 
   play(move: Move) {

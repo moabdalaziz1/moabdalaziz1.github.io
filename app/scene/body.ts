@@ -23,7 +23,7 @@ const LIMBS: [bone: string, from: Joint, to: Joint][] = (['L', 'R'] as const).fl
 );
 
 /** The big shapes. Buttons and laces are too small for their shadows to show. */
-const SHADOWS = /^(sweater|overshirt|blazer|jeans|hand|shoe|hoodUp|phone)/;
+const SHADOWS = /^(sweater|overshirt|blazer|jeans|hand|shoe|hoodUp)/;
 
 interface Bone {
   node: THREE.Object3D;
@@ -33,8 +33,6 @@ interface Bone {
 /** His body in one outfit. Every bone follows the ragdoll, so any pose of the ragdoll works. */
 export class Body {
   readonly group = new THREE.Group();
-  /** The iPhone, as tall as he is. Hidden until somebody carries it. */
-  readonly phone: THREE.Object3D;
   /** The hoodie's hood, resting on his back or over the curls. */
   readonly hoodDown: THREE.Object3D | undefined;
   readonly hoodUp: THREE.Object3D | undefined;
@@ -83,8 +81,8 @@ export class Body {
     add('torso', Math.PI / 2);
     add('footL', 0);
     add('footR', 0);
-    this.phone = find('phone');
-    this.phone.visible = false;
+    // The files still have a phone in them, but he doesn't carry one
+    find('phone').visible = false;
     this.hoodDown = scene.getObjectByName('hood');
     this.hoodUp = scene.getObjectByName('hoodUp');
     if (this.hoodUp) this.hoodUp.visible = false;

@@ -63,7 +63,7 @@ function drawer(): Door {
     outfit: 'plaid',
     stand,
     size: 1,
-    move: 'idle',
+    move: 'pointLeft',
     time: 0.95,
     enter(him, t) {
       slide.position.z = ease(part(t, 0, 0.3)) * 0.55;
@@ -89,7 +89,7 @@ function lock(): Door {
     outfit: 'plaid',
     stand,
     size: 1,
-    move: 'idle',
+    move: 'pointLeft',
     time: 0.95,
     enter(him, t) {
       const out = ease(part(t, 0.05, 0.75));
@@ -153,7 +153,7 @@ function curtain(): Door {
     outfit: 'hoodie',
     stand,
     size: 1,
-    move: 'idle',
+    move: 'pointLeft',
     time: 0.9,
     enter(him, t) {
       const out = ease(part(t, 0.15, 1));
@@ -187,7 +187,7 @@ function screen(): Door {
     outfit: 'blazer',
     stand,
     size: 0.8,
-    move: 'idle',
+    move: 'pointLeft',
     time: 0.7,
     enter(him, t) {
       // Switched on like an old television: a line first, then a picture

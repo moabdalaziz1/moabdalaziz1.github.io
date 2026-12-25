@@ -176,37 +176,6 @@
   }
 }
 
-/* The phone hunt: the light of his phone, and the dark places it finds. */
-/* It multiplies what it falls on, as light does. Mixed in as a color it would wash out the text. */
-.flashlight {
-  --lamp: 140 94 82;
-  mix-blend-mode: color-dodge;
-}
-
-:root:not(.dark) .flashlight {
-  --lamp: 64 26 10;
-}
-
-.flashlight-beam {
-  height: 15rem;
-  background: linear-gradient(to right, rgb(var(--lamp)), rgb(var(--lamp) / 0.5) 70%, transparent);
-  clip-path: polygon(0 calc(50% - 3px), 100% 12%, 100% 88%, 0 calc(50% + 3px));
-}
-
-.flashlight-spot {
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(var(--lamp)), rgb(var(--lamp) / 0.75) 65%, transparent);
-}
-
-.hiding-place img {
-  filter: brightness(0.35);
-  transition: filter 0.25s;
-}
-
-.hiding-place:is([data-lit], :focus-visible, :disabled) img {
-  filter: none;
-}
-
 /* Collapsible deep dive on case studies (<details class="disclosure">).
    Height animates where ::details-content and interpolate-size are supported
    (Chromium, recent Safari); the content fades in everywhere else. */

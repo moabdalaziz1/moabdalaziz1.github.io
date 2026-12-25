@@ -25,7 +25,6 @@ export default function LabHead() {
   const [smiling, setSmiling] = useState(false);
   const [move, setMove] = useState<Move>('idle');
   const [closeUp, setCloseUp] = useState(false);
-  const [phone, setPhone] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,18 +88,6 @@ export default function LabHead() {
             }}
           >
             Close-up
-          </button>
-          <button
-            type="button"
-            className={button}
-            aria-pressed={phone}
-            onClick={() => {
-              viewer.current?.carry(!phone);
-              setPhone(!phone);
-              setMove('idle');
-            }}
-          >
-            Carry the phone
           </button>
           <button
             type="button"

@@ -2,8 +2,9 @@
 
 **Status: approved on 24 December 2026. Work happens on the `on-air` branch; nothing is deployed until Mohamed says so.**
 
-> A toy-sized me lives on the desk in my own room. Throw him, he crashes onto my laptop, and he's live.
-> Meanwhile, he's looking for a phone as tall as he is, using its own flashlight.
+**Changed on 25 December 2026, at Mohamed's request:** he is now a silent guide. The phone, the phone hunt and everything he said are gone, and every drawer opens, NDA projects included.
+
+> A toy-sized me lives on the desk in my own room. Throw him, he crashes onto my laptop, and he's live. When you're done, he shows you around his drawers.
 
 ## 1. What it has to do
 
@@ -16,14 +17,14 @@
 
 The sentence we want the next day: **"How did he build it?"**
 
-**The clip:** you grab him, he flies across the desk and bounces on the laptop keyboard. A red LIVE light turns on. He looks straight at you and asks **"احنا على الهوا؟"** ("Are we on air?"). The desk is still shaking, and a drawer slides open with one of his projects inside.
+**The clip:** you grab him, he flies across the desk and bounces on the laptop keyboard. A red LIVE light turns on. He looks straight at you. The desk is still shaking.
 
 ## 2. Rules
 
 1. **He's clumsy with objects, never with his work.** The projects he presents always work.
 2. **The room is calm, he isn't.** The room stays quiet and beautiful, and he's the only thing making a mess.
 3. **NDA jokes are about the silence, never the secret.** SEVEN, TEU and OPD use only what is already on the site. No invented screens, logos or details. Bing is public, so it isn't censored.
-4. **He speaks English. Arabic slips out only when something goes wrong,** always with a deadpan literal translation.
+4. **He never says a word.** He points, walks over and reacts. The page does the talking.
 5. **He's a toy, so nothing hurts.** Something soft or silly catches every throw, and he never goes out of the window.
 6. **Off limits:** religion, politics, employer, clients, colleagues, his competence, Egypt stereotypes (no pyramids, camels or pharaohs).
 7. **No sound. No invented facts, numbers or stories.**
@@ -42,7 +43,6 @@ The grid, glow, indigo-to-cyan gradient, pill buttons, identical cards and scrol
 | The only laptop, where all the work happens | A stage, with a trampoline for a keyboard |
 | Coffee cups | Towers, and sometimes a bath |
 | The medical chair | A mountain that slowly sinks when he lands on it |
-| iPhone 17 | As tall as he is, carried under his arm like a surfboard. He can't find it |
 | Mint-blue walls, white door frames | The site's signature color |
 
 **Also really there:** a desk with drawers, a wardrobe, a desk lamp, and a few objects from an Egyptian home, such as a small coffee pot (kanaka) and a biscuit tin that has never contained biscuits.
@@ -72,7 +72,7 @@ The grid, glow, indigo-to-cyan gradient, pill buttons, identical cards and scrol
 - a long face, ears that stick out a little, strong straight brows, heavy-lidded brown eyes and a defined nose in profile
 - the jump from a deadpan stare to a huge smile
 
-**Always on him:** black earbuds, black watch, and the phone under his arm. **He drops everything except the phone,** even in mid-air, which is the clue to the whole hunt.
+**Always on him:** black earbuds and a black watch.
 
 | Outfit | Where |
 | --- | --- |
@@ -82,20 +82,19 @@ The grid, glow, indigo-to-cyan gradient, pill buttons, identical cards and scrol
 
 **Animations** (played by code in `app/scene/moves.ts`, not stored in the `.glb`, so every outfit shares them and any of them can turn into a throw)
 - *Core:* idle, wave, laugh, think, dance, sleep, surprised
-- *For the concept:* hang, fly, land, get up, search, sip coffee, zombie shuffle, sit on a drawer, squeeze through a door, put on sunglasses
+- *For the concept:* hang, fly, land, get up, point, sip coffee, zombie shuffle, squeeze through a door, put on sunglasses
 
 ## 5. The throw
 
 1. **Grab** him by the curls. They stretch, his legs kick.
-2. **Throw.** He follows your speed and direction, limbs loose, hugging the phone.
+2. **Throw.** He follows your speed and direction, limbs loose.
 3. **Hit.** Every object reacts in its own way:
    - *Keyboard:* he bounces, letters fly up, LIVE turns on.
    - *Coffee cup:* he goes in head first, and only the curls stick out.
    - *Medical chair:* it sinks very slowly, with him staring at you all the way down.
    - *Desk lamp:* it swings, and so do all the shadows.
    - *Curtain:* he slides down it with dignity.
-4. **Open.** A keyboard landing shakes a drawer open, a different project each time, with a link to its case study.
-5. **Recover.** He stands up as if nothing happened: **"حصل خير."** ("Goodness has occurred.")
+4. **Recover.** He stands up as if nothing happened.
 
 Throws are gently steered towards something worth hitting, and the first one always finds the keyboard.
 
@@ -115,29 +114,26 @@ Throws are gently steered towards something worth hitting, and the first one alw
 
 ## 6. The drawers
 
-Each project is a desk drawer with a tiny world inside.
+Each project is a desk drawer with a tiny world inside, and its name on a paper label. **Every drawer opens.**
 
-| Drawer | Inside | Line |
-| --- | --- | --- |
-| **Bing** (open) | A small restaurant. He's waiting at a table | "I built the booking flow. I still have to wait for a table." |
-| **SEVEN** (locked) | Light through the gap, and a vault door | "This drawer has screenshot protection. I would know." |
-| **TEU** (locked) | A small harbor. The corner of a container sticks out | "You can request a quote. I'm not allowed to give you one." |
-| **OPD** (locked) | A tiny classroom, seen through the keyhole | "Any questions? I can't answer them." |
-| **AR Landing Page** (open) | The real public screenshot, a little dusty | "From 2023. It still opens." |
+| Drawer | Inside |
+| --- | --- |
+| **OPD E-Learning Platform** (NDA) | A tiny classroom |
+| **AR Landing Page** | The real public screenshot |
+| **Bing** | A small restaurant table |
+| **SEVEN Consumer App** (NDA) | A vault door |
+| **TEU Logistics** (NDA) | A shipping container |
 
-**Locked drawers:** pull one and he sits on it. Pull again and he brings something heavier: a coffee cup, then the biscuit tin, then the whole chair. His lines, approved word for word, are in `app/data/drawers.ts`. The worlds inside are generic props, never hints about the real products.
+The worlds inside the NDA drawers are generic props, never hints about the real products, and their card says "Under NDA". The jokes on the Work page and in the case studies (`app/data/drawers.ts`) were approved word for word.
 
-The readable case study is always one click away and never locked.
+The card of an open drawer has the project's summary, a link to its case study, and buttons for the next and previous drawer.
 
-## 7. The phone hunt
+## 7. The guide
 
-He's looking for his iPhone 17 using that phone's flashlight. **He points the light wherever your pointer goes.** On a phone he sweeps it himself, and tapping sends the light there.
-
-- **One place to check on each of:** Home (under the laptop), Work (behind the drawers), any case study (inside the drawer), Experience (under the chair) and About (in a coffee cup). A small line keeps count: "Places checked: 3 of 5".
-- **The ending is on Contact.** The phone under his arm lights up. He looks at it, then at you. *"We never speak of this."*
-- **Afterwards** he starts looking for his sunglasses. They're on his collar. (So during the hunt he keeps the hoodie on, even on Contact.)
-- **In the light theme** it's morning, and he still has the flashlight on.
-- Progress is saved in the visitor's browser only. The hunt is optional and never blocks a page.
+- **He shows you where to start.** After a wave he points at the drawer next to him, which shakes every few seconds until somebody opens a drawer. After eight tries it stays ajar.
+- **He walks to every drawer you open** and points at it. When it closes, he goes home.
+- **On the other pages** he points at what he's standing on.
+- **With reduced motion** nothing shakes or walks: the first drawer is ajar, and he's already next to the one you open.
 
 ## 8. Page by page: the wrong doors
 
@@ -157,19 +153,17 @@ Every page is another corner of the same room, and he never arrives the normal w
 
 | When | What happens |
 | --- | --- |
-| Switching to light | He puts the sunglasses on and squints. "It's morning. Who did this?" |
-| Switching to dark | Sunglasses still on. He walks into a coffee cup. **"يا نهار أبيض!"** ("Oh, white day!") |
+| Switching to light | He puts the sunglasses on and squints |
+| Switching to dark | Sunglasses still on, he walks into a coffee cup |
 | Visitor goes idle on Home | He shuffles like a zombie towards the coffee. One sip and he's human |
-| Coffee | Four cups at most, and the empty ones stay on the desk. "Four is the limit. I set it. I regret it." |
-| Leaving the tab | The tab title becomes "خمس دقايق…" and is restored on return |
-| Coming back | "That was not five minutes." |
-| Reading for a while on another page | He naps with the hood up. "خمس دقايق." ("Five minutes. (Not a unit of time.)") |
-| Downloading the CV | He drags out a sheet of paper bigger than he is. "That's me, but flat." |
+| Coffee | Four cups at most, and the empty ones stay on the desk |
+| Reading for a while on another page | He naps with the hood up |
+| Downloading the CV | He drags out a sheet of paper bigger than he is |
 | Contact form sent | "Breaking news: someone wrote to me." |
 | Contact form failed | "Technical difficulties." The email address is shown right there |
 | Poked too often | Takes one earbud out, listens, puts it back in |
 | Languages on About | "Under pressure: Arabic." |
-| Hidden football | A small folded scarf at the back of a drawer: "Retired fan." No team name or crest |
+| Hidden football | A small folded scarf at the back of a drawer. No team name or crest |
 
 ## 10. How it's built
 
@@ -178,7 +172,7 @@ Every page is another corner of the same room, and he never arrives the normal w
 - **Rendering:** plain Three.js, measured at 169 KB gzipped with the model loader. React Three Fiber came to 274 KB for the same job, and one scene doesn't need it.
 - **Physics:** a small custom solver: one flying body, springy limbs and about 15 objects. If step 2 shows that isn't enough, the fallback is cannon-es (24 KB, but last updated in 2022). Rapier is out at 1.65 MB.
 - **The character** is sculpted by scripts in `character/`, run with Blender 5.2, then compressed with gltfpack. No photo is uploaded or stored with them. Meshy, Tripo and TRELLIS.2 were ruled out on ownership, privacy or hardware.
-- **Text in the scene** (speech, captions, drawer labels) is HTML, so it's sharp, translatable and readable by screen readers. Arabic gets the right language and direction.
+- **Text in the scene** (captions, drawer labels, the project card) is HTML, so it's sharp, translatable and readable by screen readers. Arabic gets the right language and direction.
 - **All jokes live in one file** in `app/data/`, so you can edit them without touching code.
 
 **When 3D isn't right:** with no WebGL, data saver on, or a device that's too slow, visitors keep the still image and every joke that works as text. If frames drop, quality steps down first: resolution, then shadows, then the still image.
@@ -209,7 +203,7 @@ Every step ends with something you can try locally and your feedback. All work h
 | **5. The wow moment** | The new Home hero: the desk, the throw, LIVE, one drawer, both themes, still-image fallback | The 6-second clip is worth posting |
 | **6. The new look everywhere** | Colors, type and layout on every page | Work, CV and Contact are reachable within seconds, on desktop and mobile |
 | **7. Drawers** | Work page and case studies, including the NDA gag | You've checked every NDA line |
-| **8. The hunt** | Flashlight, five places, the ending | It can be finished with mouse, touch and keyboard |
+| **8. The guide** | He points and walks to the drawers (this replaced the phone hunt) | Every drawer opens with mouse, touch and keyboard |
 | **9. Small moments** | Section 9, the wrong doors, plus Experience, About, Contact and 404 | Each one is funny once and not annoying twice |
 | **10. Polish and launch** | Real-phone testing, accessibility pass, new preview image, clip | You say "deploy" |
 

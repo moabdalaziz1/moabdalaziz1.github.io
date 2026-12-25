@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { lines, type Line } from '../data/lines';
 import type { Moment } from '../lib/moments';
 import { doors, plug, type Door, type DoorId } from './doors';
 import type { Move } from './moves';
@@ -10,7 +9,6 @@ export interface CornerOptions {
   container: HTMLElement;
   page: DoorId;
   still: boolean;
-  onSay: (line: Line | null) => void;
 }
 
 /** After this long without a visitor doing anything, he takes five minutes. */
@@ -22,7 +20,6 @@ const SLOW = 1 / 24;
 /** His corner of a page. He comes in the wrong way, and then mostly behaves. */
 export class Corner extends SmallScene {
   private readonly page: DoorId;
-  private readonly onSay: (line: Line | null) => void;
   private readonly door: Door;
   private readonly him = new THREE.Group();
   private readonly held: THREE.Group | null;
@@ -32,7 +29,6 @@ export class Corner extends SmallScene {
   private readonly abort = new AbortController();
   private time = 0;
   private sheetFor = 0;
-  private sayFor = 0;
   private busyFor = 0;
   private quiet = 0;
   private napped = false;
@@ -40,12 +36,11 @@ export class Corner extends SmallScene {
   private frames = 0;
   private frameTime = 0;
 
-  constructor({ container, page, still, onSay }: CornerOptions) {
+  constructor({ container, page, still }: CornerOptions) {
     const door = doors[page]();
     super(container, still, door.outfit, 'idle');
     this.page = page;
     this.door = door;
-    this.onSay = onSay;
     this.camera.position.set(0, 1.5, 7.1);
     this.camera.lookAt(0, 1.1, 0);
     this.him.add(this.doll.group);
@@ -57,7 +52,7 @@ export class Corner extends SmallScene {
     this.listen();
   }
 
-  /** The visitor did something he has an opinion about. */
+  /** The visitor did something he reacts to. */
   answer(moment: Moment) {
     if (!this.head) return;
     this.wake();
@@ -71,7 +66,7 @@ export class Corner extends SmallScene {
       this.sheetFor = 5;
       this.act('show', 5);
     }
-    this.say(lines[moment], 5);
+    this.start();
   }
 
   dispose() {
@@ -132,26 +127,18 @@ export class Corner extends SmallScene {
     this.busyFor = seconds;
   }
 
-  private say(line: Line, seconds: number) {
-    this.sayFor = seconds;
-    this.onSay(line);
-    this.start();
-  }
-
   private wake() {
     this.quiet = 0;
     if (this.performer.move === 'sleep') this.act(this.door.move, 0.01);
   }
 
   private updateMood(dt: number) {
-    if (this.sayFor > 0 && (this.sayFor -= dt) <= 0) this.onSay(null);
     if (this.busyFor > 0 && (this.busyFor -= dt) <= 0) this.performer.play(this.door.move);
     this.quiet += dt;
     // On air and on the chair he has to stay awake
     if (this.napped || this.still || this.quiet < NAP_AFTER || this.page === 'contact' || this.page === 'experience') return;
     this.napped = true;
     this.performer.play('sleep');
-    this.say(lines.nap, 6);
   }
 
   /** Pulls out his CV, which is taller than he is. */
@@ -175,18 +162,16 @@ export class Corner extends SmallScene {
     const { signal } = this.abort;
     const canvas = this.renderer.domElement;
     const ndc = new THREE.Vector2();
-    const hits = (event: MouseEvent, object: THREE.Object3D) => {
+    const hits = (event: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
       ndc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((event.clientY - rect.top) / rect.height) * 2);
       this.raycaster.setFromCamera(ndc, this.camera);
-      return this.raycaster.intersectObject(object, true).length > 0;
+      return this.raycaster.intersectObject(this.him, true).length > 0;
     };
     canvas.addEventListener(
       'click',
       (event) => {
-        if (!this.head) return;
-        if (this.page === 'work' && hits(event, this.door.props)) this.say(lines.scarf, 4);
-        else this.poke();
+        if (this.head && hits(event)) this.poke();
       },
       { signal },
     );
@@ -211,6 +196,6 @@ export class Corner extends SmallScene {
     const slow = this.frameTime / this.frames > SLOW;
     this.frames = 0;
     this.frameTime = 0;
-    if (slow && this.sayFor <= 0 && this.busyFor <= 0) this.stop();
+    if (slow && this.busyFor <= 0) this.stop();
   }
 }

@@ -1,17 +1,15 @@
 import { Performer, type Move } from './moves';
 import { JOINTS, Ragdoll, STANDING, STEP, type Point, type Pose } from './ragdoll';
-import { CHAIR_SINK, CHAIR_TOP, HOME_X, createWorld, surfaceAt } from './world';
+import { CHAIR_SINK, CHAIR_TOP, HOME_X, WALL_X, createWorld, surfaceAt } from './world';
 
 export type Target = 'keyboard' | 'cup' | 'chair';
-export type ActorState = 'standing' | 'held' | 'flying' | 'cupped' | 'gettingUp' | 'hopping' | 'climbing' | 'fetching';
+export type ActorState = 'standing' | 'held' | 'flying' | 'cupped' | 'gettingUp' | 'hopping' | 'strolling' | 'fetching';
 
 export interface ActorEvents {
   /** He reached one of the things worth hitting. Fires once per throw and target. */
   onHit?: (target: Target) => void;
   /** Any hard contact, for camera shake. */
   onImpact?: (speed: number) => void;
-  /** He sat down where `sitOn` sent him. */
-  onSeated?: () => void;
   /** He finished a cup of coffee. */
   onSip?: () => void;
   /** Back on his feet after a throw. */
@@ -23,17 +21,22 @@ const HAIR_LENGTH = 0.45;
 const CUP_TIME = 2.2;
 const KEYBOARD_BOUNCE = 0.78;
 const GET_UP_TIME = 0.75;
-const CLIMB_TIME = 0.6;
 /** The coffee run: there, the sip, and back. */
 const FETCH = { there: 3, sip: 2.1, back: 1.1, x: HOME_X - 0.72 };
-/** How far forward the edge of the desk is. */
-const EDGE = 1.95;
+/** The front of the desk, clear of the cup and the laptop. He walks there. */
+const LANE = 1.5;
+const PACE = 4.2;
 
 const copyPose = (pose: Pose): Pose =>
   Object.fromEntries(JOINTS.map((j) => [j, { x: pose[j].x, y: pose[j].y, z: pose[j].z ?? 0 }])) as Pose;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const ease = (t: number) => t * t * (3 - 2 * t);
-const SITTING = copyPose(new Performer('sit').update(0));
+
+/** Where he stands to show something, and how he shows it. */
+export interface Spot {
+  x: number;
+  move: Move;
+}
 
 /** Who he is right now: carried, flying, stuck in a cup or pretending nothing happened. */
 export class Actor {
@@ -52,10 +55,7 @@ export class Actor {
 
   private readonly events: ActorEvents;
   private root: Point = { x: HOME_X, y: 0 };
-  /** Where he sits on the edge of the desk, or where he is about to. */
-  private seat: Point | null = null;
-  private nextSeat: Point | null = null;
-  private bumpTime = 1;
+  private spot: Spot | null = null;
   private resting: Move = 'idle';
   private stateTime = 0;
   private restTime = 0;
@@ -77,7 +77,7 @@ export class Actor {
   }
 
   private enter(state: ActorState) {
-    if (state === 'standing') this.performer = new Performer(this.seat ? 'sit' : this.resting);
+    if (state === 'standing') this.performer = new Performer(this.resting);
     this.state = state;
     this.stateTime = 0;
     this.restTime = 0;
@@ -99,73 +99,65 @@ export class Actor {
   /** What he does while he stands around. */
   rest(move: Move) {
     this.resting = move;
-    if (this.state === 'standing' && !this.seat) this.performer.play(move);
+    if (this.state === 'standing' && !this.spot && this.performer.move !== move) this.performer.play(move);
   }
 
-  // --- Sitting on a drawer -------------------------------------------------
+  // --- Showing things --------------------------------------------------------
 
-  /** Sends him to the edge of the desk, `lift` above it. He finishes what he's doing first. */
-  sitOn(x: number, lift = 0) {
-    this.nextSeat = { x, y: lift, z: EDGE };
-    if (this.still) this.sitDown();
+  /** Sends him along the front of the desk to show something. Without a spot he goes home. */
+  guide(spot: Spot | null) {
+    this.spot = spot;
+    if (this.still) {
+      this.root = spot ? { x: spot.x, y: 0, z: LANE } : { x: HOME_X, y: 0 };
+      this.live = false;
+      this.enter('standing');
+    } else if (spot && this.state === 'fetching') this.enter('strolling');
   }
 
-  /** Somebody pulled the drawer under him. */
-  bump() {
-    this.bumpTime = 0;
+  private updateStrolling(dt: number) {
+    const { root, spot } = this;
+    const z = root.z ?? 0;
+    const goal = { x: spot?.x ?? HOME_X, z: spot ? LANE : 0 };
+    const step = PACE * dt;
+    // He gets out from between the cup and the laptop before he walks past them
+    const clear = !spot || z > LANE * 0.6;
+    root.x += clamp(goal.x - root.x, -step, step) * (clear ? 1 : 0.25);
+    if (spot || Math.abs(goal.x - root.x) < 0.5) root.z = z + clamp(goal.z - z, -step, step);
+    if (this.performer.move !== 'walk') this.performer.play('walk');
+    this.placeMoving(dt);
+    if (Math.abs(goal.x - root.x) > 0.01 || Math.abs(goal.z - (root.z ?? 0)) > 0.01) return;
+    this.state = 'standing';
+    this.stateTime = 0;
+    this.performer.play(spot?.move ?? this.resting);
   }
 
-  private sitDown() {
-    this.seat = this.nextSeat;
-    this.nextSeat = null;
-    if (!this.seat) return;
-    this.root = this.seat;
-    this.enter('standing');
-    this.placeSitting();
-    this.events.onSeated?.();
-  }
-
-  private placeSitting() {
-    const hop = this.bumpTime < 0.3 ? Math.sin((this.bumpTime / 0.3) * Math.PI) * 0.16 : 0;
-    const sitting = this.performer.update(0);
+  private placeMoving(dt: number) {
+    const move = this.performer.update(dt);
     for (const j of JOINTS) {
-      this.pose[j].x = sitting[j].x + this.root.x;
-      this.pose[j].y = sitting[j].y + this.root.y + hop;
-      this.pose[j].z = (sitting[j].z ?? 0) + (this.root.z ?? 0);
+      this.pose[j].x = move[j].x + this.root.x;
+      this.pose[j].y = move[j].y + this.root.y;
+      this.pose[j].z = (move[j].z ?? 0) + (this.root.z ?? 0);
     }
   }
 
-  private updateClimbing() {
-    if (!this.nextSeat) return this.enter('standing');
-    const t = clamp(this.stateTime / CLIMB_TIME, 0, 1);
-    const blend = ease(t);
-    const { x, y, z = 0 } = this.nextSeat;
-    for (const j of JOINTS) {
-      const from = this.from[j];
-      const to = SITTING[j];
-      this.pose[j].x = from.x + (to.x + x - from.x) * blend;
-      this.pose[j].y = from.y + (to.y + y - from.y) * blend + 4 * t * (1 - t);
-      this.pose[j].z = (from.z ?? 0) + ((to.z ?? 0) + z - (from.z ?? 0)) * blend;
-    }
-    if (t === 1) this.sitDown();
-  }
-
-  /** Leaves the edge. His legs hang below the desk, so he has to come up before the physics takes over. */
-  private getOff() {
-    if (this.seat || this.state === 'climbing') {
-      const lowest = Math.min(...JOINTS.map((j) => this.pose[j].y));
-      const lift = Math.max(0, surfaceAt(this.world, this.pose.head.x).top + 0.08 - lowest);
+  /** Steps back into the plane of the physics, above whatever stands there. */
+  private leaveSpot() {
+    const { x, z = 0 } = this.root;
+    if (z > 0.1 && (this.state === 'standing' || this.state === 'strolling')) {
+      const lift = surfaceAt(this.world, x).top + 0.08;
       for (const j of JOINTS) this.pose[j].y += lift;
+      // He may be further left than a throw ever takes him
+      this.world.wall.right = Math.min(WALL_X, x - 0.8);
     }
-    this.seat = null;
-    this.nextSeat = null;
+    this.root.z = 0;
+    this.spot = null;
   }
 
   // --- Coffee --------------------------------------------------------------
 
   /** Shuffles to the big cup, has a sip and comes back as a person. */
   fetchCoffee() {
-    if (this.state !== 'standing' || this.still || this.seat || this.nextSeat || Math.abs(this.root.x - HOME_X) > 0.3) return;
+    if (this.state !== 'standing' || this.still || this.spot || Math.abs(this.root.x - HOME_X) > 0.3) return;
     this.enter('fetching');
     this.performer.play('zombie');
   }
@@ -208,7 +200,7 @@ export class Actor {
   // --- Being picked up ---------------------------------------------------
 
   grab(at: Point, time: number) {
-    this.getOff();
+    this.leaveSpot();
     if (this.state !== 'flying') this.ragdoll.setPose(this.pose);
     this.still = false;
     this.grip = { ...at };
@@ -247,7 +239,7 @@ export class Actor {
   /** The "Throw him" button. */
   throwAt(target: Target) {
     if (this.state === 'held') return;
-    this.getOff();
+    this.leaveSpot();
     if (this.state !== 'flying') this.ragdoll.setPose(this.pose);
     const aim = this.targetPoint(target);
     const vy = Math.max(target === 'cup' ? 11 : 12.5, this.liftToClear(aim.y));
@@ -256,7 +248,7 @@ export class Actor {
 
   /** The same button for visitors who prefer reduced motion: a cut, no flight. */
   placeAt(target: Target) {
-    this.getOff();
+    this.leaveSpot();
     this.throws++;
     this.still = true;
     this.hits.clear();
@@ -341,16 +333,15 @@ export class Actor {
   update(seconds: number) {
     const dt = Math.min(seconds, 0.05);
     this.stateTime += dt;
-    this.bumpTime += dt;
     this.updateChair(dt);
     // Whatever happens to him, he comes back to the plane of the desk
-    if (this.state !== 'standing') for (const j of JOINTS) this.pose[j].z = (this.pose[j].z ?? 0) * Math.exp(-dt * 12);
+    if (this.state !== 'standing' && this.state !== 'strolling') for (const j of JOINTS) this.pose[j].z = (this.pose[j].z ?? 0) * Math.exp(-dt * 12);
 
     if (this.state === 'held' || this.state === 'flying') this.simulate(dt);
     else if (this.state === 'cupped') this.updateCupped();
     else if (this.state === 'gettingUp') this.updateGettingUp();
     else if (this.state === 'hopping') this.updateHopping();
-    else if (this.state === 'climbing') this.updateClimbing();
+    else if (this.state === 'strolling') this.updateStrolling(dt);
     else if (this.state === 'fetching') this.updateFetching(dt);
     else this.updateStanding(dt);
   }
@@ -391,7 +382,7 @@ export class Actor {
         this.from = copyPose(this.pose);
         const surface = surfaceAt(this.world, this.ragdoll.center().x);
         this.root = {
-          x: clamp(this.ragdoll.center().x, Math.max(surface.left, -5) + 0.35, Math.min(surface.right, 9) - 0.35),
+          x: clamp(this.ragdoll.center().x, Math.max(surface.left, this.world.wall.right + 0.4) + 0.35, Math.min(surface.right, 9) - 0.35),
           y: surface.top,
         };
         this.enter('gettingUp');
@@ -414,7 +405,7 @@ export class Actor {
 
   private carry() {
     if (!this.grip) return;
-    const x = clamp(this.grip.x, -5, 8.7);
+    const x = clamp(this.grip.x, this.world.wall.right + 0.4, 8.7);
     const y = clamp(this.grip.y - HAIR_LENGTH, surfaceAt(this.world, x).top + 0.4, 8);
     // The head trails the pointer a little, which is what stretches the curls
     this.hold.x += (x - this.hold.x) * 0.14;
@@ -478,14 +469,20 @@ export class Actor {
   }
 
   private updateStanding(dt: number) {
-    if (this.nextSeat && !this.still) {
-      this.from = copyPose(this.pose);
-      this.enter('climbing');
+    const { spot } = this;
+    if (this.still && spot) {
+      if (this.performer.move !== spot.move) this.performer.play(spot.move);
+      this.placeMoving(1);
+      this.performer.rewind();
       return;
     }
-    if (this.seat) {
-      if (!this.still) this.performer.update(dt);
-      this.placeSitting();
+    const inFront = (this.root.z ?? 0) > 0;
+    if (inFront) {
+      if (!spot || Math.abs(spot.x - this.root.x) > 0.02) this.enterStroll();
+      else {
+        if (this.performer.move !== spot.move) this.performer.play(spot.move);
+        this.placeMoving(dt);
+      }
       return;
     }
     this.root.y = surfaceAt(this.world, this.root.x).top;
@@ -494,19 +491,21 @@ export class Actor {
       return;
     }
 
-    const move = this.performer.update(dt);
-    for (const j of JOINTS) {
-      this.pose[j].x = move[j].x + this.root.x;
-      this.pose[j].y = move[j].y + this.root.y;
-      this.pose[j].z = move[j].z;
-    }
+    this.placeMoving(dt);
+    const away = Math.abs(this.root.x - HOME_X) > 0.3;
+    if (spot && !away) return this.enterStroll();
 
     // The chair joke needs time: he sinks all the way before leaving
-    const wait = this.onChair ? 4.2 : 2.6;
-    if (Math.abs(this.root.x - HOME_X) > 0.3 && this.stateTime > wait) {
+    const wait = spot ? 0.3 : this.onChair ? 4.2 : 2.6;
+    if (away && this.stateTime > wait) {
       this.from = copyPose(this.pose);
       this.enter('hopping');
     }
+  }
+
+  private enterStroll() {
+    this.enter('strolling');
+    this.performer.play('walk');
   }
 
   /** One proud leap back to his spot. */
@@ -542,6 +541,7 @@ export class Actor {
 
     if (t === 1) {
       this.root = { x: HOME_X, y: 0 };
+      this.world.wall.right = WALL_X;
       this.live = false;
       this.enter('standing');
     }
@@ -563,7 +563,8 @@ export class Actor {
 
   /** The movement he is playing, or nothing while he is thrown, stuck or holding still. */
   get frame() {
-    return (this.state === 'standing' || this.state === 'fetching') && !this.still ? this.performer.frame : undefined;
+    const moving = this.state === 'standing' || this.state === 'fetching' || this.state === 'strolling';
+    return moving && (!this.still || this.spot) ? this.performer.frame : undefined;
   }
 
   get isOnChair() {

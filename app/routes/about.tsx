@@ -2,7 +2,6 @@ import { FiArrowUpRight, FiDownload } from 'react-icons/fi';
 import profile from '../assets/images/profile.jpg';
 import { ButtonLink } from '../components/ButtonLink';
 import { Corner } from '../components/Corner';
-import { HidingPlace } from '../components/HidingPlace';
 import { PageHeading } from '../components/PageHeading';
 import { Row } from '../components/Row';
 import { certificates } from '../data/certificates';
@@ -118,7 +117,6 @@ export default function About() {
         </ul>
         <p className="mt-5 text-lg text-muted">{underPressure}</p>
       </section>
-      <HidingPlace id="about" className="mt-12" />
     </div>
   );
 }

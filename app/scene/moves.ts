@@ -55,7 +55,27 @@ const stand = (): Frame => ({
   gaze: [0, 0],
 });
 
+/** Shows you something below him, then checks whether you're looking. */
+const point = (side: -1 | 1) => (t: number) => {
+  const f = stand();
+  const c = t % 8;
+  const up = hold(c, 0, 0.35, 3.8, 4.3);
+  const tap = max(0, sin((c - 0.5) * 7)) * hold(c, 0.5, 0.6, 2.2, 2.4);
+  const look = hold(c, 0.1, 0.4, 2.3, 2.7);
+  f.hips = [side * 0.02 * up, -0.012 - tap * 0.01, 0];
+  f.torso = [side * 0.07 * up, 0.08 * up, 0];
+  f.head = [side * 0.1 * look, 0.14 * look, 0];
+  f[side < 0 ? 'handL' : 'handR'] = [side * (0.335 + 0.29 * up + tap * 0.03), -0.43 + 0.2 * up - tap * 0.07, 0.02 + 0.2 * up];
+  f[side < 0 ? 'elbowL' : 'elbowR'] = [side, -0.3, -0.4];
+  f.gaze = [side * 0.3 * look, 0.3 * look];
+  f.face[0] = up;
+  return f;
+};
+
 const moves = {
+  pointLeft: point(-1),
+  pointRight: point(1),
+
   /** Breathes, shifts his weight and looks around as if he forgot something. */
   idle(t) {
     const f = stand();
@@ -158,52 +178,7 @@ const moves = {
     return f;
   },
 
-  /** On the edge of the desk, legs hanging, and in no hurry at all. */
-  sit(t) {
-    const f = stand();
-    const breath = sin(t * 2);
-    f.hips = [0, 0.13 - STANDING.hipR.y, 0];
-    f.torso = [sin(t * 0.8) * 0.03, -0.03 + breath * 0.012, 0];
-    f.head = [sin(t * 0.8) * 0.05, 0.02, 0];
-    f.handL = [-0.33, -0.4, 0.06];
-    f.handR = [0.33, -0.4, 0.06];
-    f.footL = [-0.13, -0.16, 0.27 + sin(t * 4.2) * 0.06];
-    f.footR = [0.13, -0.16, 0.27 - sin(t * 4.2) * 0.06];
-    return f;
-  },
-
-  /** One hand over his eyes, the phone under the other arm. Very thorough. */
-  search(t) {
-    const f = stand();
-    const scan = sin(t * 0.9);
-    const lean = 0.1 + hold(t % 6, 2.5, 3.1, 4.6, 5.2) * 0.16;
-    f.hips = [scan * 0.02, -0.03 - lean * 0.1, -lean * 0.15];
-    f.torso = [scan * 0.05, lean, scan * 0.12];
-    f.head = [scan * 0.08, -lean * 0.5, scan * 0.2];
-    f.handL = [-0.2, 0.33, 0.27];
-    f.elbowL = [-1, -0.15, 0.1];
-    f.handR = [0.37, -0.4, 0.1];
-    f.elbowR = [1, 0, 0.1];
-    f.gaze = [scan * 0.2, 0];
-    return f;
-  },
-
-  /** Frozen, holding the thing he was looking for. */
-  caught(t) {
-    const f = stand();
-    const jump = t < 0.4 ? sin((t / 0.4) * PI) : 0;
-    const wow = hold(t, 0, 0.12, 2.4, 2.9);
-    f.hips = [0, -0.01 + jump * 0.1, 0];
-    f.torso = [0.05 * wow, -0.06 * wow, 0];
-    f.handR = [0.37, -0.4, 0.1];
-    f.elbowR = [1, 0, 0.1];
-    f.footL[1] += jump * 0.1;
-    f.footR[1] += jump * 0.1;
-    f.face[1] = wow;
-    return f;
-  },
-
-  /** Before coffee. One arm out, the other one keeps the phone. */
+  /** Before coffee. Arms out, eyes half shut. */
   zombie(t) {
     const f = stand();
     const step = sin(t * 5);
@@ -212,8 +187,8 @@ const moves = {
     f.head = [-0.28 + step * 0.06, 0.05, 0];
     f.handL = [-0.2, 0.02 + step * 0.03, 0.42];
     f.elbowL = [-1, -0.3, 0];
-    f.handR = [0.37, -0.4, 0.1];
-    f.elbowR = [1, 0, 0.1];
+    f.handR = [0.2, 0.02 - step * 0.03, 0.42];
+    f.elbowR = [1, -0.3, 0];
     f.footL = [-0.12, 0.07 + max(0, step) * 0.07, step * 0.1];
     f.footR = [0.12, 0.07 + max(0, -step) * 0.02, -step * 0.1];
     f.face[2] = 0.55;
@@ -239,6 +214,7 @@ const moves = {
     f.hips = [0, -0.01 - abs(step) * 0.02, 0];
     f.torso = [step * 0.04, 0.03, 0];
     f.handL = [-0.33, -0.42, step * 0.14];
+    f.handR = [0.33, -0.42, -step * 0.14];
     f.footL = [-0.12, 0.07 + max(0, step) * 0.08, step * 0.1];
     f.footR = [0.12, 0.07 + max(0, -step) * 0.08, -step * 0.1];
     return f;

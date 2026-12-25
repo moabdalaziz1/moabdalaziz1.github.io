@@ -2,33 +2,29 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { drawers, type Drawer } from '../data/drawers';
 import { cairo, chalkboard, liveBanner, wood } from './paint';
-import { box, coffee, cylinder, keyhole, paint, smallChair, tin } from './props';
+import { box, coffee, cylinder, paint } from './props';
 import { CHAIR_TOP, type World } from './world';
 import landingPage from '../assets/images/ar-landing-page-small.webp';
 
 const KEY_COLUMNS = 13;
 const KEY_ROWS = 4;
 
-const DRAWER = { width: 2.7, height: 1.25, y: -1.36, z: 2.02, travel: 1.35 };
-export const DRAWER_X: Record<Drawer['side'], number> = { right: 2.55, left: -0.25 };
-/** How far a locked drawer comes out before he notices. */
-const PEEK = 0.6;
-/** What he puts on the desk when somebody keeps pulling: where it lands next to him. */
-const EXTRAS = [
-  { build: coffee, x: -0.98, z: 1.6 },
-  { build: tin, x: 1.04, z: 1.55 },
-  { build: smallChair, x: 0, z: 1.55 },
-];
+/** The five drawers under his desk, one per project. */
+const DRAWER = { width: 2.4, height: 1.25, y: -1.36, z: 2.02, travel: 1.35, gap: 2.5, last: 2.7 };
+/** Where a drawer is, from left to right. */
+export const drawerX = (slug: Drawer['slug']) => DRAWER.last - (drawers.length - 1 - drawers.findIndex((d) => d.slug === slug)) * DRAWER.gap;
+const PEEK = 0.1;
+const SHAKE_TIME = 0.75;
 
-/** One of the two drawers near him. Every project has its own little world, which pops up like a paper card. */
+/** A drawer, and the project's own little world in it, which pops up like a paper card. */
 interface Slot {
   group: THREE.Group;
-  worlds: Map<Drawer['slug'], THREE.Group>;
-  /** A brass keyhole, only on locked drawers. */
-  lock: THREE.Group;
-  shows: Drawer | null;
+  world: THREE.Group;
+  x: number;
   open: number;
   speed: number;
+  /** Seconds of shaking left. */
+  shaking: number;
 }
 
 /** His room, seen from desk height: only a few objects, and every one is there for a reason. */
@@ -48,10 +44,11 @@ export class Room {
   private readonly bulb = new THREE.MeshBasicMaterial();
   private readonly view: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly views = { night: cairo(true), morning: cairo(false) };
-  private readonly slots = new Map<Drawer['side'], Slot>();
-  private drawer: Drawer | null = null;
-  private drawerOut = 1;
-  private readonly extras: { group: THREE.Group; height: number; speed: number }[] = [];
+  private readonly slots = new Map<Drawer['slug'], Slot>();
+  private open: Drawer['slug'] | null = null;
+  /** The drawer somebody is pointing at, and one that stays a little open. */
+  private peeking: Drawer['slug'] | null = null;
+  private ajar: Drawer['slug'] | null = null;
   private keysMoving = true;
   private empties = 0;
 
@@ -66,12 +63,6 @@ export class Room {
     this.addDesk();
     this.addLamp();
     this.addKitchen();
-    for (const { build } of EXTRAS) {
-      const group = build();
-      group.visible = false;
-      this.extras.push({ group, height: 0, speed: 0 });
-      this.group.add(group);
-    }
 
     // Laptop
     const { keyboard } = world;
@@ -130,7 +121,7 @@ export class Room {
 
   /** Everything that never moves becomes one mesh per material, which is much faster to draw. */
   private settle() {
-    const moving: THREE.Object3D[] = [this.chair, this.piston, this.keys, this.screen, this.banner, this.view, ...[...this.slots.values(), ...this.extras].map((d) => d.group)];
+    const moving: THREE.Object3D[] = [this.chair, this.piston, this.keys, this.screen, this.banner, this.view, ...[...this.slots.values()].map((d) => d.group)];
     const byMaterial = new Map<THREE.Material, THREE.Mesh[]>();
     const collect = (object: THREE.Object3D) => {
       if (moving.includes(object)) return;
@@ -182,38 +173,32 @@ export class Room {
     this.group.add(box(17.4, 0.42, 5.5, top, -4.2, -0.21, -0.6, 0.1));
     const inside = paint('#7d5636', 0.9);
     // The cabinet: a back, two sides, and strips between the drawers
-    this.group.add(box(17, 2.4, 0.1, inside, -4.3, -1.6, 0, 0), box(0.2, 7, 4.6, this.white, 4.1, -3.9, -0.4, 0.05));
-    this.group.add(box(17, 0.24, 0.3, this.white, -4.3, -0.55, 1.85, 0.03), box(17, 0.3, 0.3, this.white, -4.3, -2.16, 1.85, 0.03));
+    const left = drawerX(drawers[0].slug) - DRAWER.gap / 2;
+    const right = DRAWER.last + DRAWER.gap / 2;
+    const width = right - left;
+    const middle = (left + right) / 2;
+    this.group.add(box(width, 2.4, 0.1, inside, middle, -1.6, 0, 0));
+    for (const x of [left, right + 0.1]) this.group.add(box(0.2, 7, 4.6, this.white, x, -3.9, -0.4, 0.05));
+    this.group.add(box(width, 0.24, 0.3, this.white, middle, -0.55, 1.85, 0.03), box(width, 4.8, 0.3, this.white, middle, -4.41, 1.85, 0.03));
 
     const knob = new THREE.SphereGeometry(0.13, 20, 14);
     const brass = paint('#c8a05a', 0.35, 0.6);
-    for (let i = 0; i < 6; i++) {
-      const x = 2.55 - i * 2.8;
-      this.group.add(box(0.16, 1.5, 0.3, this.white, x - 1.4, -1.35, 1.85, 0.03));
+    for (const { slug } of drawers) {
+      const x = drawerX(slug);
+      if (x < DRAWER.last) this.group.add(box(0.12, 1.5, 0.3, this.white, x + DRAWER.gap / 2, -1.35, 1.85, 0.03));
       const group = new THREE.Group();
       group.position.set(x, DRAWER.y, DRAWER.z);
-      group.add(box(DRAWER.width - 0.06, DRAWER.height, 0.14, this.white, 0, 0, 0, 0.06));
       const handle = new THREE.Mesh(knob, brass);
-      handle.position.set(0, 0.36, 0.17);
-      group.add(handle);
-      this.group.add(group);
-
-      const side = (['left', 'right'] as const).find((key) => DRAWER_X[key] === Number(x.toFixed(2)));
-      if (!side) continue;
+      handle.position.set(0, 0.4, 0.17);
       const half = DRAWER.width / 2 - 0.12;
+      group.add(box(DRAWER.width - 0.06, DRAWER.height, 0.14, this.white, 0, 0, 0, 0.06), handle);
       group.add(box(half * 2, 0.08, 1.9, inside, 0, -0.5, -0.98, 0));
       group.add(box(0.08, 0.9, 1.9, inside, -half, -0.1, -0.98, 0), box(0.08, 0.9, 1.9, inside, half, -0.1, -0.98, 0));
-
-      const lock = keyhole(brass);
-      const worlds = new Map<Drawer['slug'], THREE.Group>();
-      for (const drawer of drawers.filter((d) => d.side === side)) {
-        const world = WORLDS[drawer.slug]();
-        world.position.set(0, -0.44, drawer.locked ? -0.32 : -0.6);
-        worlds.set(drawer.slug, world);
-        group.add(world);
-      }
-      group.add(lock);
-      this.slots.set(side, { group, worlds, lock, shows: null, open: 0, speed: 0 });
+      const world = WORLDS[slug]();
+      world.position.z = -0.6;
+      group.add(world);
+      this.group.add(group);
+      this.slots.set(slug, { group, world, x, open: 0, speed: 0, shaking: 0 });
     }
   }
 
@@ -302,48 +287,42 @@ export class Room {
   }
 
   /** Slides one drawer open and the others shut. `now` skips the movement. */
-  openDrawer(drawer: Drawer | null, now = false) {
-    this.drawer = drawer;
-    this.drawerOut = drawer?.locked ? PEEK : 1;
+  openDrawer(slug: Drawer['slug'] | null, now = false) {
+    this.open = slug;
     if (now) this.settleDrawers();
   }
 
-  /** He sat on it: only a crack stays open. */
-  slamDrawer(now = false) {
-    this.drawerOut = 0.13;
+  /** Opens it a crack while somebody points at it. */
+  peek(slug: Drawer['slug'] | null) {
+    this.peeking = slug;
+  }
+
+  /** Leaves this one a little open. */
+  leaveAjar(slug: Drawer['slug'] | null, now = false) {
+    this.ajar = slug;
     if (now) this.settleDrawers();
   }
 
-  /** Somebody pulls the drawer he is sitting on. */
-  rattleDrawer() {
-    const slot = this.drawer && this.slots.get(this.drawer.side);
-    if (slot) slot.speed += 4;
+  /** Something in there wants out. */
+  shake(slug: Drawer['slug']) {
+    this.slots.get(slug)!.shaking = SHAKE_TIME;
+  }
+
+  private goal(slug: Drawer['slug']) {
+    return slug === this.open ? 1 : slug === this.peeking || slug === this.ajar ? PEEK : 0;
   }
 
   private settleDrawers() {
-    for (const [side, slot] of this.slots) {
+    for (const [slug, slot] of this.slots) {
       slot.speed = 0;
-      slot.open = side === this.drawer?.side ? this.drawerOut : 0;
-      if (slot.open) slot.shows = this.drawer;
+      slot.open = this.goal(slug);
     }
   }
 
-  /** Puts the first `count` heavy things around him. They fall from above, or are just there with `now`. */
-  bring(count: number, now = false) {
-    this.extras.forEach((extra, i) => {
-      const { group } = extra;
-      if (i < count && !group.visible && this.drawer) {
-        group.position.set(DRAWER_X[this.drawer.side] + EXTRAS[i].x, 0, EXTRAS[i].z);
-        extra.height = now ? 0 : 1;
-        extra.speed = 0;
-      }
-      group.visible = i < count;
-    });
-  }
-
-  /** A point on the open drawer's front: 0 is its middle, 1 its right edge, -1 its left. */
-  drawerFront(drawer: Drawer, side: number, out: THREE.Vector3) {
-    return out.set(DRAWER_X[drawer.side] + (side * DRAWER.width) / 2, DRAWER.y, DRAWER.z + this.drawerOut * DRAWER.travel);
+  /** A point on a drawer's front: -1 to 1 from left to right and from bottom to top. */
+  drawerFront(slug: Drawer['slug'], side: number, height: number, out: THREE.Vector3) {
+    const { position } = this.slots.get(slug)!.group;
+    return out.set(position.x + (side * DRAWER.width) / 2, position.y + (height * DRAWER.height) / 2, position.z + 0.07);
   }
 
   /** One more empty cup. They stay. */
@@ -373,36 +352,19 @@ export class Room {
     this.piston.scale.y = seat.bottom - bottom;
     this.piston.position.y = (seat.bottom + bottom) / 2;
 
-    for (const [side, slot] of this.slots) {
-      const wanted = side === this.drawer?.side ? this.drawer : null;
-      // A drawer has to be shut before something else can be in it
-      if (wanted && slot.shows !== wanted && slot.open < 0.02) slot.shows = wanted;
-      const goal = wanted && slot.shows === wanted ? this.drawerOut : 0;
-      slot.speed = (slot.speed + (goal - slot.open) * 130 * dt) * Math.exp(-14 * dt);
+    for (const [slug, slot] of this.slots) {
+      slot.speed = (slot.speed + (this.goal(slug) - slot.open) * 130 * dt) * Math.exp(-14 * dt);
       slot.open = Math.max(0, slot.open + slot.speed * dt);
-      slot.group.position.z = DRAWER.z + slot.open * DRAWER.travel;
-      const locked = Boolean(slot.shows?.locked);
-      slot.lock.visible = locked;
+      slot.shaking = Math.max(0, slot.shaking - dt);
+      const shake = Math.sin((slot.shaking / SHAKE_TIME) * Math.PI);
+      slot.group.position.x = slot.x + Math.sin(slot.shaking * 52) * shake * 0.05;
+      slot.group.position.z = DRAWER.z + (slot.open + shake * 0.09) * DRAWER.travel;
+      slot.group.rotation.z = Math.sin(slot.shaking * 41) * shake * 0.014;
       // Inside, things unfold once there is room above them
-      const pop = locked ? THREE.MathUtils.smoothstep(slot.open, 0.4, PEEK - 0.02) : THREE.MathUtils.smoothstep(slot.open, 0.55, 1);
-      for (const [slug, world] of slot.worlds) {
-        world.visible = pop > 0 && slug === slot.shows?.slug;
-        world.position.y = -0.44 + pop * 0.5;
-        world.scale.set(1, Math.max(pop + Math.sin(pop * Math.PI) * 0.18, 0.001), 1);
-      }
-    }
-
-    for (const [i, extra] of this.extras.entries()) {
-      if (!extra.group.visible || (extra.height === 0 && extra.speed === 0)) continue;
-      extra.speed -= 9 * dt;
-      extra.height += extra.speed * dt;
-      if (extra.height <= 0) {
-        extra.height = 0;
-        extra.speed = extra.speed < -1 ? -extra.speed * 0.3 : 0;
-      }
-      // The chair can't fall through him, so it grows under him instead
-      if (EXTRAS[i].x) extra.group.position.y = extra.height * 3;
-      else extra.group.scale.setScalar(Math.max(1 - extra.height, 0.01));
+      const pop = THREE.MathUtils.smoothstep(slot.open, 0.55, 1);
+      slot.world.visible = pop > 0;
+      slot.world.position.y = -0.44 + pop * 0.5;
+      slot.world.scale.set(0.92, Math.max(pop + Math.sin(pop * Math.PI) * 0.18, 0.001) * 0.92, 0.92);
     }
 
     if (!this.keysMoving) return;
@@ -473,7 +435,7 @@ function picture() {
   return group;
 }
 
-// The worlds in the locked drawers are generic props. They must never hint at the real products.
+// The worlds of the projects under NDA are generic props. They must never hint at the real products.
 
 /** Light from below, and a vault door. */
 function vault() {

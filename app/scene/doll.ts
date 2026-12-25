@@ -19,9 +19,6 @@ export class Doll {
   private readonly lock: THREE.Mesh;
   private body: Body | null = null;
   private face: Head | null = null;
-  /** He never lets go of it, not even in mid-air. That's the clue to the whole hunt. */
-  phone: THREE.Object3D | null = null;
-  private flashlight: THREE.Mesh | null = null;
   private shaded = false;
   private readonly direction = new THREE.Vector3();
 
@@ -101,10 +98,6 @@ export class Doll {
     this.body = body;
     this.face = head;
     this.group.add(body.group);
-    this.phone = body.phone;
-    this.phone.visible = true;
-    this.flashlight = (this.phone.getObjectByName('phoneFlash') as THREE.Mesh | undefined) ?? null;
-    this.flashlight?.geometry.computeBoundingSphere();
     if (body.hoodUp) head.group.add(body.hoodUp);
     this.wearSunglasses(this.shaded);
   }
@@ -119,8 +112,6 @@ export class Doll {
     const hips = { x: (pose.hipL.x + pose.hipR.x) / 2, y: (pose.hipL.y + pose.hipR.y) / 2 };
     this.torso.position.set((chest.x + hips.x) / 2, (chest.y + hips.y) / 2, 0);
     this.torso.rotation.z = Math.atan2(hips.x - chest.x, chest.y - hips.y);
-
-    this.carry(pose, hips, chest, frame);
 
     this.head.position.set(pose.head.x, pose.head.y, pose.head.z ?? 0);
     const roll = Math.atan2(chest.x - pose.head.x, pose.head.y - chest.y);
@@ -140,28 +131,6 @@ export class Doll {
       const part = this.body?.group.getObjectByName(name);
       if (part) part.visible = !on;
     }
-  }
-
-  /** Where the phone's flashlight is. False while he has no phone yet. */
-  flash(out: THREE.Vector3) {
-    const center = this.flashlight?.geometry.boundingSphere?.center;
-    if (!center) return false;
-    this.flashlight!.localToWorld(out.copy(center));
-    return true;
-  }
-
-  /** Tucks the phone under his arm. It is as tall as he is, so it stays on the ground when he sits. */
-  private carry(pose: Pose, hips: Point, chest: Point, frame?: Frame) {
-    if (!this.phone) return;
-    const roll = Math.atan2(chest.x - hips.x, chest.y - hips.y);
-    const x = 0.56;
-    const y = 0.23 - (frame ? frame.hips[1] : 0);
-    this.phone.position.set(
-      hips.x + x * Math.cos(roll) + y * Math.sin(roll),
-      hips.y - x * Math.sin(roll) + y * Math.cos(roll),
-      (pose.hipR.z ?? 0) - 0.13,
-    );
-    this.phone.rotation.set(0, 0, -roll - 0.07);
   }
 
   private raiseHood(up: boolean) {

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { FiGithub } from 'react-icons/fi';
 import { Corner } from '../components/Corner';
 import { Drawers } from '../components/Drawers';
-import { HidingPlace } from '../components/HidingPlace';
 import { PageHeading } from '../components/PageHeading';
 import { projects, type Project } from '../data/projects';
 import { site } from '../data/site';
@@ -57,7 +56,6 @@ export default function Work() {
       <div>
         <Drawers projects={visible} />
       </div>
-      <HidingPlace id="work" className="mt-10" />
 
       <p className="mt-14 max-w-2xl leading-relaxed">
         Outside work I build small practice projects to try out new tools. They’re on{' '}

@@ -13,12 +13,15 @@ npx gltfpack -i hoodie.glb -o app/assets/character/hoodie.glb -cc -kn -km -kv -v
 
 `head-light.glb` is the same head with simpler curls, for phones.
 
-Keep those gltfpack flags: the site needs the node and bone names (`eyeL`, `upperArmL`, `phone`…), the `smile` and `wow` shapes (in that order), and unscaled positions with float UVs for the curl movement.
+Keep those gltfpack flags: the site needs the node and bone names (`eyeL`, `upperArmL`…), the `smile` and `wow` shapes (in that order), and unscaled positions with float UVs for the curl movement.
 
 The bones match the joints in `app/scene/ragdoll.ts`, and `app/scene/body.ts` moves them.
 
-## Drawer pictures
+## Pictures of the room
 
-`app/assets/hunt/*.webp` (hiding places) and `app/assets/drawers/<slug>-{night,morning}.webp` show the room outside Home. They are pictures of the real
-scene on Home. After changing a drawer in `app/scene/room.ts`, take them again: on the dev server, use `window.lab` to open the
-drawer (`lab.room.openDrawer(drawer, true)`), render it close up in both themes, and save it at 720 × 480.
+`app/assets/still/{beside,stacked}-{night,morning}.webp` stand in for the 3D scene on Home. `app/assets/drawers/<slug>-{night,morning}.webp`
+show the open drawers in the case studies. Both are pictures of the real scene. After changing the furniture in `app/scene/room.ts`, take
+them again on the dev server with `window.lab`:
+
+- stills: 2200 × 846 (beside) and 1720 × 861 (stacked), with him idle at 60% and 42% of the width
+- drawers: open one (`lab.room.openDrawer(slug, true)`), render it close up and save it at 720 × 480

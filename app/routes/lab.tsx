@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import LabOutfits from '../components/LabOutfits';
-import { SpeechBubble } from '../components/SpeechBubble';
-import { results, type Line } from '../data/lines';
+import { results } from '../data/lines';
 import type { Stage } from '../scene/stage';
 
 /** Local test page for the character. `routes.ts` leaves it out of production builds. */
@@ -13,9 +12,7 @@ const DEFAULTS = { gravity: 30, power: 1 };
 
 export default function Lab() {
   const container = useRef<HTMLDivElement>(null);
-  const bubble = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
-  const [line, setLine] = useState<Line | null>(null);
   const [result, setResult] = useState('');
   const [throws, setThrows] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -25,12 +22,10 @@ export default function Lab() {
     let cancelled = false;
     void import('../scene/stage')
       .then(({ Stage }) => {
-        if (cancelled || !container.current || !bubble.current) return;
+        if (cancelled || !container.current) return;
         stage.current = new Stage({
           container: container.current,
-          bubble: bubble.current,
           reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          onSay: setLine,
           onHit: (target, count) => {
             setResult(results[target]);
             setThrows(count);
@@ -55,7 +50,6 @@ export default function Lab() {
   return (
     <section className="pb-16">
       <div ref={container} className="relative h-[68dvh] min-h-[420px] overflow-hidden select-none">
-        <SpeechBubble ref={bubble} line={line} />
         {failed && <p className="p-8">This browser can’t show the 3D test.</p>}
       </div>
 

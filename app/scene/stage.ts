@@ -1,23 +1,20 @@
 import * as THREE from 'three';
-import { drawers, pulls, type Drawer } from '../data/drawers';
-import { huntLines } from '../data/hunt';
-import { lines, type Line } from '../data/lines';
-import { torch } from '../lib/hunt';
+import { FIRST, drawers, type Drawer } from '../data/drawers';
 import type { Moment } from '../lib/moments';
 import { Actor, type Target } from './actor';
 import { Body, type Outfit } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
-import { CHAIR_LIFT, bottleCap, coffee, eraser, paperSheet } from './props';
-import { DRAWER_X, Room } from './room';
+import { bottleCap, coffee, eraser, paperSheet } from './props';
+import { Room, drawerX } from './room';
 import { HOME_X } from './world';
 
 export interface StageOptions {
   container: HTMLElement;
-  /** Speech bubble element; the stage only moves it. */
-  bubble: HTMLElement;
-  /** The label on the open drawer. The stage only moves it, like the bubble. */
-  label?: HTMLElement;
+  /** One button per drawer, in the order of `drawers`. The stage lays each on the front of its drawer. */
+  tags?: HTMLElement;
+  /** The card of the open drawer. The stage only moves it. */
+  card?: HTMLElement;
   reducedMotion: boolean;
   /** He comes from another page, so he climbs out of the coffee cup. */
   fromCup?: boolean;
@@ -25,10 +22,8 @@ export interface StageOptions {
   onReady?: () => void;
   /** This device can't draw him fast enough, even at the lowest quality. */
   onTooSlow?: () => void;
-  onDrawer?: (drawer: Drawer | null) => void;
-  /** Somebody pulled a locked drawer, and this is how many times he has answered. */
-  onPull?: (count: number) => void;
-  onSay: (line: Line | null) => void;
+  /** The open drawer was shut, because he has better things to do. */
+  onShut?: () => void;
   onHit: (target: Target, throws: number) => void;
 }
 
@@ -38,9 +33,10 @@ const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const BESIDE = '(min-width: 64rem)';
 /** Where he stands across the picture. The still image is anchored at the same place (app.css). */
 const ANCHOR = { beside: 0.6, stacked: 0.42 };
-const DRAWER_DELAY = 1.1;
-/** The space the "Throw him" button takes on narrow screens, in pixels. */
-const BUTTON = { right: 144, bottom: 60 };
+/** Where an open drawer may be across a wide picture. */
+const IN_PICTURE = { from: 0.55, to: 0.84 };
+/** Seconds between the times the first drawer moves, and how often it tries. */
+const INVITE = { every: 4, times: 8 };
 /** A frame slower than this (in seconds) makes the picture simpler. */
 const SLOW = 1 / 32;
 /** Seconds without a visitor doing anything before he needs coffee. */
@@ -81,13 +77,13 @@ export class Stage {
   private outfit: Outfit = 'hoodie';
   private wince = 0;
   private drawer: Drawer | null = null;
-  /** How often the locked drawer was pulled. */
-  private pulled = 0;
-  private sittingDown = false;
-  private nextDrawer = 0;
-  private drawerIn = 0;
+  /** A drawer that has the keyboard focus, so it has to be in the picture. */
+  private focused: Drawer['slug'] | null = null;
+  /** How often the first drawer still tries to get opened. */
+  private invites = INVITE.times;
+  private inviteIn = 1;
   private helloFor = 0;
-  private hunting = false;
+  private proudFor = 0;
   private quiet = 0;
   private cups = 0;
   /** After dark with sunglasses on, the next cup he meets is one he walks into. */
@@ -107,7 +103,6 @@ export class Stage {
   private visible = true;
   private size = { width: 1, height: 1 };
   private beside = false;
-  private sayTimer = 0;
   private nextTarget = 0;
   private readonly abort = new AbortController();
   private readonly observers: { disconnect(): void }[] = [];
@@ -127,20 +122,17 @@ export class Stage {
         this.wince = 0.35;
         if (!options.reducedMotion) this.shake = Math.min(0.16, this.shake + speed * 0.005);
       },
-      onSeated: () => this.onSeated(),
-      onSip: () => {
-        this.cups = this.room.stackCup();
-        if (this.cups === CUPS) this.say(lines.coffee, 5);
-      },
+      onSip: () => void (this.cups = this.room.stackCup()),
       onRecovered: (where) => {
-        if (where === 'chair') this.say(null);
-        else this.say(lines.recovered, 2.4);
+        // As if nothing happened
+        if (where !== 'chair') this.proudFor = 2.4;
         this.doll.wearSunglasses(false);
         this.helmet.visible = this.actor.throws >= PREPARED.helmet;
         this.pillow.visible = this.actor.throws >= PREPARED.pillow;
       },
     });
     this.room = new Room(this.actor.world);
+    if (options.reducedMotion) this.room.leaveAjar(FIRST, true);
 
     this.sun.position.set(-6, 11, 9);
     this.sun.castShadow = true;
@@ -221,16 +213,40 @@ export class Stage {
     else this.actor.throwAt(target);
   }
 
-  /** While somebody helps him look for his phone, he searches whenever he has nothing better to do. */
-  setHunting(on: boolean) {
-    if (this.hunting === on) return;
-    this.hunting = on;
-    this.actor.rest(on && !this.options.reducedMotion ? 'search' : 'idle');
-    if (!on) torch.origin = null;
-    else if (this.head) this.say({ text: huntLines.start }, 5);
+  /** Opens a drawer, or shuts it. He walks over and shows it. */
+  openDrawer(slug: Drawer['slug'] | null) {
+    const { reducedMotion } = this.options;
+    this.drawer = drawers.find((drawer) => drawer.slug === slug) ?? null;
+    this.quiet = 0;
+    this.blind = false;
+    this.room.openDrawer(slug, reducedMotion);
+    if (!this.drawer) {
+      this.actor.guide(null);
+      return;
+    }
+    this.stopInviting();
+    this.room.peek(null);
+    this.helloFor = this.sheetFor = 0;
+    this.sheet.visible = false;
+    // Next to the drawer, on the side he comes from
+    const x = drawerX(this.drawer.slug);
+    this.actor.guide(x < HOME_X ? { x: x + 0.8, move: 'pointLeft' } : { x: x - 0.8, move: 'pointRight' });
   }
 
-  /** The visitor did something he has an opinion about. */
+  /** Somebody points at a drawer, or reached it with the keyboard. */
+  peek(slug: Drawer['slug'] | null, focused = false) {
+    this.focused = focused ? slug : null;
+    if (!this.options.reducedMotion) this.room.peek(slug);
+  }
+
+  /** The first drawer has done its job. */
+  private stopInviting() {
+    this.invites = 0;
+    this.room.leaveAjar(null, this.options.reducedMotion);
+    this.actor.rest('idle');
+  }
+
+  /** The visitor did something he reacts to. */
   react(moment: Moment) {
     if (!this.head) return;
     const { actor } = this;
@@ -238,7 +254,6 @@ export class Stage {
     this.quiet = 0;
     if (moment === 'morning') this.doll.wearSunglasses(true);
     if (moment === 'night' && free) {
-      // The line comes from inside the cup
       this.blind = true;
       actor.throwAt('cup');
       actor.throws--;
@@ -250,16 +265,6 @@ export class Stage {
       actor.performer.play(moment === 'morning' ? 'squint' : moment === 'cv' ? 'show' : 'think');
       this.helloFor = moment === 'cv' ? SHEET_TIME : 2.4;
     }
-    this.say(lines[moment], 5);
-  }
-
-  /** He looks under the laptop, as gently as he does everything. */
-  checkLaptop(line: string) {
-    if (!this.options.reducedMotion) {
-      this.room.popKeys(1.2, 7);
-      this.shake = 0.1;
-    }
-    this.say({ text: line }, 5);
   }
 
   // --- Reactions -----------------------------------------------------------
@@ -267,88 +272,37 @@ export class Stage {
   private onHit(target: Target) {
     if (target === 'cup' && this.blind) {
       this.blind = false;
-      this.say(lines.night, 4);
       return;
     }
-    if (target === 'keyboard') {
-      if (!this.options.reducedMotion) this.room.popKeys(this.actor.pose.head.x, 9);
-      this.say(lines.onAir, 4);
-      this.drawer = drawers[this.nextDrawer++ % drawers.length];
-      this.drawerIn = DRAWER_DELAY;
-      if (this.options.reducedMotion) this.showDrawer();
-    }
+    if (target === 'keyboard' && !this.options.reducedMotion) this.room.popKeys(this.actor.pose.head.x, 9);
     this.options.onHit(target, this.actor.throws);
   }
 
-  /** He says hello once, so visitors know what he's for. */
+  /** He waves once, and then shows you where to start. */
   private arrive() {
     this.options.onReady?.();
-    if (this.actor.throws || this.actor.state !== 'standing') return;
-    if (this.options.fromCup && !this.options.reducedMotion) return this.actor.startInCup();
-    this.say(this.hunting ? { text: huntLines.start } : lines.hello, 6);
-    if (this.options.reducedMotion || this.hunting) return;
-    this.helloFor = 3.2;
+    if (this.actor.throws || this.actor.state !== 'standing' || this.drawer) return;
+    this.actor.rest(this.resting);
+    if (this.options.reducedMotion) return;
+    if (this.options.fromCup) return this.actor.startInCup();
+    this.helloFor = 3;
     this.actor.performer.play('wave');
   }
 
-  /** A new throw begins: whatever the last one left behind goes away. */
+  private get resting() {
+    return this.invites > 0 && !this.options.reducedMotion ? 'pointLeft' : 'idle';
+  }
+
+  /** A new throw begins: whatever he was showing goes away. */
   private leave() {
-    this.say(null);
     this.blind = false;
     this.sheetFor = 0;
     this.sheet.visible = false;
     this.helloFor = 0;
-    this.drawerIn = 0;
     if (!this.drawer) return;
     this.drawer = null;
-    this.pulled = 0;
-    this.sittingDown = false;
-    this.room.bring(0);
     this.room.openDrawer(null, this.options.reducedMotion);
-    this.options.onDrawer?.(null);
-  }
-
-  private showDrawer() {
-    if (!this.drawer) return;
-    this.drawerIn = 0;
-    this.room.openDrawer(this.drawer, this.options.reducedMotion);
-    this.options.onDrawer?.(this.drawer);
-  }
-
-  /** Somebody pulls a locked drawer. He sits on it, and then he brings heavier and heavier things. */
-  pull() {
-    if (!this.drawer?.locked || this.drawerIn > 0 || this.pulled === pulls.length) return;
-    const { reducedMotion } = this.options;
-    if (!reducedMotion) this.room.rattleDrawer();
-    if (this.sittingDown) return;
-    if (this.pulled === 0) {
-      this.sittingDown = true;
-      this.actor.sitOn(DRAWER_X[this.drawer.side]);
-      return;
-    }
-    this.answer();
-    this.room.bring(this.pulled - 1, reducedMotion);
-    if (this.pulled === pulls.length) this.actor.sitOn(DRAWER_X[this.drawer.side], CHAIR_LIFT);
-    else if (!reducedMotion) this.actor.bump();
-  }
-
-  private onSeated() {
-    const { reducedMotion } = this.options;
-    if (!reducedMotion) this.shake = 0.08;
-    if (!this.sittingDown) return;
-    this.sittingDown = false;
-    this.room.slamDrawer(reducedMotion);
-    this.answer();
-  }
-
-  private answer() {
-    this.say(pulls[this.pulled++], 5);
-    this.options.onPull?.(this.pulled);
-  }
-
-  private say(line: Line | null, seconds = 0) {
-    this.sayTimer = line ? seconds : 0;
-    this.options.onSay(line);
+    this.options.onShut?.();
   }
 
   // --- Input ---------------------------------------------------------------
@@ -374,20 +328,6 @@ export class Stage {
         const scale = z / (z - (p.z ?? 0));
         return Math.hypot(x + (p.x - x) * scale - point.x, y + (p.y - y) * scale - point.y) < reach;
       });
-    /** The locked drawer can be pulled by its front as well as with the button. */
-    const isOnLock = (event: MouseEvent) => {
-      if (!this.drawer?.locked || this.drawerIn > 0) return false;
-      const rect = canvas.getBoundingClientRect();
-      const corner = (side: number) => {
-        this.room.drawerFront(this.drawer!, side, this.vector).project(this.camera);
-        return { x: rect.left + ((this.vector.x + 1) / 2) * rect.width, y: rect.top + ((1 - this.vector.y) / 2) * rect.height };
-      };
-      const left = corner(-1);
-      const right = corner(1);
-      return event.clientX > left.x && event.clientX < right.x && Math.abs(event.clientY - left.y) < (right.x - left.x) * 0.24;
-    };
-    canvas.addEventListener('click', (event) => isOnLock(event) && this.pull(), { signal });
-
     this.actor.still = reducedMotion;
     if (!reducedMotion) {
       // Only a touch that starts on him is ours. Everywhere else the page scrolls.
@@ -432,7 +372,7 @@ export class Stage {
         this.pointer.x = point.x;
         this.pointer.y = point.y;
         if (this.actor.state === 'held') this.actor.drag(point, event.timeStamp);
-        else if (event.target === canvas && !reducedMotion) canvas.style.cursor = isOnHim(point, 0.4) ? 'grab' : isOnLock(event) ? 'pointer' : '';
+        else if (event.target === canvas && !reducedMotion) canvas.style.cursor = isOnHim(point, 0.4) ? 'grab' : '';
       },
       { signal },
     );
@@ -489,7 +429,6 @@ export class Stage {
   private stop() {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
-    if (this.hunting) torch.origin = null;
   }
 
   private readonly tick = (now: number) => {
@@ -500,8 +439,11 @@ export class Stage {
 
     this.actor.update(dt);
     this.room.update(dt);
-    if (this.drawerIn > 0 && (this.drawerIn -= dt) <= 0) this.showDrawer();
-    if (this.helloFor > 0 && (this.helloFor -= dt) <= 0) this.actor.rest(this.hunting ? 'search' : 'idle');
+    this.updateInvite(dt);
+    if (this.helloFor > 0 && (this.helloFor -= dt) <= 0) {
+      this.actor.performer.play(this.resting);
+      this.actor.rest(this.resting);
+    }
     this.updateProps(dt);
     this.updateLook(dt);
     this.doll.update(this.actor.pose, this.actor.grip, this.look, this.actor.frame);
@@ -509,16 +451,27 @@ export class Stage {
     this.updateCamera(dt);
     this.updateFeed();
     this.renderer.render(this.scene, this.camera);
-    this.updateBubble(dt);
-    this.updateLabel();
-    if (this.hunting) this.updateTorch();
+    this.updateTags();
+    this.updateCard();
   };
+
+  /** The first drawer shakes now and then, until somebody opens one. If nobody does, it stays ajar. */
+  private updateInvite(dt: number) {
+    if (this.invites <= 0 || !this.head || this.options.reducedMotion || this.actor.state !== 'standing') return;
+    this.inviteIn -= dt;
+    if (this.inviteIn > 0) return;
+    this.inviteIn = INVITE.every;
+    this.room.shake(FIRST);
+    if (--this.invites > 0) return;
+    this.room.leaveAjar(FIRST);
+    this.actor.rest('idle');
+  }
 
   /** Coffee when nobody needs him, and the sheet of paper that is him, but flat. */
   private updateProps(dt: number) {
     const { actor, mug, sheet } = this;
     this.quiet += dt;
-    if (this.quiet > COFFEE_AFTER && this.cups < CUPS && !this.hunting && !this.drawer) {
+    if (this.quiet > COFFEE_AFTER && this.cups < CUPS && !this.drawer && this.invites <= 0) {
       this.quiet = 0;
       actor.fetchCoffee();
     }
@@ -532,13 +485,6 @@ export class Stage {
     sheet.visible = this.sheetFor > 0;
     sheet.scale.y = Math.max(up, 0.001);
     sheet.position.set(actor.pose.head.x - 0.6, 0, -0.45);
-  }
-
-  private updateTorch() {
-    if (!this.doll.flash(this.vector)) return;
-    this.vector.project(this.camera);
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    torch.origin = { x: rect.left + ((this.vector.x + 1) / 2) * rect.width, y: rect.top + ((1 - this.vector.y) / 2) * rect.height };
   }
 
   /** Too slow? First fewer pixels, then no shadows, then the still image. */
@@ -566,8 +512,9 @@ export class Stage {
   private updateLook(dt: number) {
     const { actor, pointer } = this;
     const { head } = actor.pose;
-    // On air or on the sinking chair he stares at you. Otherwise he watches the pointer.
-    const stares = actor.live || actor.isOnChair || actor.state !== 'standing';
+    // On air, on the sinking chair or while he shows something he faces you. Otherwise he watches the pointer.
+    const shows = actor.performer.move === 'pointLeft' || actor.performer.move === 'pointRight';
+    const stares = actor.live || actor.isOnChair || actor.state !== 'standing' || shows;
     const yaw = stares ? 0 : THREE.MathUtils.clamp((pointer.x - head.x) * 0.25, -0.8, 0.8);
     const pitch = stares ? -0.08 : THREE.MathUtils.clamp((head.y - pointer.y) * 0.2, -0.45, 0.4);
     const blend = 1 - Math.exp(-dt * 8);
@@ -579,9 +526,10 @@ export class Stage {
     if (!this.head) return;
     const { state } = this.actor;
     this.wince -= dt;
+    this.proudFor -= dt;
     // The smile is rare: only while pretending that nothing happened
     const { face = [0, 0, 0, 0] } = this.actor.frame ?? {};
-    this.head.smile = this.sayTimer > 0 && state === 'standing' && !face[2] ? 1 : face[0];
+    this.head.smile = this.proudFor > 0 && state === 'standing' && !face[2] ? 1 : face[0];
     const [glance, dip] = this.actor.frame?.gaze ?? [0, 0];
     this.head.gaze.yaw = this.look.yaw * 0.45 + glance;
     this.head.gaze.pitch = this.look.pitch * 0.4 + dip;
@@ -591,7 +539,9 @@ export class Stage {
   private updateCamera(dt: number) {
     const { actor, beside } = this;
     const { head } = actor.pose;
-    const open = Boolean(this.drawer && this.drawerIn <= 0);
+    // The drawer that has to be in the picture
+    const shown = this.drawer?.slug ?? this.focused;
+    const open = this.drawer !== null;
     const base = beside ? 4 : 3.4;
     const { aspect } = this.camera;
 
@@ -599,19 +549,28 @@ export class Stage {
     let anchor = beside ? ANCHOR.beside : ANCHOR.stacked;
     let zoom = 1;
     let x: number;
-    if (beside) {
+    if (beside && !shown) {
       // The text keeps the left side. If he goes far right, the camera steps back instead of
       // following him, so the furniture doesn't slide under the words.
-      const right = Math.max(head.x, actor.live ? (open ? 4.1 : 3.4) : HOME_X) + 1.6;
+      const right = Math.max(head.x, actor.live ? 3.4 : HOME_X) + 1.6;
       const needed = (right - HOME_X) / (2 * base * aspect);
       anchor = THREE.MathUtils.clamp(1 - needed, 0.53, anchor);
       zoom = Math.max(1, needed / (1 - anchor));
     }
     const halfHeight = base * zoom;
-    if (beside || (!actor.live && Math.abs(head.x - HOME_X) < 0.95)) x = HOME_X + halfHeight * aspect * (1 - 2 * anchor);
-    else if (actor.live) x = Math.max(this.drawer?.side === 'right' ? 1.3 : 0.7, head.x + 0.8 - halfHeight * aspect);
+    if (shown) {
+      x = drawerX(shown);
+      if (beside) {
+        // The camera moves only as far as it has to, so nothing slides under the words. The fronts of the
+        // drawers are nearer than the desk, so they are further apart in the picture.
+        const width = (2 * halfHeight * aspect) / 1.2;
+        const now = 0.5 + (x - HOME_X) / width + (anchor - 0.5) * 1.2;
+        x -= (THREE.MathUtils.clamp(now, IN_PICTURE.from, IN_PICTURE.to) - 0.5) * width;
+      }
+    } else if (beside || (!actor.live && Math.abs(head.x - HOME_X) < 0.95)) x = HOME_X + halfHeight * aspect * (1 - 2 * anchor);
+    else if (actor.live) x = Math.max(0.7, head.x + 0.8 - halfHeight * aspect);
     else x = THREE.MathUtils.clamp(head.x + 0.4, -2.4, 6.6);
-    const rest = (beside ? 1.55 : 1) * zoom - (open ? (beside ? 0.6 : 2) : 0);
+    const rest = (beside ? 1.2 : 0.55) * zoom - (open ? (beside ? 0.6 : 1.7) : 0);
     const y = rest + Math.max(0, head.y - 3.2) * 0.45 + Math.min(0, head.y) * 0.5;
 
     const blend = this.options.reducedMotion ? 1 : 1 - Math.exp(-dt * 4);
@@ -646,45 +605,45 @@ export class Stage {
     this.feedIndex = next;
   }
 
-  private updateBubble(dt: number) {
-    if (this.sayTimer <= 0) return;
-    // With reduced motion the line stays until the next throw
-    if (!this.options.reducedMotion) {
-      this.sayTimer -= dt;
-      if (this.sayTimer <= 0) {
-        this.options.onSay(null);
-        return;
-      }
-    }
-    const { head } = this.actor.pose;
-    const { bubble } = this.options;
-    // On air, stay above the laptop screen: it's the best part of the joke
-    const top = this.actor.live ? Math.max(head.y + 0.55, 2.35) : head.y + 0.55;
-    this.vector.set(head.x, top, 0).project(this.camera);
-    const half = bubble.offsetWidth / 2 + 8;
-    const y = Math.max(((1 - this.vector.y) / 2) * this.size.height, bubble.offsetHeight + 8);
-    // On narrow screens the button is in the top left corner
-    const left = !this.beside && y - bubble.offsetHeight < BUTTON.bottom ? BUTTON.right : 0;
-    const x = THREE.MathUtils.clamp(((this.vector.x + 1) / 2) * this.size.width, left + half, this.size.width - half);
-    bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  /** Lays the buttons on the fronts of the drawers. */
+  private updateTags() {
+    const { tags } = this.options;
+    if (!tags) return;
+    const { width, height } = this.size;
+    const at = (slug: Drawer['slug'], side: number, up: number) => {
+      this.room.drawerFront(slug, side, up, this.vector).project(this.camera);
+      return [((this.vector.x + 1) / 2) * width, ((1 - this.vector.y) / 2) * height];
+    };
+    drawers.forEach(({ slug }, i) => {
+      const { style } = tags.children[i] as HTMLElement;
+      const [left, top] = at(slug, -1, 1);
+      const [right, bottom] = at(slug, 1, -1);
+      const place = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+      if (style.transform === place) return;
+      style.transform = place;
+      style.width = `${(right - left).toFixed(1)}px`;
+      style.height = `${(bottom - top).toFixed(1)}px`;
+    });
   }
 
-  /** Keeps the label on the front of the open drawer, or next to it when there's room. */
-  private updateLabel() {
-    const { label } = this.options;
-    if (!label || !this.drawer) return;
+  /** Keeps the card next to the open drawer when there's room, or along the bottom. */
+  private updateCard() {
+    const { card } = this.options;
+    if (!card || !this.drawer) return;
     const { width, height } = this.size;
-    const halfWidth = label.offsetWidth / 2 + 8;
-    const at = (side: number) => {
-      this.room.drawerFront(this.drawer!, side, this.vector).project(this.camera);
-      return ((this.vector.x + 1) / 2) * width + side * halfWidth;
-    };
-    let left = at(this.beside ? 1 : 0);
-    if (this.beside && left + halfWidth > width) left = at(-1);
-    const x = THREE.MathUtils.clamp(left, halfWidth, width - halfWidth);
-    const halfHeight = label.offsetHeight / 2 + 8;
-    // On narrow screens it lies along the bottom, below what the drawer shows
-    const y = this.beside ? Math.min(((1 - this.vector.y) / 2) * height, height - halfHeight) : height - halfHeight;
-    label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    const halfWidth = card.offsetWidth / 2 + 12;
+    const halfHeight = card.offsetHeight / 2 + 12;
+    let x = width / 2;
+    let y = height - halfHeight;
+    if (this.beside) {
+      this.room.drawerFront(this.drawer.slug, 1, 0, this.vector).project(this.camera);
+      x = ((this.vector.x + 1) / 2) * width + halfWidth;
+      if (x + halfWidth > width) {
+        this.room.drawerFront(this.drawer.slug, -1, 0, this.vector).project(this.camera);
+        x = ((this.vector.x + 1) / 2) * width - halfWidth;
+      }
+      y = Math.min(((1 - this.vector.y) / 2) * height, y);
+    }
+    card.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
   }
 }
