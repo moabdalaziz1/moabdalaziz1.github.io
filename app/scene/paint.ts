@@ -211,3 +211,60 @@ export function cvSheet() {
     }
   });
 }
+
+/** All that his laptop shows of a project under NDA. */
+export function padlock(aspect: number) {
+  const height = 512;
+  const width = Math.round(height * aspect);
+  return painted(width, height, (c) => {
+    c.fillStyle = '#10292c';
+    c.fillRect(0, 0, width, height);
+    c.translate(width / 2, height / 2 + 34);
+    c.strokeStyle = '#ede8dc';
+    c.lineWidth = 34;
+    c.beginPath();
+    c.arc(0, -70, 66, Math.PI, 0);
+    c.lineTo(66, 0);
+    c.moveTo(-66, -70);
+    c.lineTo(-66, 0);
+    c.stroke();
+    c.fillStyle = '#ffb04a';
+    c.beginPath();
+    c.roundRect(-118, -30, 236, 186, 26);
+    c.fill();
+    c.fillStyle = '#10292c';
+    c.beginPath();
+    c.arc(0, 46, 24, 0, Math.PI * 2);
+    c.fill();
+    c.fillRect(-10, 52, 20, 52);
+  });
+}
+
+/** Whole pictures next to each other, as large as the screen allows. */
+export function screenshots(sources: string[], aspect: number) {
+  const height = 512;
+  const width = Math.round(height * aspect);
+  const texture = painted(width, height, (c) => {
+    c.fillStyle = '#10292c';
+    c.fillRect(0, 0, width, height);
+  });
+  const context = (texture.image as HTMLCanvasElement).getContext('2d');
+  const images = sources.map((source) => Object.assign(new Image(), { src: source }));
+  Promise.all(images.map((image) => image.decode())).then(
+    () => {
+      const gap = images.length > 1 ? 18 : 0;
+      const shapes = images.map((image) => image.naturalWidth / image.naturalHeight);
+      const total = shapes.reduce((sum, shape) => sum + shape, 0);
+      const tall = Math.min(height - gap * 2, (width - gap * (images.length + 1)) / total);
+      let x = (width - total * tall - gap * (images.length - 1)) / 2;
+      images.forEach((image, i) => {
+        context?.drawImage(image, x, (height - tall) / 2, shapes[i] * tall, tall);
+        x += shapes[i] * tall + gap;
+      });
+      texture.needsUpdate = true;
+    },
+    // Without the pictures the screen stays dark
+    () => {},
+  );
+  return texture;
+}

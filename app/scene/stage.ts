@@ -8,8 +8,9 @@ import { Head } from './head';
 import { coffee, paperSheet } from './props';
 import { Room, drawerX } from './room';
 import { Rope } from './rope';
+import { Screen } from './screen';
 import { Steam } from './steam';
-import { HOME_X } from './world';
+import { HOME_X, LAPTOP } from './world';
 
 export interface StageOptions {
   container: HTMLElement;
@@ -59,6 +60,7 @@ export class Stage {
   private readonly room = new Room();
   private readonly rope = new Rope();
   private readonly steam = new Steam();
+  private readonly screen = new Screen();
   private readonly sun = new THREE.DirectionalLight('#fff4e0', 2.6);
   private readonly sky = new THREE.HemisphereLight('#e8fbff', '#8d8068', 1.5);
   private readonly lamp = new THREE.PointLight('#ffc48a', 0, 11, 1.2);
@@ -124,7 +126,7 @@ export class Stage {
     this.moon.position.set(6, 2.6, 4);
     this.mug.scale.setScalar(0.6);
     this.mug.visible = this.sheet.visible = false;
-    this.scene.add(this.rope.mesh, this.steam.mesh, this.mug, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
+    this.scene.add(this.rope.mesh, this.steam.mesh, this.screen.mesh, this.mug, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
 
     // Until he arrives, or if he never does, the grey doll does the job
     Promise.all([Head.load(options.container.clientWidth < 768), Body.load('hoodie')]).then(
@@ -158,6 +160,7 @@ export class Stage {
       }
     });
     this.room.dispose();
+    this.screen.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
@@ -168,6 +171,7 @@ export class Stage {
     this.drawer = drawers.find((drawer) => drawer.slug === slug) ?? null;
     this.quiet = 0;
     this.room.openDrawer(slug, reducedMotion);
+    this.screen.show(slug, reducedMotion);
     if (!this.drawer) {
       this.actor.guide(null);
       return;
@@ -176,9 +180,9 @@ export class Stage {
     this.room.peek(null);
     this.helloFor = this.sheetFor = 0;
     this.sheet.visible = false;
-    // Next to the drawer, on the side he comes from
+    // Next to the drawer, on the side where he doesn't hide the screen of his laptop
     const x = drawerX(this.drawer.slug);
-    this.actor.guide(x < HOME_X ? { x: Math.max(x + 0.8, this.leftmost()), move: 'pointLeft' } : { x: x - 0.8, move: 'pointRight' });
+    this.actor.guide(x < HOME_X || x > (LAPTOP.left + LAPTOP.right) / 2 ? { x: Math.max(x + 0.8, this.leftmost()), move: 'pointLeft' } : { x: x - 0.8, move: 'pointRight' });
   }
 
   /** How far left he can stand without disappearing behind the buttons. */
@@ -316,7 +320,8 @@ export class Stage {
   private readonly tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick);
     this.watchSpeed((now - this.last) / 1000);
-    const dt = Math.min((now - this.last) / 1000, 0.05);
+    // Never negative: the clock of the first frame can be a little behind
+    const dt = THREE.MathUtils.clamp((now - this.last) / 1000, 0, 0.05);
     this.last = now;
 
     this.actor.update(dt);
@@ -333,10 +338,17 @@ export class Stage {
     this.doll.update(this.actor.pose, this.look, this.actor.performer.frame, this.actor.isInAir);
     this.updateFace(dt);
     this.updateCamera(dt);
+    this.screen.update(dt, this.renderer, this.scene, this.filmRate);
     this.renderer.render(this.scene, this.camera);
     this.updateTags();
     this.updateCard();
   };
+
+  /** The room on his laptop is a second picture to draw, so it's the first thing to slow down. */
+  private get filmRate() {
+    if (this.quality < 1) return 0;
+    return this.quality < 2 || this.size.width < 768 ? 15 : 30;
+  }
 
   /** The first drawer shakes now and then, until somebody opens one. If nobody does, it stays ajar. */
   private updateInvite(dt: number) {

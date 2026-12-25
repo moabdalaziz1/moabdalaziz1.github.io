@@ -181,9 +181,8 @@ export class Room {
     const lid = new THREE.Group();
     lid.position.set(middle, 0.13, -1.12);
     lid.rotation.x = -0.18;
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.16, 1.98), new THREE.MeshBasicMaterial({ color: '#141c1d' }));
-    screen.position.set(0, 1.08, 0.005);
-    lid.add(box(width, 2.15, 0.09, metal, 0, 1.075, -0.05, 0.04), screen);
+    // The picture on it is in screen.ts
+    lid.add(box(width, 2.15, 0.09, metal, 0, 1.075, -0.05, 0.04));
     this.group.add(lid);
   }
 

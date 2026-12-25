@@ -40,7 +40,7 @@ The grid, glow, indigo-to-cyan gradient, pill buttons, identical cards and scrol
 
 | Real | What it is to him |
 | --- | --- |
-| The only laptop, where all the work happens | A wall to swing over |
+| The only laptop, where all the work happens | A wall to swing over. Its screen shows this same room, live, with a laptop in it that shows the room again |
 | Coffee cups | Towers. The big one always steams |
 | The medical chair | A mountain. On the Experience page it sinks when he lands on it |
 | Mint-blue walls, white door frames | The site's signature color |
@@ -109,6 +109,8 @@ Each project is a desk drawer with a tiny world inside, and its name engraved on
 | **TEU Logistics** (NDA) | A shipping container |
 
 The worlds inside the NDA drawers are generic props, never hints about the real products, and their card says "Under NDA". The jokes on the Work page and in the case studies (`app/data/drawers.ts`) were approved word for word.
+
+While a drawer is open, his laptop shows that project: the real public pictures, or only a padlock for the NDA ones.
 
 The card of an open drawer has the project's summary, a link to its case study, and buttons for the next and previous drawer.
 
