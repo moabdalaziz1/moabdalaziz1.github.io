@@ -29,7 +29,7 @@ The sentence we want the next day: **"How did he build it?"**
 6. **Off limits:** religion, politics, employer, clients, colleagues, his competence, Egypt stereotypes (no pyramids, camels or pharaohs).
 7. **No sound. No invented facts, numbers or stories.**
 8. **LIVE, on the Contact page, is only a joke.** The site never asks for the camera or microphone.
-9. **The room keeps its privacy.** Nothing religious, no documents, no names, and no real view from the window.
+9. **The room keeps its privacy.** Nothing religious, no documents, no names. The Nile outside the window is a drawing, not his real address.
 10. **Fun never blocks content.** Nothing has to be played, found or waited for to read a page.
 
 ## 3. The look
@@ -47,7 +47,7 @@ The grid, glow, indigo-to-cyan gradient, pill buttons, identical cards and scrol
 
 **Also really there:** a desk with drawers, a wardrobe, a desk lamp, and a few objects from an Egyptian home, such as a biscuit tin that has never contained biscuits.
 
-**Cairo** is also outside the window: lights, satellite dishes and laundry across the street, all invented. It's dark at night and wakes up in the light theme.
+**Cairo** is also outside the window: the Nile at Maadi, with feluccas, an island, the corniche and the other bank, all drawn. At night the lights and the moon lie on the water, and it wakes up in the light theme.
 
 **Color:** starting points. All text pairs pass the 4.5:1 contrast minimum.
 
@@ -87,7 +87,7 @@ The grid, glow, indigo-to-cyan gradient, pill buttons, identical cards and scrol
 ## 5. The way in
 
 He comes in through the window, on a rope:
-1. Down the rope outside, over the street.
+1. Down the rope outside, over the corniche.
 2. Onto the sill, for a quick look around the room.
 3. A swing over the laptop, and he lands next to his cup.
 4. He waves and looks **at the visitor**, not at the pointer. Then he points at the first drawer.

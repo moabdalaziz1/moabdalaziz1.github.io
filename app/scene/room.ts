@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { drawers, type Drawer } from '../data/drawers';
 import { getProject } from '../data/projects';
-import { cairo, chalkboard, engraving, wood } from './paint';
+import { nile, chalkboard, engraving, wood } from './paint';
 import { box, coffee, cylinder, paint } from './props';
 import { breathe } from './warm';
 import { CHAIR, CUP, LAPTOP, WALL_Z, WINDOW } from './world';
@@ -116,7 +116,7 @@ export class Room {
   private addWindow() {
     const window = new THREE.Group();
     window.position.set(3.4, 4.9, -3.34);
-    // The street is some way behind the hole in the wall, so he can come in from there
+    // The river is some way behind the hole in the wall, so he can come in from there
     this.view.position.z = -2.9;
     window.add(this.view);
     for (const x of [-2.3, 2.3]) window.add(box(0.2, 5.3, 0.66, this.white, x, 0, -0.43, 0));
@@ -276,7 +276,7 @@ export class Room {
 
   setTheme(dark: boolean) {
     this.wall.color.set(dark ? '#3d7d8c' : '#a8d6d3');
-    this.view.material.map = dark ? (this.views.night ??= cairo(true)) : (this.views.morning ??= cairo(false));
+    this.view.material.map = dark ? (this.views.night ??= nile(true)) : (this.views.morning ??= nile(false));
     this.view.material.needsUpdate = true;
     this.bulb.color.set(dark ? '#ffdf9e' : '#f3ead6');
   }

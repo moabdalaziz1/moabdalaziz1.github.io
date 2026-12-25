@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Outfit } from './body';
 import type { Move } from './moves';
-import { cairo, liveBanner } from './paint';
+import { nile, liveBanner } from './paint';
 import { CHAIR_LIFT, box, coffee, cylinder, paint, smallChair, tin } from './props';
 import { Steam } from './steam';
 
@@ -171,10 +171,10 @@ function chair(): Door {
 function curtain(): Door {
   const props = new THREE.Group();
   const white = paint('#ece8dc', 0.7);
-  const views = { night: cairo(true), morning: cairo(false) };
+  const views = { night: nile(true), morning: nile(false) };
   const view = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 1.7), new THREE.MeshBasicMaterial({ map: views.night }));
   view.position.set(0.15, 1.35, -0.3);
-  // The upper part of the street, where the sky is
+  // The upper part of the picture: sky, the other bank and the boats
   for (const map of Object.values(views)) {
     map.repeat.set(1, 0.9);
     map.offset.set(0, 0.1);
