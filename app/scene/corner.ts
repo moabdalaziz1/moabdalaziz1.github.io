@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { onMoment, type Moment } from '../lib/moments';
 import { doors, plug, type Door, type DoorId } from './doors';
 import type { Move } from './moves';
-import { coffee, paperSheet } from './props';
+import { Mug } from './mug';
+import { paperSheet } from './props';
 import { SmallScene } from './small';
 
 export interface CornerOptions {
@@ -25,7 +26,7 @@ export class Corner extends SmallScene {
   private readonly him = new THREE.Group();
   private readonly held: THREE.Group | null;
   private readonly sheet = paperSheet();
-  private readonly mug: THREE.Group | null;
+  private readonly mug: Mug | null;
   private readonly abort = new AbortController();
   private time = 0;
   private sheetFor = 0;
@@ -46,11 +47,8 @@ export class Corner extends SmallScene {
     this.sheet.visible = false;
     this.held = page === 'lost' ? plug() : null;
     if (this.held) this.him.add(this.held);
-    this.mug = door.cup ? coffee() : null;
-    if (this.mug) {
-      this.mug.scale.setScalar(0.55);
-      this.him.add(this.mug);
-    }
+    this.mug = door.cup ? new Mug() : null;
+    if (this.mug) this.him.add(this.mug.group);
     this.scene.add(this.him, door.props, this.sheet);
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh && !(object.material instanceof THREE.MeshBasicMaterial) && !(object.material instanceof THREE.ShadowMaterial) && !(object.material instanceof THREE.ShaderMaterial)) object.castShadow = true;
@@ -147,14 +145,11 @@ export class Corner extends SmallScene {
     if (this.performer.move === 'sleep') this.act(this.door.move, 0.01);
   }
 
-  /** The cup is in his left hand, and tips when it reaches his mouth. */
   private updateMug() {
     const { mug, performer } = this;
     if (!mug) return;
-    const { handL } = performer.pose;
-    mug.visible = performer.move === 'coffee' && this.time >= this.door.time;
-    mug.position.set(handL.x + 0.04, handL.y - 0.08, (handL.z ?? 0) + 0.1);
-    mug.rotation.x = -THREE.MathUtils.smoothstep(performer.frame.handL[1], -0.12, 0.04) * 0.75;
+    mug.group.visible = performer.move === 'coffee' && this.time >= this.door.time;
+    mug.follow(performer.pose, performer.frame);
   }
 
   private updateMood(dt: number) {

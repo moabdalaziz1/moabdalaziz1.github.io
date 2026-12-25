@@ -7,7 +7,8 @@ import { Body } from './body';
 import { Doll } from './doll';
 import { Head } from './head';
 import { Delivery, Slice } from './pizza';
-import { coffee, paperSheet } from './props';
+import { Mug } from './mug';
+import { paperSheet } from './props';
 import { Room, drawerX } from './room';
 import { Rope } from './rope';
 import { Screen } from './screen';
@@ -94,7 +95,7 @@ export class Stage {
   private cups = 0;
   private sheetFor = 0;
   private readonly sheet = paperSheet();
-  private readonly mug = coffee();
+  private readonly mug = new Mug();
   private quality = 2;
   private frames = 0;
   private frameTime = 0;
@@ -135,10 +136,9 @@ export class Stage {
     this.sun.target.position.set(2, 0, 0);
     this.lamp.position.set(-2.3, 3.3, 2.6);
     this.moon.position.set(6, 2.6, 4);
-    this.mug.scale.setScalar(0.6);
     this.steam.group.position.set((CUP.left + CUP.right) / 2, CUP.top - 0.2, 0);
-    this.mug.visible = this.sheet.visible = false;
-    this.scene.add(this.rope.mesh, this.steam.group, this.screen.mesh, this.pizza.group, this.slice.group, this.mug, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
+    this.mug.group.visible = this.sheet.visible = false;
+    this.scene.add(this.rope.mesh, this.steam.group, this.screen.mesh, this.pizza.group, this.slice.group, this.mug.group, this.sheet, this.moon, this.room.group, this.doll.group, this.sun, this.sun.target, this.sky, this.lamp);
 
     if (isDelivered() || options.reducedMotion) this.pizza.start(true);
 
@@ -388,9 +388,8 @@ export class Stage {
       if (this.dark && !this.pizza.isWaiting && slicesLeft() > 0) actor.fetchPizza();
       else if (this.cups < CUPS) actor.fetchCoffee();
     }
-    mug.visible = actor.isSipping;
-    const { handL } = actor.pose;
-    mug.position.set(handL.x, handL.y - 0.08, (handL.z ?? 0) + 0.1);
+    mug.group.visible = actor.isSipping;
+    if (actor.isSipping) mug.follow(actor.pose, actor.performer.frame);
 
     if (this.sheetFor <= 0) return;
     this.sheetFor -= dt;
@@ -433,8 +432,10 @@ export class Stage {
     const yaw = watched ? THREE.MathUtils.clamp((watched.x - head.x) * 0.25, -0.8, 0.8) : Math.atan2(you.x - head.x, away) / (1 + EYES.yaw);
     const pitch = watched ? THREE.MathUtils.clamp((head.y - watched.y) * 0.2, -0.45, 0.4) : Math.atan2(head.y - you.y, away) / (1 + EYES.pitch);
     const blend = 1 - Math.exp(-dt * 8);
-    this.look.yaw += (yaw - this.look.yaw) * blend;
-    this.look.pitch += (pitch - this.look.pitch) * blend;
+    // While he drinks his head stays with the cup
+    const free = actor.isSipping ? 0 : 1;
+    this.look.yaw += (yaw * free - this.look.yaw) * blend;
+    this.look.pitch += (pitch * free - this.look.pitch) * blend;
   }
 
   private updateFace(dt: number) {

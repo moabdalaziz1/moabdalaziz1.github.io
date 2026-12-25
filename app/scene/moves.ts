@@ -24,6 +24,8 @@ export interface Frame {
   face: [smile: number, wow: number, closed: number, hood: number];
   /** Where the eyes go: sideways and down. */
   gaze: [yaw: number, pitch: number];
+  /** How far the cup in his left hand tips towards his mouth. */
+  cup: [tip: number];
 }
 
 const TORSO = STANDING.shoulderR.y - STANDING.hipR.y;
@@ -53,7 +55,38 @@ const stand = (): Frame => ({
   footR: [STANDING.footR.x, STANDING.footR.y, 0],
   face: [0, 0, 0, 0],
   gaze: [0, 0],
+  cup: [0],
 });
+
+/** His cup: how big it is, where his hand holds it (out from its middle, and up), and how far the handle points back at him. */
+export const CUP_IN_HAND = { scale: 0.5, grip: [0.3, 0.22], yaw: -0.8 };
+/** The rim of `coffee()`: how wide and how high. */
+const RIM = [0.23, 0.42];
+/** Where his lips meet, from the middle of his head. */
+const LIPS = [-0.115, 0.285];
+
+/** Brings the cup in his left hand from `rest` to his lips (`up`), and tips it while his head goes back (`tip`). */
+function drink(f: Frame, up: number, tip: number, rest: Vec) {
+  const nod = 0.08 * up - 0.3 * tip;
+  const lean = 0.2 * up + 0.6 * tip;
+  f.head[1] = nod;
+  f.torso[1] -= 0.06 * tip;
+  f.elbowL = [-1, -0.5, 0];
+  f.cup[0] = lean;
+  f.face[2] = 0.35 * up + 0.4 * tip;
+
+  // Where his lips are now. The neck bends a little less than the head
+  const lipY = NECK * cos(nod * 0.7) + LIPS[0] * cos(nod) - LIPS[1] * sin(nod);
+  const lipZ = NECK * sin(nod * 0.7) + LIPS[0] * sin(nod) + LIPS[1] * cos(nod);
+  // From the near edge of the rim to his hand, before the cup leans
+  const { scale, grip, yaw } = CUP_IN_HAND;
+  const y = (grip[1] - RIM[1]) * scale;
+  const z = (RIM[0] + grip[0] * sin(yaw)) * scale;
+  const goal = [-grip[0] * cos(yaw) * scale, lipY + y * cos(lean) + z * sin(lean), lipZ - y * sin(lean) + z * cos(lean)];
+  f.handL = rest.map((from, i) => from + (goal[i] - from) * up) as Vec;
+  // Around his beard, not through it
+  f.handL[2] += 0.06 * sin(up * PI);
+}
 
 /** Shows you something below him, then checks whether you're looking. */
 const point = (side: -1 | 1) => (t: number) => {
@@ -310,28 +343,23 @@ const moves = {
   /** One sip, and he's a person again. */
   sip(t) {
     const f = stand();
-    const up = hold(t, 0.1, 0.6, 1.5, 2);
-    f.torso = [0, -0.08 * up, 0];
-    f.head = [0, -0.22 * up, 0];
-    f.handL = [-0.24 + 0.2 * up, -0.2 + 0.25 * up, 0.24 + 0.11 * up];
-    f.elbowL = [-1, -0.5, 0];
-    f.face = [ramp(t, 1.7, 2), 0, up * 0.8, 0];
+    drink(f, hold(t, 0, 0.55, 1.5, 2), hold(t, 0.5, 0.85, 1.25, 1.55), [-0.24, -0.2, 0.24]);
+    f.face[0] = ramp(t, 1.7, 2);
     return f;
   },
 
   /** A cup of coffee that he's in no hurry to finish. */
   coffee(t) {
     const f = stand();
-    const c = t % 6.5;
-    const up = hold(c, 1.2, 1.9, 3, 3.7);
-    const happy = hold(c, 3.4, 3.8, 5.4, 6);
-    f.torso = [0, 0.03 - 0.1 * up + sin(t * 1.8) * 0.01, 0];
-    f.head = [0, -0.2 * up, 0];
-    f.handL = [-0.2 + 0.17 * up, -0.2 + 0.24 * up, 0.27 + 0.09 * up];
-    f.elbowL = [-1, -0.5, 0];
-    f.face = [happy, 0, max(up * 0.8, happy * 0.3), 0];
+    const c = t % 7;
+    const happy = hold(c, 4.4, 4.8, 6, 6.6);
+    f.torso[1] = 0.03 + sin(t * 1.8) * 0.01;
+    drink(f, hold(c, 1.2, 2.1, 3.6, 4.4), hold(c, 2, 2.7, 3.2, 3.7), [-0.2, -0.15, 0.25]);
+    f.face[0] = happy;
+    f.face[2] = max(f.face[2], happy * 0.3);
     return f;
   },
+
   /** Short proud steps. */
   walk(t) {
     const f = stand();
