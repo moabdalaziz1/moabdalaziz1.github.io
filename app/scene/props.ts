@@ -56,6 +56,9 @@ export function smallChair() {
   const metal = paint('#b4bbb9', 0.4, 0.35);
   group.add(cylinder(0.3, 0.34, 0.06, metal, 0, 0.03, 0), cylinder(0.07, 0.07, 0.3, metal, 0, 0.18, 0));
   group.add(box(1.1, 0.16, 0.8, fabric, 0, CHAIR_LIFT - 0.08, 0.1, 0.06), box(1.1, 1.5, 0.16, fabric, 0, 1.15, -0.32, 0.07));
+  const white = paint('#ece8dc', 0.7);
+  group.add(box(0.62, 0.34, 0.12, white, 0, 1.68, -0.2, 0.06));
+  for (const x of [-0.6, 0.6]) group.add(box(0.13, 0.08, 0.62, white, x, 0.8, 0.12, 0.04), box(0.05, 0.42, 0.05, metal, x, 0.58, 0.05, 0.02));
   return group;
 }
 

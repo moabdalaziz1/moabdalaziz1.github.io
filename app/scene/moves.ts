@@ -413,8 +413,12 @@ export class Performer {
   move: Move;
   frame: Frame;
   readonly pose: Pose = structuredClone(STANDING);
+  /** Where his feet are when he sits: how high above the seat, and how far in front of him. Null while he stands. */
+  seat: [y: number, z: number] | null = null;
   private from: Frame;
   private time = 0;
+  private seated = 0;
+  private feet: [y: number, z: number] = [0, 0];
 
   constructor(move: Move = 'idle') {
     this.move = move;
@@ -426,6 +430,21 @@ export class Performer {
     this.move = move;
     this.from = this.frame;
     this.time = 0;
+  }
+
+  /** The same movement, sitting down. */
+  private sit(f: Frame, dt: number) {
+    if (this.seat) this.feet = this.seat;
+    this.seated = min(max(this.seated + (this.seat ? dt : -dt) * 4, 0), 1);
+    const s = ease(this.seated);
+    if (!s) return;
+    const to = (from: number, goal: number) => from + (goal - from) * s;
+    f.hips = [f.hips[0] * (1 - s * 0.5), to(f.hips[1], -0.42 + f.hips[1] * 0.2), to(f.hips[2], -0.05)];
+    const swing = sin(this.time * 1.7) * 0.03;
+    f.footL = [f.footL[0], to(f.footL[1], this.feet[0] + swing), to(f.footL[2], this.feet[1] + swing)];
+    f.footR = [f.footR[0], to(f.footR[1], this.feet[0] - swing), to(f.footR[2], this.feet[1] - swing)];
+    // His hands rest next to him, not in the seat
+    for (const hand of [f.handL, f.handR]) hand[1] = to(hand[1], max(hand[1], -0.27));
   }
 
   /** How long he has been doing it. */
@@ -448,6 +467,7 @@ export class Performer {
         for (let i = 0; i < to.length; i++) to[i] = this.from[key][i] + (to[i] - this.from[key][i]) * blend;
       }
     }
+    this.sit(next, dt);
     this.frame = next;
     solve(next, this.pose);
     return this.pose;

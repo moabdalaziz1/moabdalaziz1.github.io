@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { FiGithub } from 'react-icons/fi';
-import { Corner } from '../components/Corner';
 import { Drawers } from '../components/Drawers';
-import { PageHeading } from '../components/PageHeading';
+import { RoomHeader } from '../components/RoomHeader';
 import { projects, type Project } from '../data/projects';
 import { site } from '../data/site';
 import { pageMeta } from '../lib/meta';
@@ -32,38 +31,37 @@ export default function Work() {
   const visible = projects.filter(active.match);
 
   return (
-    <section className="container-page">
-      <PageHeading title="Projects & case studies">
-        Mobile and web products I’ve built at work and for clients. Most company work is under NDA, so it’s
-        described in words rather than screenshots.
-      </PageHeading>
+    <>
+      <RoomHeader page="work" title="Projects & case studies">
+        <p className="mt-5 text-lg leading-relaxed sm:text-xl">
+          Mobile and web products I’ve built at work and for clients. Most company work is under NDA, so it’s described in
+          words rather than screenshots.
+        </p>
+        <div role="group" aria-label="Filter projects" className="mt-8 flex flex-wrap gap-x-1 gap-y-2">
+          {filters.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={f.id === filter}
+              onClick={() => setFilter(f.id)}
+              className="min-h-11 rounded-lg px-4 font-medium transition-colors hover:text-accent aria-pressed:bg-fg aria-pressed:text-bg"
+            >
+              {f.label} {projects.filter(f.match).length}
+            </button>
+          ))}
+        </div>
+      </RoomHeader>
 
-      <div role="group" aria-label="Filter projects" className="mt-10 flex flex-wrap gap-x-1 gap-y-2">
-        {filters.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            aria-pressed={f.id === filter}
-            onClick={() => setFilter(f.id)}
-            className="min-h-11 rounded-lg px-4 font-medium transition-colors hover:text-accent aria-pressed:bg-fg aria-pressed:text-bg"
-          >
-            {f.label} {projects.filter(f.match).length}
-          </button>
-        ))}
-      </div>
-
-      <Corner page="work" className="mt-32 sm:mt-24 lg:mt-4" />
-      <div>
+      <section className="container-page">
         <Drawers projects={visible} />
-      </div>
-
-      <p className="mt-14 max-w-2xl leading-relaxed">
-        Outside work I build small practice projects to try out new tools. They’re on{' '}
-        <a href={site.github} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
-          <FiGithub aria-hidden /> GitHub
-        </a>
-        .
-      </p>
-    </section>
+        <p className="mt-14 max-w-2xl leading-relaxed">
+          Outside work I build small practice projects to try out new tools. They’re on{' '}
+          <a href={site.github} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+            <FiGithub aria-hidden /> GitHub
+          </a>
+          .
+        </p>
+      </section>
+    </>
   );
 }

@@ -55,14 +55,20 @@ export class Corner extends SmallScene {
     this.gift = page === 'contact' ? lastSlice() : null;
     this.scene.add(this.him, door.props, this.sheet);
     if (this.gift) this.scene.add(this.gift);
-    else if (page !== 'lost') {
-      const box = new PizzaBox(slicesLeft());
+    else {
+      // Whoever ends up on the 404 page is too late
+      const box = new PizzaBox(page === 'lost' ? 0 : slicesLeft());
       box.group.scale.setScalar(0.62);
-      box.group.position.set(1.16, 0.16, 0.1);
+      box.group.position.set(1.42, 0.16, page === 'about' ? 0.25 : 0.15);
       box.group.rotation.set(0.62, -0.12, 0);
       this.scene.add(box.group);
     }
     this.hungry = takeSlice() && !still;
+    this.scene.traverse((object) => {
+      // The gift floats in front of the screen, and light doesn't stop at a screen
+      if (object instanceof THREE.Mesh && !(object.material instanceof THREE.MeshBasicMaterial) && !(object.material instanceof THREE.ShadowMaterial)) object.castShadow = true;
+    });
+    if (door.hangs) door.props.traverse((object) => (object.castShadow = false));
     door.enter(this.him, 0);
     this.listen();
   }
@@ -89,6 +95,10 @@ export class Corner extends SmallScene {
     super.dispose();
   }
 
+  protected onTheme(dark: boolean) {
+    this.door.theme?.(dark);
+  }
+
   protected onArrive() {
     // The door opens once he has loaded. With reduced motion he's already in
     this.time = this.still ? this.door.time : 0;
@@ -107,6 +117,7 @@ export class Corner extends SmallScene {
         him.position.copy(door.stand);
         him.scale.set(door.size, door.size, this.page === 'contact' ? 0.1 : door.size);
         him.rotation.set(0, 0, 0);
+        this.performer.seat = door.seat ?? null;
         if (this.hungry) {
           this.meal = 0;
           this.performer.play('eat');

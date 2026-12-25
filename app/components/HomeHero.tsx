@@ -6,6 +6,7 @@ import { roles } from '../data/experience';
 import { getProject } from '../data/projects';
 import { site } from '../data/site';
 import { canDraw, stopDrawing, whenIdle } from '../lib/draw';
+import { enterDrawer } from '../lib/enter';
 import { onMoment } from '../lib/moments';
 import type { Stage } from '../scene/stage';
 import { ButtonLink } from './ButtonLink';
@@ -154,6 +155,8 @@ export function HomeHero() {
                 <Link
                   to={`/work/${project.slug}`}
                   prefetch="intent"
+                  viewTransition
+                  onClick={() => enterDrawer(tags.current!.children[position])}
                   className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-[#7a4300] underline underline-offset-4"
                 >
                   Open the project <FiArrowRight aria-hidden />

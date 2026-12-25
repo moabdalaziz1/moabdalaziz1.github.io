@@ -40,7 +40,7 @@ export function Header() {
   return (
     <>
       <header
-        className={`sticky top-0 z-50 border-b bg-bg transition-colors ${
+        className={`sticky top-0 z-50 border-b bg-bg [view-transition-name:site-header] transition-colors ${
           menuOpen || scrolled ? 'border-line' : 'border-transparent'
         }`}
       >

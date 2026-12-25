@@ -4,11 +4,8 @@ import { onMoment } from '../lib/moments';
 import type { Corner as CornerScene } from '../scene/corner';
 import type { DoorId } from '../scene/doors';
 
-/**
- * His corner of a page, standing on whatever comes next. It takes no space of its own, so the page looks the
- * same with or without him; the page only leaves some room above that edge.
- */
-export function Corner({ page, className = '' }: { page: DoorId; className?: string }) {
+/** Where he is on a page, on the desk of its RoomHeader. The page looks complete without him, too. */
+export function Corner({ page }: { page: DoorId }) {
   const container = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,9 +42,6 @@ export function Corner({ page, className = '' }: { page: DoorId; className?: str
     };
   }, [page]);
 
-  return (
-    <div className={`relative z-10 ${className}`}>
-      <div ref={container} className="absolute right-0 bottom-0 h-30 w-40 sm:h-48 sm:w-64" />
-    </div>
-  );
+  // Wide screens: next to the words. Phones: below them. Either way his feet are on the desk that comes next
+  return <div ref={container} className="room-corner" />;
 }

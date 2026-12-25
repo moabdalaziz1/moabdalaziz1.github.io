@@ -133,15 +133,17 @@ One pizza lasts as long as a visit.
 
 Every page is another corner of the same room, and he never arrives the normal way. He leaves through the nearest opening and comes out somewhere impossible. It takes under a second, and the page never waits for him. URLs stay the same.
 
+The top of each page is a wall of the room with the title on it, above the edge of the desk he stands on. On Work the projects are the drawers right under that desk, with the names cut into them like on Home. Opening a project zooms into its drawer.
+
 | Page | Corner | How he arrives | The content |
 | --- | --- | --- | --- |
 | **Home** | On the desk | Through the window, on a rope | Name, role, headline, Work, CV and Contact first; then selected work, current role, tools |
 | **Work** | The desk drawers | Falls out of a drawer | All five projects, with the same filters |
 | **Case study** | Inside one drawer | Slides in through the keyhole | The full existing case study, same text and structure |
 | **Experience** | The medical chair | Drops from the ceiling onto the seat, which sinks | Both roles and education |
-| **About** | The windowsill, with coffee | Comes out from behind the curtain | Bio, portrait, skills, certificates, languages |
+| **About** | Sitting on the windowsill, with coffee and Cairo behind him | Comes out from behind the curtain | Bio, portrait, skills, certificates, languages |
 | **Contact** | Inside the laptop screen | Walks into the biscuit tin, comes out on screen in a blazer | Email, links and the same form |
-| **404** | Behind the desk, in the cables | Comes out of a wall socket, holding a plug | "No signal. I may have unplugged something." Links to Home and Work |
+| **404** | Next to a wall socket and an empty pizza box | Comes out of the socket, holding a plug | "No signal. I may have unplugged something." Links to Home and Work |
 
 ## 10. Small moments
 

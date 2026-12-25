@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Outfit } from './body';
 import type { Move } from './moves';
-import { liveBanner } from './paint';
+import { cairo, liveBanner } from './paint';
 import { CHAIR_LIFT, box, coffee, cylinder, keyhole, paint, smallChair, tin } from './props';
 
 export type DoorId = 'work' | 'case' | 'experience' | 'about' | 'contact' | 'lost';
@@ -18,9 +18,17 @@ export interface Door {
   time: number;
   /** Places him while he arrives; `t` goes from 0 to 1. */
   enter: (him: THREE.Object3D, t: number) => void;
+  /** He sits there. Where his feet are: see `seat` in moves.ts. */
+  seat?: [y: number, z: number];
+  /** The props hang on the wall, so they leave no shadow on the desk. */
+  hangs?: boolean;
+  theme?: (dark: boolean) => void;
   /** Whatever keeps moving afterwards. */
   after?: (him: THREE.Object3D, seconds: number) => void;
 }
+
+/** How high the windowsill on the About page is. */
+const SILL = 0.45;
 
 const { sin, PI, min, max } = Math;
 const lerp = THREE.MathUtils.lerp;
@@ -120,6 +128,7 @@ function chair(): Door {
     outfit: 'hoodie',
     stand,
     size: 0.9,
+    seat: [0.05, 0.42],
     move: 'idle',
     time: 0.6,
     enter(him, t) {
@@ -130,38 +139,53 @@ function chair(): Door {
   };
 }
 
-/** About: he was behind the curtain the whole time. */
+/** About: the windowsill. He was behind the curtain the whole time. */
 function curtain(): Door {
   const props = new THREE.Group();
-  const cloth = new THREE.PlaneGeometry(1.05, 1.95, 30, 1);
+  const white = paint('#ece8dc', 0.7);
+  const views = { night: cairo(true), morning: cairo(false) };
+  const view = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 1.7), new THREE.MeshBasicMaterial({ map: views.night }));
+  view.position.set(0.15, 1.35, -0.3);
+  // The upper part of the street, where the sky is
+  for (const map of Object.values(views)) {
+    map.repeat.set(1, 0.9);
+    map.offset.set(0, 0.1);
+  }
+  props.add(view, box(1.95, 0.1, 0.8, white, 0.1, SILL - 0.05, 0.07, 0.03), box(1.9, 0.12, 0.14, white, 0.15, 2.22, -0.26, 0.03));
+  for (const x of [-0.72, 0.15, 1.02]) props.add(box(x === 0.15 ? 0.06 : 0.12, 1.75, 0.12, white, x, 1.36, -0.26, 0.02));
+  const cloth = new THREE.PlaneGeometry(0.85, 1.9, 30, 1);
   const points = cloth.attributes.position;
-  for (let i = 0; i < points.count; i++) points.setZ(i, sin(points.getX(i) * 24) * 0.06);
+  for (let i = 0; i < points.count; i++) points.setZ(i, sin(points.getX(i) * 24) * 0.05);
   cloth.computeVertexNormals();
   const fabric = paint('#d9b98a', 0.95);
   fabric.side = THREE.DoubleSide;
   const sheet = new THREE.Mesh(cloth, fabric);
-  sheet.position.set(0, 1.02, 0);
-  const rod = cylinder(0.03, 0.03, 1.35, paint('#4a2f1e', 0.6), 0, 2.02, 0);
-  rod.rotation.z = PI / 2;
+  sheet.position.set(-0.8, 1.33, 0.4);
   const cup = coffee();
-  cup.position.set(0.45, 0, 0.45);
-  props.add(sheet, rod, cup);
-  props.position.set(-0.95, 0, 0);
-  const stand = new THREE.Vector3(0.35, 0, 0.1);
+  cup.scale.setScalar(0.75);
+  cup.position.set(0.85, SILL, 0);
+  props.add(sheet, cup);
+  props.position.x = -0.16;
+  const stand = new THREE.Vector3(0.04, SILL, 0.1);
   return {
     props,
     outfit: 'hoodie',
     stand,
-    size: 1,
+    size: 0.95,
+    seat: [-0.2, 0.3],
+    hangs: true,
     move: 'pointLeft',
-    time: 0.9,
+    time: 1,
+    theme(dark) {
+      view.material.map = dark ? views.night : views.morning;
+    },
     enter(him, t) {
-      const out = ease(part(t, 0.15, 1));
-      him.position.set(lerp(-0.95, stand.x, out), 0, lerp(-0.55, stand.z, out));
-      him.rotation.z = sin(out * PI * 4) * 0.06;
+      const out = ease(part(t, 0.15, 0.95));
+      him.position.set(lerp(-1, stand.x, out), SILL, lerp(0, stand.z, out));
+      him.scale.setScalar(0.95);
       const push = sin(part(t, 0, 0.8) * PI);
-      sheet.scale.x = 1 - push * 0.35;
-      sheet.position.x = -push * 0.18;
+      sheet.scale.x = 1 - push * 0.4;
+      sheet.position.x = -0.8 - push * 0.16;
     },
   };
 }
@@ -221,6 +245,7 @@ function socket(): Door {
     outfit: 'hoodie',
     stand,
     size: 1,
+    hangs: true,
     move: 'show',
     time: 0.95,
     enter(him, t) {

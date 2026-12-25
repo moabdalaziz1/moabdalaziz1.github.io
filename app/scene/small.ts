@@ -17,6 +17,8 @@ export abstract class SmallScene {
   protected readonly still: boolean;
   protected head: Head | null = null;
   protected disposed = false;
+  private readonly sun = new THREE.DirectionalLight('#fff4e0', 2.4);
+  private readonly sky = new THREE.HemisphereLight('#e8fbff', '#8d8068', 1.7);
   private outfit: Outfit;
   private frame = 0;
   private last = 0;
@@ -35,9 +37,22 @@ export abstract class SmallScene {
     this.renderer.domElement.style.display = 'block';
     container.append(this.renderer.domElement);
 
-    const sun = new THREE.DirectionalLight('#fff4e0', 2.4);
+    const { sun } = this;
     sun.position.set(-3, 5, 5);
-    this.scene.add(new THREE.HemisphereLight('#e8fbff', '#8d8068', 1.7), sun, this.doll.group);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(512, 512);
+    sun.shadow.bias = -0.002;
+    sun.shadow.normalBias = 0.03;
+    Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.8, bottom: -1.6, near: 1, far: 14 });
+    this.renderer.shadowMap.enabled = true;
+    // The desk is part of the page, so only the shadow on it is drawn
+    const desk = new THREE.Mesh(new THREE.PlaneGeometry(9, 4), new THREE.ShadowMaterial({ opacity: 0.32 }));
+    desk.rotation.x = -Math.PI / 2;
+    desk.receiveShadow = true;
+    this.scene.add(this.sky, sun, desk, this.doll.group);
+    const theme = new MutationObserver(() => this.applyTheme());
+    theme.observe(document.documentElement, { attributeFilter: ['class'] });
+    this.observers.push(theme);
     this.doll.group.visible = false;
 
     Promise.all([Head.load(true), Body.load(outfit)]).then(
@@ -47,6 +62,7 @@ export abstract class SmallScene {
         this.doll.wear(head, body);
         this.doll.group.visible = true;
         this.watch();
+        this.applyTheme();
         this.onArrive();
         // He may have moved to another page while this was loading
         if (this.outfit !== outfit) void this.dress(this.outfit);
@@ -86,6 +102,16 @@ export abstract class SmallScene {
     this.renderer.domElement.remove();
   }
 
+  private applyTheme() {
+    const dark = document.documentElement.classList.contains('dark');
+    this.sun.color.set(dark ? '#ffdcae' : '#fff4e0');
+    this.sun.intensity = dark ? 2 : 2.4;
+    this.sky.intensity = dark ? 1.1 : 1.7;
+    this.onTheme?.(dark);
+  }
+
+  /** It got dark, or light. Also called once at the start. */
+  protected onTheme?(dark: boolean): void;
   protected onArrive() {}
   protected onDress() {}
   /** Moves everything for one frame. */

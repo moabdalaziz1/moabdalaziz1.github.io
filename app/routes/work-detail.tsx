@@ -4,7 +4,7 @@ import { SiAppstore, SiGoogleplay } from 'react-icons/si';
 import type { Route } from './+types/work-detail';
 import { ButtonLink } from '../components/ButtonLink';
 import { Copy, TodoNote } from '../components/Copy';
-import { Corner } from '../components/Corner';
+import { RoomHeader } from '../components/RoomHeader';
 import { InsideDrawer } from '../components/InsideDrawer';
 import { NotFoundContent } from '../components/NotFoundContent';
 import { getDrawer } from '../data/drawers';
@@ -35,118 +35,119 @@ export default function WorkDetail({ params }: Route.ComponentProps) {
   ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
 
   return (
-    <article className="container-page pt-8 sm:pt-12">
-      <Link to="/work" className="link inline-flex items-center gap-2">
-        <FiArrowLeft aria-hidden /> All work
-      </Link>
-
-      <header className={`mt-6 ${drawer ? 'grid items-start gap-x-12 lg:grid-cols-[minmax(0,1fr)_24rem]' : ''}`}>
-        <div className="max-w-4xl">
-          <h1 className="text-6xl leading-[0.95] sm:text-8xl">{project.title}</h1>
-          <p className="mt-3 text-lg text-muted">
-            {project.platform === 'mobile' ? 'Mobile app' : 'Web app'}
-            {project.domain ? `, ${project.domain.toLowerCase()}` : ''}
-          </p>
-          <p className="mt-5 max-w-3xl text-xl leading-relaxed">{project.summary}</p>
-          {project.note && (
-            <div className="mt-4">
-              <Copy text={project.note} className="leading-relaxed text-muted" />
-            </div>
-          )}
-          {project.confidential && (
-            <p className="paper mt-6 inline-flex items-center gap-2.5 px-4 py-2.5">
-              <FiLock className="shrink-0" aria-hidden /> Client work under NDA, so there are no screenshots here.
-            </p>
-          )}
-          {(project.demoUrl || project.repoUrl || project.links) && (
-            <div className="mt-8 flex flex-wrap gap-3">
-              {project.links?.map((link, i) => {
-                const Icon = linkIcons[link.kind];
-                return (
-                  <ButtonLink key={link.href} to={link.href} variant={i === 0 ? 'primary' : 'secondary'} external>
-                    <Icon aria-hidden /> {link.label}
-                  </ButtonLink>
-                );
-              })}
-              {project.demoUrl && (
-                <ButtonLink to={project.demoUrl} external>
-                  Live demo <FiExternalLink aria-hidden />
-                </ButtonLink>
-              )}
-              {project.repoUrl && (
-                <ButtonLink to={project.repoUrl} variant="secondary" external>
-                  <FiGithub aria-hidden /> Source code
-                </ButtonLink>
-              )}
-            </div>
-          )}
-        </div>
-        {drawer && <InsideDrawer drawer={drawer} className="hidden pt-40 lg:block" />}
-        {project.image && (
-          <div className="mt-40 sm:mt-52 lg:mt-14">
-            <Corner page="case" />
-            <img
-              src={project.image}
-              alt={`${project.title} screenshot`}
-              className="aspect-[16/9] w-full rounded-sm border-8 border-paper object-cover object-top shadow-lg sm:border-[14px]"
-            />
+    <article>
+      <RoomHeader
+        key={project.slug}
+        page="case"
+        title={project.title}
+        before={
+          <Link to="/work" className="link mb-5 inline-flex items-center gap-2">
+            <FiArrowLeft aria-hidden /> All work
+          </Link>
+        }
+      >
+        <p className="mt-3 text-lg">
+          {project.platform === 'mobile' ? 'Mobile app' : 'Web app'}
+          {project.domain ? `, ${project.domain.toLowerCase()}` : ''}
+        </p>
+        <p className="mt-5 text-lg leading-relaxed sm:text-xl">{project.summary}</p>
+        {project.note && (
+          <div className="mt-4">
+            <Copy text={project.note} className="leading-relaxed" />
           </div>
         )}
-      </header>
+        {project.confidential && (
+          <p className="paper mt-6 inline-flex items-center gap-2.5 px-4 py-2.5">
+            <FiLock className="shrink-0" aria-hidden /> Client work under NDA, so there are no screenshots here.
+          </p>
+        )}
+        {(project.demoUrl || project.repoUrl || project.links) && (
+          <div className="mt-8 flex flex-wrap gap-3">
+            {project.links?.map((link, i) => {
+              const Icon = linkIcons[link.kind];
+              return (
+                <ButtonLink key={link.href} to={link.href} variant={i === 0 ? 'primary' : 'secondary'} external>
+                  <Icon aria-hidden /> {link.label}
+                </ButtonLink>
+              );
+            })}
+            {project.demoUrl && (
+              <ButtonLink to={project.demoUrl} external>
+                Live demo <FiExternalLink aria-hidden />
+              </ButtonLink>
+            )}
+            {project.repoUrl && (
+              <ButtonLink to={project.repoUrl} variant="secondary" external>
+                <FiGithub aria-hidden /> Source code
+              </ButtonLink>
+            )}
+          </div>
+        )}
+      </RoomHeader>
 
-      <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div>
-          {project.caseStudy ? (
-            <CaseStudySections project={project} caseStudy={project.caseStudy} />
-          ) : (
-            <>
-              <section>
-                <SectionTitle>Overview</SectionTitle>
-                <p className="mt-4 text-lg leading-relaxed">{project.overview}</p>
-              </section>
-              <WhatIBuilt project={project} />
-            </>
-          )}
+      <div className="container-page">
+        <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div>
+            {project.image && (
+              <img
+                src={project.image}
+                alt={`${project.title} screenshot`}
+                className="mb-14 aspect-[16/9] w-full rounded-sm border-8 border-paper object-cover object-top shadow-lg sm:border-[14px]"
+              />
+            )}
+            {project.caseStudy ? (
+              <CaseStudySections project={project} caseStudy={project.caseStudy} />
+            ) : (
+              <>
+                <section>
+                  <SectionTitle>Overview</SectionTitle>
+                  <p className="mt-4 text-lg leading-relaxed">{project.overview}</p>
+                </section>
+                <WhatIBuilt project={project} />
+              </>
+            )}
+          </div>
+
+          <aside className="lg:self-start">
+            {drawer && <InsideDrawer drawer={drawer} className="mb-8 hidden lg:block" />}
+            <dl className="border-t border-line">
+              {facts.map((fact) => (
+                <div key={fact.label} className="border-b border-line py-4">
+                  <dt className="text-sm text-muted">{fact.label}</dt>
+                  <dd className="mt-0.5 font-medium">{fact.value}</dd>
+                </div>
+              ))}
+              <div className="border-b border-line py-4">
+                <dt className="text-sm text-muted">Tech stack</dt>
+                <dd className="mt-0.5 leading-relaxed font-medium">{project.stack.join(', ')}</dd>
+                {project.stackNote && (
+                  <dd className="mt-4">
+                    <Copy text={project.stackNote} />
+                  </dd>
+                )}
+              </div>
+            </dl>
+          </aside>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <dl className="border-t border-line">
-            {facts.map((fact) => (
-              <div key={fact.label} className="border-b border-line py-4">
-                <dt className="text-sm text-muted">{fact.label}</dt>
-                <dd className="mt-0.5 font-medium">{fact.value}</dd>
-              </div>
-            ))}
-            <div className="border-b border-line py-4">
-              <dt className="text-sm text-muted">Tech stack</dt>
-              <dd className="mt-0.5 leading-relaxed font-medium">{project.stack.join(', ')}</dd>
-              {project.stackNote && (
-                <dd className="mt-4">
-                  <Copy text={project.stackNote} />
-                </dd>
-              )}
-            </div>
-          </dl>
-        </aside>
+        {/* On phones the case study comes first */}
+        {drawer && <InsideDrawer drawer={drawer} className="mx-auto mt-14 max-w-md lg:hidden" />}
+
+        <nav aria-label="More projects" className="mt-20 grid gap-x-12 gap-y-8 border-t border-line pt-8 sm:grid-cols-2">
+          <Link to={`/work/${prev.slug}`} prefetch="intent" className="hover:text-accent">
+            <span className="inline-flex items-center gap-2 text-muted">
+              <FiArrowLeft aria-hidden /> Previous
+            </span>
+            <span className="block font-display text-3xl leading-tight sm:text-4xl">{prev.title}</span>
+          </Link>
+          <Link to={`/work/${next.slug}`} prefetch="intent" className="text-right hover:text-accent">
+            <span className="inline-flex items-center gap-2 text-muted">
+              Next <FiArrowRight aria-hidden />
+            </span>
+            <span className="block font-display text-3xl leading-tight sm:text-4xl">{next.title}</span>
+          </Link>
+        </nav>
       </div>
-
-      {/* On phones the case study comes first */}
-      {drawer && <InsideDrawer drawer={drawer} className="mx-auto mt-48 max-w-md lg:hidden" />}
-
-      <nav aria-label="More projects" className="mt-20 grid gap-x-12 gap-y-8 border-t border-line pt-8 sm:grid-cols-2">
-        <Link to={`/work/${prev.slug}`} prefetch="intent" className="hover:text-accent">
-          <span className="inline-flex items-center gap-2 text-muted">
-            <FiArrowLeft aria-hidden /> Previous
-          </span>
-          <span className="block font-display text-3xl leading-tight sm:text-4xl">{prev.title}</span>
-        </Link>
-        <Link to={`/work/${next.slug}`} prefetch="intent" className="text-right hover:text-accent">
-          <span className="inline-flex items-center gap-2 text-muted">
-            Next <FiArrowRight aria-hidden />
-          </span>
-          <span className="block font-display text-3xl leading-tight sm:text-4xl">{next.title}</span>
-        </Link>
-      </nav>
     </article>
   );
 }
