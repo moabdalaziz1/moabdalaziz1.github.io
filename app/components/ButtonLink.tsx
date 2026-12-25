@@ -14,13 +14,12 @@ interface ButtonLinkProps {
 }
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 active:scale-[0.98]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-medium transition-colors sm:px-5';
 
 const variants: Record<Variant, string> = {
-  primary:
-    'bg-accent text-white shadow-[0_8px_30px_-8px_var(--accent)] hover:-translate-y-0.5 hover:brightness-110',
-  secondary: 'border border-line bg-surface text-fg hover:-translate-y-0.5 hover:border-accent/60',
-  ghost: 'text-muted hover:text-fg',
+  primary: 'bg-accent text-on-accent hover:bg-fg hover:text-bg',
+  secondary: 'bg-fg text-bg hover:bg-accent hover:text-on-accent',
+  ghost: 'bg-bg/80 underline decoration-2 underline-offset-4 hover:text-accent',
 };
 
 export function ButtonLink({

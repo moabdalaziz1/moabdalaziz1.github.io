@@ -1,12 +1,13 @@
 import { Link } from 'react-router';
-import { FiArrowLeft, FiArrowRight, FiChevronDown, FiExternalLink, FiGithub, FiGlobe } from 'react-icons/fi';
+import { FiArrowLeft, FiArrowRight, FiChevronDown, FiExternalLink, FiGithub, FiGlobe, FiLock } from 'react-icons/fi';
 import { SiAppstore, SiGoogleplay } from 'react-icons/si';
 import type { Route } from './+types/work-detail';
 import { ButtonLink } from '../components/ButtonLink';
 import { Copy, TodoNote } from '../components/Copy';
+import { RoomHeader } from '../components/RoomHeader';
+import { InsideDrawer } from '../components/InsideDrawer';
 import { NotFoundContent } from '../components/NotFoundContent';
-import { ProjectVisual } from '../components/ProjectVisual';
-import { Tag } from '../components/Tag';
+import { getDrawer } from '../data/drawers';
 import { getProject, projects, type CaseStudy, type Project } from '../data/projects';
 import { pageMeta } from '../lib/meta';
 import { isTodo } from '../lib/todo';
@@ -21,6 +22,7 @@ export default function WorkDetail({ params }: Route.ComponentProps) {
   const project = getProject(params.slug);
   if (!project) return <NotFoundContent />;
 
+  const drawer = project.image ? undefined : getDrawer(project.slug);
   const index = projects.indexOf(project);
   const prev = projects[(index - 1 + projects.length) % projects.length];
   const next = projects[(index + 1) % projects.length];
@@ -33,112 +35,119 @@ export default function WorkDetail({ params }: Route.ComponentProps) {
   ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
 
   return (
-    <article className="container-page pt-12 sm:pt-16">
-      <Link to="/work" className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
-        <FiArrowLeft aria-hidden /> All work
-      </Link>
-
-      {/* Confidential work has no screenshot: a compact placeholder sits beside the
-          title so the case study text stays above the fold. */}
-      <div className={project.image ? '' : 'mt-8 grid items-center gap-8 lg:grid-cols-[1fr_340px] lg:gap-12'}>
-        <header className={`max-w-3xl ${project.image ? 'mt-8' : ''}`}>
-          <p className="eyebrow">
-            {project.platform === 'mobile' ? 'Mobile app' : 'Web app'}
-            {project.domain ? ` · ${project.domain}` : ''}
+    <article>
+      <RoomHeader
+        key={project.slug}
+        page="case"
+        title={project.title}
+        before={
+          <Link to="/work" className="link mb-5 inline-flex items-center gap-2">
+            <FiArrowLeft aria-hidden /> All work
+          </Link>
+        }
+      >
+        <p className="mt-3 text-lg">
+          {project.platform === 'mobile' ? 'Mobile app' : 'Web app'}
+          {project.domain ? `, ${project.domain.toLowerCase()}` : ''}
+        </p>
+        <p className="mt-5 text-lg leading-relaxed sm:text-xl">{project.summary}</p>
+        {project.note && (
+          <div className="mt-4">
+            <Copy text={project.note} className="leading-relaxed" />
+          </div>
+        )}
+        {project.confidential && (
+          <p className="paper mt-6 inline-flex items-center gap-2.5 px-4 py-2.5">
+            <FiLock className="shrink-0" aria-hidden /> Client work under NDA, so there are no screenshots here.
           </p>
-          <h1 className="mt-3 text-4xl font-semibold sm:text-6xl">{project.title}</h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted sm:text-xl">{project.summary}</p>
-          {project.note && (
-            <div className="mt-4">
-              <Copy text={project.note} className="text-sm leading-relaxed text-muted" />
-            </div>
-          )}
-          {(project.demoUrl || project.repoUrl || project.links) && (
-            <div className="mt-8 flex flex-wrap gap-3">
-              {project.links?.map((link, i) => {
-                const Icon = linkIcons[link.kind];
-                return (
-                  <ButtonLink key={link.href} to={link.href} variant={i === 0 ? 'primary' : 'secondary'} external>
-                    <Icon aria-hidden /> {link.label}
-                  </ButtonLink>
-                );
-              })}
-              {project.demoUrl && (
-                <ButtonLink to={project.demoUrl} external>
-                  Live demo <FiExternalLink aria-hidden />
+        )}
+        {(project.demoUrl || project.repoUrl || project.links) && (
+          <div className="mt-8 flex flex-wrap gap-3">
+            {project.links?.map((link, i) => {
+              const Icon = linkIcons[link.kind];
+              return (
+                <ButtonLink key={link.href} to={link.href} variant={i === 0 ? 'primary' : 'secondary'} external>
+                  <Icon aria-hidden /> {link.label}
                 </ButtonLink>
-              )}
-              {project.repoUrl && (
-                <ButtonLink to={project.repoUrl} variant="secondary" external>
-                  <FiGithub aria-hidden /> Source code
-                </ButtonLink>
-              )}
-            </div>
-          )}
-        </header>
+              );
+            })}
+            {project.demoUrl && (
+              <ButtonLink to={project.demoUrl} external>
+                Live demo <FiExternalLink aria-hidden />
+              </ButtonLink>
+            )}
+            {project.repoUrl && (
+              <ButtonLink to={project.repoUrl} variant="secondary" external>
+                <FiGithub aria-hidden /> Source code
+              </ButtonLink>
+            )}
+          </div>
+        )}
+      </RoomHeader>
 
-        <div
-          className={`animate-rise card overflow-hidden ${project.image ? 'mt-12' : ''}`}
-          style={{ animationDelay: '80ms' }}
-        >
-          <ProjectVisual project={project} variant={project.image ? 'large' : 'compact'} />
-        </div>
-      </div>
+      <div className="container-page">
+        <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div>
+            {project.image && (
+              <img
+                src={project.image}
+                alt={`${project.title} screenshot`}
+                className="mb-14 aspect-[16/9] w-full rounded-sm border-8 border-paper object-cover object-top shadow-lg sm:border-[14px]"
+              />
+            )}
+            {project.caseStudy ? (
+              <CaseStudySections project={project} caseStudy={project.caseStudy} />
+            ) : (
+              <>
+                <section>
+                  <SectionTitle>Overview</SectionTitle>
+                  <p className="mt-4 text-lg leading-relaxed">{project.overview}</p>
+                </section>
+                <WhatIBuilt project={project} />
+              </>
+            )}
+          </div>
 
-      <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_300px]">
-        <div>
-          {project.caseStudy ? (
-            <CaseStudySections project={project} caseStudy={project.caseStudy} />
-          ) : (
-            <>
-              <section>
-                <h2 className="text-2xl font-semibold">Overview</h2>
-                <p className="mt-4 text-lg leading-relaxed text-muted">{project.overview}</p>
-              </section>
-              <WhatIBuilt project={project} />
-            </>
-          )}
-        </div>
-
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <dl className="card divide-y divide-line">
-            {facts.map((fact) => (
-              <div key={fact.label} className="p-5">
-                <dt className="text-xs font-medium tracking-wide text-muted uppercase">{fact.label}</dt>
-                <dd className="mt-1 font-medium">{fact.value}</dd>
+          <aside className="lg:self-start">
+            {drawer && <InsideDrawer drawer={drawer} className="mb-8 hidden lg:block" />}
+            <dl className="border-t border-line">
+              {facts.map((fact) => (
+                <div key={fact.label} className="border-b border-line py-4">
+                  <dt className="text-sm text-muted">{fact.label}</dt>
+                  <dd className="mt-0.5 font-medium">{fact.value}</dd>
+                </div>
+              ))}
+              <div className="border-b border-line py-4">
+                <dt className="text-sm text-muted">Tech stack</dt>
+                <dd className="mt-0.5 leading-relaxed font-medium">{project.stack.join(', ')}</dd>
+                {project.stackNote && (
+                  <dd className="mt-4">
+                    <Copy text={project.stackNote} />
+                  </dd>
+                )}
               </div>
-            ))}
-            <div className="p-5">
-              <dt className="text-xs font-medium tracking-wide text-muted uppercase">Tech stack</dt>
-              <dd className="mt-3 flex flex-wrap gap-2">
-                {project.stack.map((tech) => (
-                  <Tag key={tech}>{tech}</Tag>
-                ))}
-              </dd>
-              {project.stackNote && (
-                <dd className="mt-4">
-                  <Copy text={project.stackNote} />
-                </dd>
-              )}
-            </div>
-          </dl>
-        </aside>
-      </div>
+            </dl>
+          </aside>
+        </div>
 
-      <nav aria-label="More projects" className="mt-20 grid gap-4 border-t border-line pt-10 sm:grid-cols-2">
-        <Link to={`/work/${prev.slug}`} prefetch="intent" className="card group p-6 transition hover:border-accent/50">
-          <span className="inline-flex items-center gap-2 text-sm text-muted">
-            <FiArrowLeft className="transition group-hover:-translate-x-0.5" aria-hidden /> Previous
-          </span>
-          <span className="mt-2 block font-display text-lg font-semibold">{prev.title}</span>
-        </Link>
-        <Link to={`/work/${next.slug}`} prefetch="intent" className="card group p-6 text-right transition hover:border-accent/50">
-          <span className="inline-flex items-center gap-2 text-sm text-muted">
-            Next <FiArrowRight className="transition group-hover:translate-x-0.5" aria-hidden />
-          </span>
-          <span className="mt-2 block font-display text-lg font-semibold">{next.title}</span>
-        </Link>
-      </nav>
+        {/* On phones the case study comes first */}
+        {drawer && <InsideDrawer drawer={drawer} className="mx-auto mt-14 max-w-md lg:hidden" />}
+
+        <nav aria-label="More projects" className="mt-20 grid gap-x-12 gap-y-8 border-t border-line pt-8 sm:grid-cols-2">
+          <Link to={`/work/${prev.slug}`} prefetch="intent" className="hover:text-accent">
+            <span className="inline-flex items-center gap-2 text-muted">
+              <FiArrowLeft aria-hidden /> Previous
+            </span>
+            <span className="block font-display text-3xl leading-tight sm:text-4xl">{prev.title}</span>
+          </Link>
+          <Link to={`/work/${next.slug}`} prefetch="intent" className="text-right hover:text-accent">
+            <span className="inline-flex items-center gap-2 text-muted">
+              Next <FiArrowRight aria-hidden />
+            </span>
+            <span className="block font-display text-3xl leading-tight sm:text-4xl">{next.title}</span>
+          </Link>
+        </nav>
+      </div>
     </article>
   );
 }
@@ -146,7 +155,7 @@ export default function WorkDetail({ params }: Route.ComponentProps) {
 const linkIcons = { 'app-store': SiAppstore, 'google-play': SiGoogleplay, web: FiGlobe } as const;
 
 function SectionTitle({ children }: { children: string }) {
-  return <h2 className="text-2xl font-semibold">{children}</h2>;
+  return <h2 className="text-4xl leading-tight">{children}</h2>;
 }
 
 function BulletList({ items }: { items: string[] }) {
@@ -158,8 +167,8 @@ function BulletList({ items }: { items: string[] }) {
             <TodoNote text={item} />
           </li>
         ) : (
-          <li key={item} className="flex gap-3 leading-relaxed text-muted">
-            <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
+          <li key={item} className="flex gap-3 leading-relaxed">
+            <span className="mt-2.5 h-1.5 w-1.5 shrink-0 bg-accent" aria-hidden />
             {item}
           </li>
         ),
@@ -172,16 +181,11 @@ function WhatIBuilt({ project }: { project: Project }) {
   return (
     <section className="mt-14">
       <SectionTitle>What I built</SectionTitle>
-      <ol className="mt-6 grid gap-4">
-        {(project.highlights ?? []).map((item, i) => (
-          <li key={item.title} className="card flex gap-5 p-6">
-            <span className="font-display text-sm font-semibold text-accent">
-              {String(i + 1).padStart(2, '0')}
-            </span>
-            <div>
-              <h3 className="font-semibold">{item.title}</h3>
-              <p className="mt-2 leading-relaxed text-muted">{item.body}</p>
-            </div>
+      <ol className="mt-6 grid gap-6">
+        {(project.highlights ?? []).map((item) => (
+          <li key={item.title}>
+            <h3 className="text-2xl leading-tight">{item.title}</h3>
+            <p className="mt-1 leading-relaxed">{item.body}</p>
           </li>
         ))}
       </ol>
@@ -200,16 +204,16 @@ function CaseStudySections({ project, caseStudy }: { project: Project; caseStudy
       <section>
         <SectionTitle>Problem or goal</SectionTitle>
         <div className="mt-4 grid gap-4">
-          <p className="text-lg leading-relaxed text-muted">{project.overview}</p>
+          <p className="text-lg leading-relaxed">{project.overview}</p>
           {problem.map((text) => (
-            <Copy key={text} text={text} />
+            <Copy key={text} text={text} className="leading-relaxed" />
           ))}
         </div>
       </section>
 
       <section className="mt-14">
         <SectionTitle>My role and what I built</SectionTitle>
-        <p className="mt-4 leading-relaxed text-muted">{role}</p>
+        <p className="mt-4 leading-relaxed">{role}</p>
         <div className="mt-5">
           <BulletList items={owned} />
         </div>
@@ -221,16 +225,16 @@ function CaseStudySections({ project, caseStudy }: { project: Project; caseStudy
           {isTodo(challenge.title) ? (
             <TodoNote text={challenge.title} />
           ) : (
-            <h3 className="text-lg font-semibold">{challenge.title}</h3>
+            <h3 className="text-2xl leading-tight">{challenge.title}</h3>
           )}
           <div className="grid gap-3">
-            <p className="text-xs font-medium tracking-wide text-muted uppercase">The problem</p>
+            <p className="font-medium text-accent">The problem</p>
             {challenge.context.map((text) => (
-              <Copy key={text} text={text} />
+              <Copy key={text} text={text} className="leading-relaxed" />
             ))}
           </div>
           <div className="grid gap-3">
-            <p className="text-xs font-medium tracking-wide text-muted uppercase">How I solved it</p>
+            <p className="font-medium text-accent">How I solved it</p>
             <BulletList items={challenge.solution} />
           </div>
         </div>
@@ -240,33 +244,33 @@ function CaseStudySections({ project, caseStudy }: { project: Project; caseStudy
         <SectionTitle>Outcome</SectionTitle>
         <div className="mt-4 grid gap-4">
           {outcome.map((text) => (
-            <Copy key={text} text={text} />
+            <Copy key={text} text={text} className="leading-relaxed" />
           ))}
         </div>
       </section>
 
       {deepDive && (
         <details id={deepDive.id} className="disclosure group card mt-14 scroll-mt-24 overflow-hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-6 transition hover:bg-surface-2 sm:p-8 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 p-6 transition hover:bg-surface-2 sm:p-8 [&::-webkit-details-marker]:hidden">
             <span>
-              <span className="eyebrow block">{deepDive.eyebrow}</span>
-              <span className="mt-2 block font-display text-xl font-semibold">{deepDive.title}</span>
+              <span className="block text-muted">{deepDive.eyebrow}</span>
+              <span className="block font-display text-3xl leading-tight">{deepDive.title}</span>
             </span>
-            <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-accent">
+            <span className="inline-flex shrink-0 items-center gap-2 font-medium text-accent">
               <span className="group-open:hidden">Read more</span>
               <span className="hidden group-open:inline">Show less</span>
               <FiChevronDown className="transition group-open:rotate-180" aria-hidden />
             </span>
           </summary>
           <div className="border-t border-line p-6 sm:p-8">
-            <p className="leading-relaxed text-muted">{deepDive.intro}</p>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <p className="leading-relaxed">{deepDive.intro}</p>
+            <div className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">
               {deepDive.groups.map((group) => (
-                <div key={group.title} className="rounded-xl border border-line bg-bg/60 p-5">
-                  <h3 className="font-semibold">{group.title}</h3>
+                <div key={group.title}>
+                  <h3 className="text-2xl leading-tight">{group.title}</h3>
                   <div className="mt-3 grid gap-3">
                     {group.points.map((point) => (
-                      <Copy key={point} text={point} className="text-sm leading-relaxed text-muted" />
+                      <Copy key={point} text={point} className="leading-relaxed" />
                     ))}
                   </div>
                 </div>

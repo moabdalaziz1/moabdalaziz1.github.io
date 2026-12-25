@@ -1,34 +1,66 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/rubik';
+@import '@fontsource/lalezar';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Color tokens: light values here, dark overrides on .dark (the default). */
+/* Color tokens: his room in the morning here, and at night on .dark (the default). */
 :root {
-  --bg: #f7f8fc;
-  --surface: #ffffff;
-  --surface-2: #eef0f7;
-  --border: #e3e6ef;
-  --text: #0e1124;
-  --muted: #5a6078;
-  --accent: #4f55e0;
-  --accent-2: #0891b2;
-  --glow: rgb(79 85 224 / 0.14);
+  --bg: #bfe3e1;
+  --surface: #f3efe4;
+  --surface-2: #d6ebe8;
+  --border: #7fa9a8;
+  --text: #0f2527;
+  --muted: #35504f;
+  --accent: #7a4300;
+  --on-accent: #fffaf0;
+  --error: #a82a18;
+  /* Desk drawers: the painted front, the edge in shadow, and the wood inside. */
+  --wall: #aed3cd;
+  --front: #ece8dc;
+  --front-edge: #b9b3a2;
+  --inside: #6b4529;
+  --blind: #d3b88f;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0b0d17;
-  --surface: #141826;
-  --surface-2: #1a1f30;
-  --border: #232838;
-  --text: #e8eaf2;
-  --muted: #9097ad;
-  --accent: #7c83ff;
-  --accent-2: #22d3ee;
-  --glow: rgb(124 131 255 / 0.22);
+  --bg: #0f2527;
+  --surface: #17343a;
+  --surface-2: #1f434b;
+  --border: #3d6269;
+  --text: #edebe2;
+  --muted: #b3c5c2;
+  --accent: #ffb04a;
+  --on-accent: #0f2527;
+  --error: #ff9484;
+  --wall: #1d434b;
+  --front: #9ba5a2;
+  --front-edge: #5f6a69;
+  --inside: #4a2f1c;
+  --blind: #6f5b41;
   color-scheme: dark;
+}
+
+/* Still picture of the same scene: shown until he arrives, or instead of him. He stands at the
+   same share of the width as in 3D (ROOM in scene/stage.ts), so the switch isn't visible. */
+.room-still {
+  /* The wall of the picture goes on next to it, on very wide screens */
+  background: #91b5a9 url('./assets/still/stacked-morning.webp') 30% 0 / auto 100% no-repeat;
+
+  .dark & {
+    background-color: #1d414d;
+    background-image: url('./assets/still/stacked-night.webp');
+  }
+
+  @media (width >= 64rem) {
+    background-image: url('./assets/still/beside-morning.webp');
+    background-position-x: 50%;
+
+    .dark & {
+      background-image: url('./assets/still/beside-night.webp');
+    }
+  }
 }
 
 @theme inline {
@@ -39,14 +71,25 @@
   --color-fg: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
+  --color-on-accent: var(--on-accent);
+  --color-error: var(--error);
+  --color-front: var(--front);
+  --color-front-edge: var(--front-edge);
+  --color-inside: var(--inside);
+  /* Paper labels look the same day and night. */
+  --color-paper: #fffaf0;
+  --color-ink: #0f2527;
 
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, sans-serif;
+  /* Both have Arabic, so his slips are set in the same faces. */
+  --font-sans: 'Rubik Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Lalezar', 'Rubik Variable', ui-sans-serif, sans-serif;
 }
 
 @layer base {
+  /* On a big screen (or zoomed out) everything grows with the window, so the page isn't a small column in the
+     middle. Sizes in rem follow by themselves. Up to 1536px wide this is the size the visitor chose. */
   html {
+    font-size: max(100%, min(100vw / 96, 100vh / 52));
     scroll-behavior: smooth;
   }
 
@@ -54,20 +97,21 @@
     @apply bg-bg font-sans text-fg antialiased;
   }
 
+  /* Lalezar has one weight, already heavy. */
   h1,
   h2,
   h3,
   h4 {
-    @apply font-display tracking-tight text-balance;
+    @apply font-display font-normal text-balance;
   }
 
   ::selection {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 3px solid var(--accent);
     outline-offset: 3px;
     border-radius: 6px;
   }
@@ -81,44 +125,362 @@
 
 @layer components {
   .container-page {
-    @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8;
+    @apply mx-auto w-full max-w-[75rem] px-5 sm:px-8;
   }
 
   .card {
-    @apply rounded-2xl border border-line bg-surface;
+    @apply rounded-lg border border-line bg-surface;
   }
 
-  .eyebrow {
-    @apply font-display text-xs font-semibold tracking-[0.2em] text-accent uppercase;
+  .link {
+    @apply font-medium text-accent underline decoration-1 underline-offset-4 hover:decoration-2;
   }
 
-  /* Faint grid behind the hero, fading out toward the edges. */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, var(--border) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
-  }
-
-  .glow {
-    background: radial-gradient(closest-side, var(--glow), transparent);
+  /* A paper label, as on the drawers of a pharmacy or a card catalogue. */
+  .paper {
+    @apply rounded-sm bg-paper text-ink;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
   }
 }
 
-/* Above-the-fold entrance: pure CSS so prerendered content is visible without JS. */
-@keyframes rise {
-  from {
+/* Home below the drawers: he comes down in a lane on the right while you scroll (components/Ride.tsx).
+   The text stays out of it, unless there's room next to the page anyway. */
+.ride {
+  --lane: 5rem;
+
+  display: flow-root;
+  position: relative;
+
+  @media (width >= 40rem) {
+    --lane: 7.5rem;
+  }
+
+  @media (width >= 64rem) {
+    --lane: 11rem;
+  }
+
+  > .container-page {
+    padding-right: max(1.25rem, var(--lane) + 0.5rem - max(0px, (100% - 75rem) / 2));
+  }
+}
+
+.ride-lane {
+  position: absolute;
+  inset-block: 0;
+  right: max(0px, (100% - 75rem) / 2 - var(--lane));
+  width: var(--lane);
+  pointer-events: none;
+}
+
+.ride-view {
+  position: sticky;
+  top: 4rem;
+  height: calc(100svh - 4rem);
+  overflow: clip;
+}
+
+/* The top of every page but Home: a wall of the same room and the edge of a desk (components/RoomHeader.tsx). */
+.room-wall {
+  position: relative;
+  background: var(--wall);
+}
+
+.room-corner {
+  position: relative;
+  z-index: 1;
+  /* Any narrower and the pizza is cut off */
+  aspect-ratio: 1.57;
+  /* Otherwise the old picture keeps it tall when it gets narrower */
+  min-height: 0;
+  max-width: 24rem;
+  margin: 1.5rem auto -1.1rem;
+
+  @media (width >= 40rem) {
+    max-width: 27rem;
+  }
+
+  @media (width >= 64rem) {
+    position: absolute;
+    right: 0;
+    bottom: -1.4rem;
+    width: 44%;
+    max-width: 33rem;
+    margin: 0;
+  }
+}
+
+/* On a case study he comes down on a rope, which starts at the top of the wall. */
+.room-corner-tall {
+  @media (width >= 64rem) {
+    top: 0;
+    aspect-ratio: auto;
+  }
+}
+
+/* The top of the desk, seen from a little above, and its front edge. */
+.room-desk {
+  position: relative;
+  height: 3.5rem;
+  background: url('./assets/still/desk.webp') 0 0 / 64rem 100%;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1.25rem;
+    background: rgb(40 20 6 / 0.35);
+    border-top: 2px solid rgb(255 226 184 / 0.35);
+  }
+
+  .dark & {
+    background-color: #6f6560;
+    background-blend-mode: multiply;
+  }
+}
+
+/* The CV on a roller blind (components/CvCurtain.tsx). It comes down over the page, wooden bar first. */
+html:has(.cv[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.cv {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: clip;
+  background: none;
+
+  &::backdrop {
+    background: none;
+  }
+}
+
+.cv-blind {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--blind);
+  /* A bit of extra cloth, for when it swings past the edge */
+  box-shadow: 0 -20vh 0 var(--blind);
+  transform: translateY(-101%);
+  transition: transform 0.55s cubic-bezier(0.6, 0, 0.8, 0.5);
+
+  [data-down] > & {
+    transform: none;
+    transition: transform 0.85s cubic-bezier(0.25, 1.12, 0.45, 1);
+  }
+}
+
+.cv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+.cv-stage {
+  /* Wider than its pictures it would only get blurry */
+  --page: min(100vw - 1.5rem, 52rem, 1600px);
+
+  /* A sheet comes towards you while it turns, and must not make the page scroll */
+  overflow: clip;
+  min-height: 100%;
+  padding-block: 1.25rem 2rem;
+
+  &[data-near] {
+    --page: 46rem;
+
+    width: max-content;
+    padding: 0.75rem;
+  }
+}
+
+.cv-sheets {
+  display: grid;
+  width: var(--page);
+  margin-inline: auto;
+  perspective: calc(var(--page) * 2.2);
+  perspective-origin: 50% 40vh;
+  touch-action: pan-y pinch-zoom;
+
+  [data-near] > & {
+    touch-action: auto;
+  }
+}
+
+/* A sheet turns until you see it exactly from the side (atan(2.2 / 0.5)). There it's gone, without fading. */
+.cv-sheet {
+  position: relative;
+  grid-area: 1 / 1;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.35);
+  transform: rotateY(calc(var(--turn) * -77.2deg));
+  transform-origin: 0 50%;
+  visibility: hidden;
+  transition:
+    transform 0.7s cubic-bezier(0.45, 0, 0.75, 0.7),
+    visibility 0s 0.7s;
+
+  &:not([inert]) {
+    visibility: visible;
+    transition:
+      transform 0.7s cubic-bezier(0.25, 0.3, 0.55, 1),
+      visibility 0s;
+  }
+}
+
+/* Too small for a finger until the page is close: a tap there brings it closer instead */
+@media (width < 48rem) {
+  .cv-stage:not([data-near]) .cv-sheet a {
+    display: none;
+  }
+}
+
+/* While a finger holds a sheet, it follows the finger */
+.cv-sheets[data-held] .cv-sheet {
+  visibility: visible;
+  transition: none;
+}
+
+.cv-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem max(0.75rem, (100% - 52rem) / 2) max(0.625rem, env(safe-area-inset-bottom));
+  background: #7d6558 url('./assets/still/desk.webp') 0 0 / 64rem 100%;
+  background-blend-mode: multiply;
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv .cv-blind,
+  .cv .cv-sheet {
+    transition: none;
+  }
+}
+
+/* Cut into the front of a drawer, like the names on Home (engraving() in scene/paint.ts). */
+/* The sunglasses on the logo: on his nose in the morning, up in his hair at night. Pointing at him moves them. */
+.logo-shades {
+  .dark &,
+  .logo:focus-visible & {
+    transform: translateY(-16.5px);
+  }
+
+  .dark .logo:focus-visible & {
+    transform: none;
+  }
+
+  @media (hover: hover) {
+    .logo:hover & {
+      transform: translateY(-16.5px);
+    }
+
+    .dark .logo:hover & {
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 350ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+}
+
+.engraved {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: #2b2a22;
+  text-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5),
+    0 -1px 0 rgb(0 0 0 / 0.3);
+}
+
+/* A cabinet of project drawers (components/Drawers.tsx). Pointing at one slides it open towards
+   you, over the drawer below, so nothing on the page moves. */
+.drawer-front {
+  background: var(--front);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.18),
+    inset 0 -3px 0 var(--front-edge);
+}
+
+.drawer-knob {
+  background: #c8a05a;
+  box-shadow:
+    inset -3px -4px 0 #94713a,
+    2px 4px 5px rgb(0 0 0 / 0.35);
+}
+
+/* Under NDA: the knob is a lock. */
+.drawer-keyhole {
+  display: block;
+  height: 100%;
+  background: #1b1410;
+  clip-path: polygon(50% 26%, 60% 32%, 60% 44%, 55% 50%, 60% 74%, 40% 74%, 45% 50%, 40% 44%, 40% 32%);
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .drawer-front {
+    transition: translate 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .drawer:is(:hover, :focus-within) {
+    z-index: 1;
+  }
+
+  .drawer:is(:hover, :focus-within) .drawer-front {
+    translate: 0 2.5rem;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.18),
+      inset 0 -3px 0 var(--front-edge),
+      0 14px 18px rgb(0 0 0 / 0.35);
+  }
+}
+
+/* Opening a project goes into its drawer (lib/enter.ts). The next page is already there behind it, so nobody waits. */
+@keyframes into-drawer {
+  60% {
+    opacity: 1;
+  }
+
+  to {
     opacity: 0;
-    transform: translateY(16px);
+    transform: scale(5);
   }
 }
 
-@utility animate-rise {
-  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+::view-transition-old(root) {
+  z-index: 1;
+  transform-origin: var(--into-x, 50%) var(--into-y, 50%);
+  animation: into-drawer 0.45s cubic-bezier(0.6, 0, 0.9, 0.5) both;
+  mix-blend-mode: normal;
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  ::view-transition-old(root) {
+    display: none;
   }
 }
 
@@ -151,19 +513,5 @@
 
   .disclosure[open] > summary + * {
     animation: disclosure-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-
-/* Scroll reveal (components/Reveal.tsx). `.js` is set by the inline script in root.tsx. */
-@media (prefers-reduced-motion: no-preference) {
-  .js .reveal {
-    transition:
-      opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .js .reveal:not(.is-visible) {
-    opacity: 0;
-    transform: translateY(24px);
   }
 }

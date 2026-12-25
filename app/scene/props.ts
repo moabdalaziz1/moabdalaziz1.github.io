@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { cvSheet } from './paint';
+
+/** How high the seat of his small chair is. */
+export const CHAIR_LIFT = 0.42;
+
+export function paint(color: string, roughness = 0.8, metalness = 0) {
+  return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+}
+
+export function box(w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number, radius: number) {
+  const mesh = new THREE.Mesh(radius ? new RoundedBoxGeometry(w, h, d, 2, radius) : new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+export function cylinder(top: number, bottom: number, height: number, material: THREE.Material, x: number, y: number, z: number) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, 32), material);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+export function coffee() {
+  const group = new THREE.Group();
+  const china = paint('#efe9da', 0.35);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 10, 20), china);
+  handle.position.set(-0.24, 0.22, 0);
+  group.add(cylinder(0.23, 0.19, 0.42, china, 0, 0.21, 0), cylinder(0.2, 0.2, 0.01, paint('#3b2417', 0.25), 0, 0.422, 0), cylinder(0.232, 0.225, 0.07, paint('#2f7f86', 0.4), 0, 0.3, 0), handle);
+  return group;
+}
+
+/** The biscuit tin that has never had biscuits in it. */
+export function tin() {
+  const group = new THREE.Group();
+  const blue = paint('#2f5f8a', 0.35, 0.4);
+  const cream = paint('#efe3c2', 0.5);
+  group.add(cylinder(0.36, 0.36, 0.26, blue, 0, 0.13, 0), cylinder(0.365, 0.365, 0.05, cream, 0, 0.13, 0), cylinder(0.375, 0.375, 0.09, blue, 0, 0.3, 0), cylinder(0.24, 0.24, 0.01, cream, 0, 0.348, 0));
+  return group;
+}
+
+/** The medical chair, in his size. */
+export function smallChair() {
+  const group = new THREE.Group();
+  const fabric = paint('#3f6f73', 0.85);
+  const metal = paint('#b4bbb9', 0.4, 0.35);
+  group.add(cylinder(0.3, 0.34, 0.06, metal, 0, 0.03, 0), cylinder(0.07, 0.07, 0.3, metal, 0, 0.18, 0));
+  group.add(box(1.1, 0.16, 0.8, fabric, 0, CHAIR_LIFT - 0.08, 0.1, 0.06), box(1.1, 1.5, 0.16, fabric, 0, 1.15, -0.32, 0.07));
+  const white = paint('#ece8dc', 0.7);
+  group.add(box(0.62, 0.34, 0.12, white, 0, 1.68, -0.2, 0.06));
+  for (const x of [-0.6, 0.6]) group.add(box(0.13, 0.08, 0.62, white, x, 0.8, 0.12, 0.04), box(0.05, 0.42, 0.05, metal, x, 0.58, 0.05, 0.02));
+  return group;
+}
+
+/** His CV as a sheet of paper, taller than he is. The origin is its bottom edge. */
+export function paperSheet() {
+  const material = new THREE.MeshStandardMaterial({ map: cvSheet(), roughness: 0.9, side: THREE.DoubleSide });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 2.05), material);
+  sheet.position.y = 1.025;
+  const group = new THREE.Group();
+  group.rotation.set(-0.06, 0, 0.05);
+  group.add(sheet);
+  return group;
+}

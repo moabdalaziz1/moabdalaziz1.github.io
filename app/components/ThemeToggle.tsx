@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { FiMoon, FiSun } from 'react-icons/fi';
+import { happen } from '../lib/moments';
 
 type Theme = 'dark' | 'light';
 
@@ -25,6 +26,7 @@ export function ThemeToggle() {
     } catch {
       // Storage can be unavailable (private mode); the toggle still works for this visit.
     }
+    happen(next === 'light' ? 'morning' : 'night');
   };
 
   const label = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
@@ -35,7 +37,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={label}
       title={label}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-accent/60 hover:text-fg"
+      className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-lg text-fg transition-colors hover:text-accent"
     >
       {theme === 'light' ? <FiMoon aria-hidden /> : <FiSun aria-hidden />}
     </button>

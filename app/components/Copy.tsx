@@ -4,7 +4,7 @@ import { FiEdit3 } from 'react-icons/fi';
 export function TodoNote({ text, className = '' }: { text: string; className?: string }) {
   return (
     <span
-      className={`flex gap-2 rounded-xl border border-dashed border-accent/60 bg-accent/5 px-4 py-3 text-sm leading-relaxed text-fg ${className}`}
+      className={`flex gap-2 rounded-md border border-dashed border-accent bg-surface px-4 py-3 text-sm leading-relaxed text-fg ${className}`}
     >
       <FiEdit3 className="mt-1 shrink-0 text-accent" aria-hidden />
       <span>

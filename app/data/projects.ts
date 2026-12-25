@@ -54,8 +54,6 @@ export interface Project {
   featured?: boolean;
   /** Company work under NDA: no screenshots or public links. */
   confidential?: boolean;
-  /** Two colors for the placeholder visual of confidential projects. */
-  palette?: [string, string];
 }
 
 export const projects: Project[] = [
@@ -138,7 +136,6 @@ export const projects: Project[] = [
       },
     },
     featured: true,
-    palette: ['#A78BFA', '#F472B6'],
   },
   {
     slug: 'seven-consumer-app',
@@ -221,7 +218,6 @@ export const projects: Project[] = [
     },
     featured: true,
     confidential: true,
-    palette: ['#7C83FF', '#22D3EE'],
   },
   {
     slug: 'teu-logistics',
@@ -302,7 +298,6 @@ export const projects: Project[] = [
     },
     featured: true,
     confidential: true,
-    palette: ['#22D3EE', '#34D399'],
   },
   {
     slug: 'opd-e-learning',
@@ -336,7 +331,6 @@ export const projects: Project[] = [
       outcome: ['Learners get a redesigned dashboard and course catalogue, and file uploads no longer expose cloud credentials in the browser.'],
     },
     confidential: true,
-    palette: ['#F5A524', '#F472B6'],
   },
   {
     slug: 'ar-landing-page',
@@ -356,7 +350,7 @@ export const projects: Project[] = [
       },
     ],
     stack: ['HTML', 'CSS', 'Bootstrap'],
-    image: '/projects/bootstrap.png',
+    image: '/projects/bootstrap.webp',
     demoUrl: 'https://bootstrap-website-11.netlify.app/',
     repoUrl: 'https://github.com/moabdalaziz1/Bootstrap-website',
   },

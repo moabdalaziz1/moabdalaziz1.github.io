@@ -1,0 +1,83 @@
+{
+  "sha256": "82a5819474bec6758d3292145d20964a25f97a362faf7fc3f4f58a3d389a0350",
+  "pages": [
+    {
+      "ratio": 0.7727,
+      "text": [
+        "MOHAMED ABDULAZIZ",
+        "Front‑End Engineer | React Native | React.js",
+        "Cairo, Egypt | +20 102 326 0838 | moabdalaziz6116@gmail.com",
+        "linkedin.com/in/mohamed-abdulaziz-2a9606236 | moabdalaziz1.github.io",
+        "PROFESSIONAL SUMMARY",
+        "Front‑End Engineer with 3+ years of experience building mobile and web applications across fintech,",
+        "dining, logistics, and e-learning. Focused on React Native, Expo, and TypeScript, with hands-on experience",
+        "delivering iOS and Android releases, payment flows, analytics, and production fixes. Additional experience with React.js, Next.js, and Vue.js.",
+        "PROFESSIONAL EXPERIENCE",
+        "Front‑End Engineer | Uniparticle | Jul 2024 – Present",
+        "Develop and maintain the SEVEN Consumer App using React Native, Expo, and TypeScript, contributing",
+        "customer‑facing features to a product serving 1M+ users.",
+        "Implemented partial payment and disbursement enhancements, including editable repayment amounts,",
+        "validation, payment statuses, and wallet, bank account, and card flows.",
+        "Integrated Mixpanel into the app to track user events across multiple flows, supporting user behavior",
+        "analysis; implemented Branch.io deep linking for navigation and attribution.",
+        "Fixed an iOS 26 crash caused by screenshot protection by replacing the affected integration, and rotated the SSL certificate pins for a certificate renewal.",
+        "Built OTP verification for new devices and OTP confirmation for purchases, and tuned how the app responds to insecure and rooted devices.",
+        "Led Bing, a restaurant reservation app built with React Native and Expo, from early setup to release, setting up App Store Connect and Google Play Console from scratch.",
+        "Set up the Azure DevOps Android pipeline with Fastlane and Firebase App Distribution, splitting it into cached jobs to fix build timeouts and resource limits on hosted agents.",
+        "Rebuilt the multi-step request-a-quote flow for the TEU Logistics shipping portal and built its dashboard, search history, and shipment-tracking map.",
+        "Enhanced the Nuxt and Vue.js OPD e-learning platform and redesigned its Learner Dashboard.",
+        "Often the only mobile developer on SEVEN and Bing; designed SEVEN’s new repayment journey behind a remote flag, centralized its payment endpoints, and wrote its architecture documentation.",
+        "Freelance Front‑End Engineer | Upwork | Mar 2023 – Aug 2024",
+        "Converted Figma designs into responsive web applications, improved website performance, and earned",
+        "consistent 5‑star client feedback."
+      ],
+      "links": [
+        {
+          "to": "mailto:moabdalaziz6116@gmail.com",
+          "label": "moabdalaziz6116@gmail.com",
+          "left": 32.16,
+          "top": 12.9,
+          "width": 20.93,
+          "height": 1.62
+        },
+        {
+          "to": "https://moabdalaziz1.github.io/",
+          "label": "moabdalaziz1.github.io",
+          "left": 43.81,
+          "top": 15.59,
+          "width": 16.21,
+          "height": 1.62
+        },
+        {
+          "to": "https://www.linkedin.com/in/mohamed-abdulaziz-2a9606236/",
+          "label": "linkedin.com/in/mohamed-abdulaziz-2a9606236",
+          "left": 8.23,
+          "top": 15.59,
+          "width": 34.02,
+          "height": 1.62
+        }
+      ]
+    },
+    {
+      "ratio": 0.7727,
+      "text": [
+        "TECHNICAL SKILLS",
+        "Mobile: React Native, Expo, React Navigation, Expo Router, Reanimated, iOS, Android",
+        "Web: React.js, Next.js, Vue.js, JavaScript, TypeScript, HTML, CSS, Sass, Tailwind CSS",
+        "Data and forms: Redux Toolkit, TanStack Query, REST APIs, Axios, React Hook Form, Yup",
+        "Tools and delivery: Git, Azure DevOps, Fastlane, Firebase App Distribution, Mixpanel, Branch.io",
+        "Testing: Jest, React Testing Library; unit and component testing",
+        "AI‑assisted development:",
+        "ChatGPT, Codex, and Claude Code for development, debugging, and refactoring, with review and validation of generated code",
+        "EDUCATION",
+        "Computer Science (Information Technology) | Kafr Elsheikh | 2022",
+        "CERTIFICATIONS",
+        "Anthropic via Claude Academy: Claude Code 101 (Dec 2026)",
+        "Meta via Coursera: React Basics, Advanced React (Jan 2023); Version Control (Feb 2023) Hsoub Academy: Front‑End Development (Aug 2022)",
+        "LANGUAGES",
+        "Arabic: Native | English: Professional proficiency"
+      ],
+      "links": []
+    }
+  ]
+}

@@ -1,11 +1,11 @@
-import { FiArrowUpRight, FiDownload } from 'react-icons/fi';
-import profile from '../assets/images/profile.jpg';
+import { FiArrowUpRight, FiFileText } from 'react-icons/fi';
+import profile from '../assets/images/profile.webp';
 import { ButtonLink } from '../components/ButtonLink';
-import { Reveal } from '../components/Reveal';
-import { SectionHeading } from '../components/SectionHeading';
-import { Tag } from '../components/Tag';
+import { RoomHeader } from '../components/RoomHeader';
+import { Row } from '../components/Row';
 import { certificates } from '../data/certificates';
 import { education, languages } from '../data/experience';
+import { underPressure } from '../data/lines';
 import { skillGroups } from '../data/skills';
 import { site, yearsOfExperience } from '../data/site';
 import { pageMeta } from '../lib/meta';
@@ -22,109 +22,99 @@ export function meta() {
 export default function About() {
   return (
     <>
-      <section className="container-page grid items-center gap-12 pt-16 sm:pt-24 lg:grid-cols-[1.1fr_0.9fr]">
-        <div>
-          <SectionHeading as="h1" eyebrow="About" title={<>Hi, I’m {site.name}.</>} />
-          <div className="mt-6 grid gap-5 text-lg leading-relaxed text-muted">
+      <RoomHeader page="about" title={<>Hi, I’m {site.name}.</>}>
+        <p className="mt-5 text-lg leading-relaxed sm:text-xl">
+          I’m a front-end engineer with {yearsOfExperience()}+ years of experience building mobile and web applications
+          across fintech, dining, logistics and e-learning.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <ButtonLink to={site.resumeUrl} download>
+            <FiFileText aria-hidden /> View CV
+          </ButtonLink>
+          <ButtonLink to="/contact" variant="secondary">
+            Get in touch
+          </ButtonLink>
+        </div>
+      </RoomHeader>
+
+      <div className="container-page">
+        <section className="mt-14 grid items-center gap-x-16 gap-y-12 sm:mt-20 lg:grid-cols-[1fr_22rem]">
+          <div className="grid max-w-2xl gap-6 text-xl leading-relaxed">
             <p>
-              I’m a front-end engineer with {yearsOfExperience()}+ years of experience building
-              mobile and web applications across fintech, dining, logistics and e-learning.
-            </p>
-            <p>
-              My focus is <span className="text-fg">React Native, Expo and TypeScript</span>. I’ve
+              My focus is <strong className="font-semibold">React Native, Expo and TypeScript</strong>. I’ve
               delivered iOS and Android releases, payment flows, analytics and production fixes —
               including features for a fintech app serving more than a million users. On the web I
-              work with <span className="text-fg">React.js, Next.js and Vue.js</span>.
+              work with <strong className="font-semibold">React.js, Next.js and Vue.js</strong>.
             </p>
             <p>
               I hold a degree in {education.degree.replace('B.Sc. ', '')} from {education.school} and
               I’m based in {site.location}.
             </p>
           </div>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink to={site.resumeUrl} download>
-              <FiDownload aria-hidden /> Download CV
-            </ButtonLink>
-            <ButtonLink to="/contact" variant="secondary">
-              Get in touch
-            </ButtonLink>
-          </div>
-        </div>
-        <div className="animate-rise relative mx-auto w-full max-w-sm" style={{ animationDelay: '120ms' }}>
-          {/* Narrower glow on phones so it stays inside the page padding (no sideways scroll). */}
-          <div className="glow absolute -inset-x-5 -inset-y-10 sm:-inset-10" aria-hidden />
+          {/* A printed photo: white border, slightly crooked. */}
           <img
             src={profile}
             alt={`Portrait of ${site.name}`}
-            width={1200}
-            height={1600}
-            className="relative aspect-[4/5] w-full rounded-3xl border border-line object-cover object-top shadow-2xl"
+            width={900}
+            height={1200}
+            className="mx-auto aspect-[4/5] w-full max-w-xs rotate-2 rounded-sm border-[12px] border-b-[3rem] border-paper object-cover object-top shadow-lg lg:max-w-none"
           />
-        </div>
-      </section>
+        </section>
 
-      <section className="container-page mt-28">
-        <SectionHeading eyebrow="Skills" title="What I work with" />
-        <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {skillGroups.map((group, i) => (
-            <Reveal key={group.label} delay={i * 0.05} className="card p-6">
-              <h3 className="font-semibold">{group.label}</h3>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {group.items.map((item) => (
-                  <Tag key={item}>{item}</Tag>
-                ))}
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+        <section className="mt-24">
+          <h2 className="text-5xl leading-none sm:text-7xl">What I work with</h2>
+          <ul className="mt-8 border-b border-line">
+            {skillGroups.map((group) => (
+              <Row key={group.label} label={<h3 className="text-2xl leading-tight">{group.label}</h3>}>
+                <p className="max-w-3xl text-lg leading-relaxed">{group.items.join(', ')}</p>
+              </Row>
+            ))}
+          </ul>
+        </section>
 
-      <section className="container-page mt-28">
-        <SectionHeading eyebrow="Certifications" title="Courses & credentials" />
-        <div className="mt-10 grid gap-6 sm:grid-cols-2">
-          {certificates.map((cert, i) => (
-            <Reveal key={cert.credentialId} delay={i * 0.05} className="h-full">
-              <a
-                href={cert.url}
-                target="_blank"
-                rel="noreferrer"
-                className="card group flex h-full flex-col overflow-hidden transition hover:-translate-y-1 hover:border-accent/50"
-              >
-                <div className="aspect-[16/10] overflow-hidden border-b border-line bg-white">
+        <section className="mt-24">
+          <h2 className="text-5xl leading-none sm:text-7xl">Courses &amp; credentials</h2>
+          <ul className="mt-8 border-b border-line">
+            {certificates.map((cert) => (
+              <li key={cert.credentialId} className="border-t border-line">
+                <a
+                  href={cert.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-4 py-5 transition-colors hover:text-accent sm:gap-8"
+                >
                   <img
                     src={cert.image}
                     alt={`${cert.title} certificate`}
                     loading="lazy"
-                    className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.03]"
+                    className="aspect-[4/3] w-24 shrink-0 rounded-sm bg-paper object-contain p-1 sm:w-40"
                   />
-                </div>
-                <div className="flex items-start gap-4 p-5">
-                  <img src={cert.logo} alt="" className="h-10 w-10 rounded-lg bg-white object-contain p-1" />
-                  <div className="flex-1">
-                    <h3 className="font-semibold">{cert.title}</h3>
-                    <p className="text-sm text-muted">
-                      {cert.provider} · {cert.issued}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-2xl leading-tight sm:text-3xl">{cert.title}</h3>
+                    <p className="mt-1 flex items-center gap-2 text-muted">
+                      <img src={cert.logo} alt="" className="h-6 w-6 rounded-sm bg-paper object-contain p-0.5" />
+                      {cert.provider}, {cert.issued}
                     </p>
                   </div>
-                  <FiArrowUpRight className="text-lg text-muted transition group-hover:text-accent" aria-hidden />
-                </div>
-              </a>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+                  <FiArrowUpRight className="shrink-0 text-2xl" aria-hidden />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section className="container-page mt-28">
-        <SectionHeading eyebrow="Languages" title="How I communicate" />
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          {languages.map((lang) => (
-            <div key={lang.name} className="card flex items-center justify-between p-6">
-              <span className="font-display text-lg font-semibold">{lang.name}</span>
-              <span className="text-sm text-muted">{lang.level}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+        <section className="mt-24">
+          <h2 className="text-5xl leading-none sm:text-7xl">How I communicate</h2>
+          <ul className="mt-8 border-b border-line">
+            {languages.map((lang) => (
+              <Row key={lang.name} label={<h3 className="text-2xl leading-tight">{lang.name}</h3>}>
+                <p className="text-lg">{lang.level}</p>
+              </Row>
+            ))}
+          </ul>
+          <p className="mt-5 text-lg text-muted">{underPressure}</p>
+        </section>
+      </div>
     </>
   );
 }

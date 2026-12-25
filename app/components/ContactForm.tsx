@@ -4,6 +4,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import emailjs from "@emailjs/browser";
 import { FiAlertCircle, FiCheckCircle, FiSend } from "react-icons/fi";
+import { formLines } from "../data/lines";
 import { site } from "../data/site";
 
 // EmailJS IDs are public by design (they're sent from the browser anyway).
@@ -30,7 +31,7 @@ type FormValues = yup.InferType<typeof schema>;
 type SendStatus = "idle" | "sent" | "failed";
 
 const fieldClass =
-  "w-full rounded-xl border bg-bg px-4 py-3 text-fg placeholder:text-muted/70 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15";
+  "w-full rounded-md border-2 bg-bg px-4 py-3 text-base text-fg placeholder:text-muted outline-none transition-colors focus:border-accent";
 
 export function ContactForm() {
   const [status, setStatus] = useState<SendStatus>("idle");
@@ -57,7 +58,7 @@ export function ContactForm() {
   };
 
   const border = (hasError: boolean) =>
-    hasError ? "border-red-500/70" : "border-line";
+    hasError ? "border-error" : "border-line";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-5">
@@ -65,7 +66,7 @@ export function ContactForm() {
         Fields marked <RequiredMark /> are required.
       </p>
       <div className="grid gap-5 sm:grid-cols-2">
-        <label className="grid gap-2 text-sm font-medium">
+        <label className="grid gap-2 font-medium">
           <span>
             Name <RequiredMark />
           </span>
@@ -75,13 +76,14 @@ export function ContactForm() {
             placeholder="Your full name"
             aria-required="true"
             aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? "name-error" : undefined}
             className={`${fieldClass} ${border(!!errors.name)}`}
           />
           {errors.name && (
-            <span className="text-xs text-red-500">{errors.name.message}</span>
+            <span id="name-error" className="text-sm text-error">{errors.name.message}</span>
           )}
         </label>
-        <label className="grid gap-2 text-sm font-medium">
+        <label className="grid gap-2 font-medium">
           <span>
             Email <RequiredMark />
           </span>
@@ -92,14 +94,15 @@ export function ContactForm() {
             placeholder="you@company.com"
             aria-required="true"
             aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "email-error" : undefined}
             className={`${fieldClass} ${border(!!errors.email)}`}
           />
           {errors.email && (
-            <span className="text-xs text-red-500">{errors.email.message}</span>
+            <span id="email-error" className="text-sm text-error">{errors.email.message}</span>
           )}
         </label>
       </div>
-      <label className="grid gap-2 text-sm font-medium">
+      <label className="grid gap-2 font-medium">
         <span>
           Message <RequiredMark />
         </span>
@@ -109,10 +112,11 @@ export function ContactForm() {
           placeholder="Tell me about the role or project…"
           aria-required="true"
           aria-invalid={!!errors.message}
+          aria-describedby={errors.message ? "message-error" : undefined}
           className={`${fieldClass} resize-y ${border(!!errors.message)}`}
         />
         {errors.message && (
-          <span className="text-xs text-red-500">{errors.message.message}</span>
+          <span id="message-error" className="text-sm text-error">{errors.message.message}</span>
         )}
       </label>
 
@@ -120,11 +124,11 @@ export function ContactForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white shadow-[0_8px_30px_-8px_var(--accent)] transition hover:-translate-y-0.5 hover:brightness-110 disabled:translate-y-0 disabled:opacity-60"
+          className="inline-flex items-center gap-2 min-h-12 rounded-lg bg-accent px-6 font-medium text-on-accent transition-colors hover:bg-fg hover:text-bg disabled:opacity-60"
         >
           {isSubmitting ? (
             <>
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/40 border-t-current" />
               Sending…
             </>
           ) : (
@@ -137,15 +141,19 @@ export function ContactForm() {
 
       <div aria-live="polite" role="status">
         {status === "sent" && (
-          <p className="flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-fg">
-            <FiCheckCircle className="mt-0.5 shrink-0 text-lg text-emerald-500" aria-hidden />
-            <span>Thanks, your message was sent. I’ll get back to you soon.</span>
+          <p className="flex items-start gap-3 rounded-md border-2 border-line bg-bg px-4 py-3 text-sm font-medium text-fg">
+            <FiCheckCircle className="mt-0.5 shrink-0 text-lg text-accent" aria-hidden />
+            <span>
+              <strong className="block font-display text-xl font-normal">{formLines.sent}</strong>
+              Thanks, your message was sent. I’ll get back to you soon.
+            </span>
           </p>
         )}
         {status === "failed" && (
-          <p className="flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-fg">
-            <FiAlertCircle className="mt-0.5 shrink-0 text-lg text-red-500" aria-hidden />
+          <p className="flex items-start gap-3 rounded-md border-2 border-error bg-bg px-4 py-3 text-sm font-medium text-fg">
+            <FiAlertCircle className="mt-0.5 shrink-0 text-lg text-error" aria-hidden />
             <span>
+              <strong className="block font-display text-xl font-normal">{formLines.failed}</strong>
               Your message couldn’t be sent. Please try again, or email me at{" "}
               <a href={`mailto:${site.email}`} className="break-all text-accent underline">
                 {site.email}
@@ -161,7 +169,7 @@ export function ContactForm() {
 
 function RequiredMark() {
   return (
-    <span className="text-red-500" aria-hidden="true">
+    <span className="text-error" aria-hidden="true">
       *
     </span>
   );
