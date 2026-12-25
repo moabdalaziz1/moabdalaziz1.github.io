@@ -371,6 +371,32 @@ html:has(.cv[open]) {
 }
 
 /* Cut into the front of a drawer, like the names on Home (engraving() in scene/paint.ts). */
+/* The sunglasses on the logo: on his nose in the morning, up in his hair at night. Pointing at him moves them. */
+.logo-shades {
+  .dark &,
+  .logo:focus-visible & {
+    transform: translateY(-16.5px);
+  }
+
+  .dark .logo:focus-visible & {
+    transform: none;
+  }
+
+  @media (hover: hover) {
+    .logo:hover & {
+      transform: translateY(-16.5px);
+    }
+
+    .dark .logo:hover & {
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 350ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+}
+
 .engraved {
   font-family: var(--font-sans);
   font-weight: 600;

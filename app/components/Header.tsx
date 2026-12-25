@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { FiFileText, FiMenu, FiX } from 'react-icons/fi';
 import { Logo } from './Logo';
+import { Wordmark } from './Wordmark';
 import { navLinks, site } from '../data/site';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -45,9 +46,9 @@ export function Header() {
         }`}
       >
         <div className="container-page flex h-16 items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3 min-h-11" aria-label={`${site.name} — home`}>
-            <Logo className="h-9 w-9 shrink-0" />
-            <span className="hidden font-display text-xl whitespace-nowrap sm:block">{site.name}</span>
+          <Link to="/" className="logo flex shrink-0 items-center gap-2 sm:gap-2.5" aria-label={`${site.name} — home`}>
+            <Logo className="size-12 shrink-0" />
+            <Wordmark className="h-10 w-auto sm:h-11" />
           </Link>
 
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
